@@ -1,0 +1,68 @@
+﻿import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MapPin, Calendar } from 'lucide-react';
+
+const defaultAnnouncements = [
+  { text: '🚚 Free Shipping on Orders Above ₹999', href: '/collections/fertilizers' },
+];
+
+const AnnouncementBar = () => {
+  const [announcementText, setAnnouncementText] = useState(defaultAnnouncements[0].text);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('Sunttekagro_admin_announcement');
+      if (saved) setAnnouncementText(saved);
+    } catch {}
+  }, []);
+
+  return (
+    <div style={{ background: '#ff7000', color: '#FFF', fontSize: '0.85rem', padding: '10px 0', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+      <style>{`
+        @keyframes marquee-slide-all {
+          0% { transform: translateX(100vw); }
+          100% { transform: translateX(-100%); }
+        }
+        .marquee-container-all {
+          display: inline-flex;
+          align-items: center;
+          gap: 15vw; /* Adjust gap to spread them out naturally */
+          animation: marquee-slide-all 20s linear infinite;
+          padding: 0 20px;
+        }
+        .marquee-container-all:hover {
+          animation-play-state: paused;
+        }
+        @media (max-width: 768px) {
+          .hide-mobile-announce {
+            display: none !important;
+          }
+          .marquee-container-all {
+            gap: 5vw;
+          }
+        }
+      `}</style>
+      
+      <div className="marquee-container-all">
+        {/* Left */}
+        <div className="hide-mobile-announce" style={{ opacity: 0.9, fontWeight: 500 }}>
+          Welcome to Sunttekagro
+        </div>
+
+        {/* Center */}
+        <div style={{ fontWeight: 700, letterSpacing: '0.02em' }}>
+          <Link to={defaultAnnouncements[0].href} style={{ color: '#FFF', textDecoration: 'none' }}>
+            {announcementText}
+          </Link>
+        </div>
+
+        {/* Right */}
+        <div className="hide-mobile-announce" style={{ opacity: 0.9, fontWeight: 500 }}>
+          Need Help? +91 98765 43210
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AnnouncementBar;

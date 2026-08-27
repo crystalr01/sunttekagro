@@ -1,0 +1,193 @@
+import prisma from '../config/prisma.js';
+import QRCode from 'qrcode';
+
+// @desc    Fetch all products with filtering, search & sorting
+// @route   GET /api/products
+export const getProducts = async (req, res, next) => {
+  try {
+    const { category, search, minPrice, maxPrice, sort } = req.query;
+
+    let where = {};
+
+    if (category && category !== 'plants') {
+      where.OR = [
+        { category: category },
+        { tags: { has: category } }
+      ];
+    }
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        { category: { contains: search, mode: 'insensitive' } }
+      ];
+    }
+
+    if (minPrice || maxPrice) {
+      where.price = {};
+      if (minPrice) where.price.gte = parseFloat(minPrice);
+      if (maxPrice) where.price.lte = parseFloat(maxPrice);
+    }
+
+    let orderBy = { createdAt: 'desc' };
+    if (sort === 'price-asc') orderBy = { price: 'asc' };
+    if (sort === 'price-desc') orderBy = { price: 'desc' };
+    if (sort === 'rating') orderBy = { rating: 'desc' };
+
+    const products = await prisma.product.findMany({
+      where,
+      orderBy
+    });
+
+    res.json(products);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Fetch single product by slug
+// @route   GET /api/products/:slug
+export const getProductBySlug = async (req, res, next) => {
+  try {
+    const product = await prisma.product.findUnique({
+      where: { slug: req.params.slug }
+    });
+
+    if (product) {
+      res.json(product);
+    } else {
+      res.status(404);
+      throw new Error('Product not found');
+    }
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Create new product (Admin)
+// @route   POST /api/products
+export const createProduct = async (req, res, next) => {
+  try {
+    const { name, slug, subtitle, price, mrp, rewardPoints, category, image, description, badge, careGuide, variants, tags } = req.body;
+
+    const cleanSlug = (slug || name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
+    const priceNum = parseFloat(price) || 0;
+    const mrpNum = mrp ? parseFloat(mrp) : Math.round(priceNum * 1.3);
+    const rewardPointsNum = parseInt(rewardPoints, 10) || 0;
+
+    const product = await prisma.product.create({
+      data: {
+        name: name || 'Untitled Plant',
+        slug: cleanSlug,
+        subtitle: subtitle || null,
+        price: priceNum,
+        mrp: mrpNum,
+        rewardPoints: rewardPointsNum,
+        category: category || 'indoor-plants',
+        image: image || 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600&h=600&fit=crop',
+        description: description || `${name} is a vibrant and healthy plant suitable for home and office spaces.`,
+        badge: badge || null,
+        careGuide: careGuide || null,
+        variants: variants || null,
+        tags: Array.isArray(tags) ? tags : [category || 'indoor-plants']
+      }
+    });
+
+    try {
+      const baseUrl = req.body.frontendUrl || req.headers.origin || 'http://localhost:5173';
+      const qrCodeUrl = `${baseUrl}/products/${product.slug}`;
+      const qrCodeData = await QRCode.toDataURL(qrCodeUrl);
+      
+      const updatedProduct = await prisma.product.update({
+        where: { id: product.id },
+        data: { qrCode: qrCodeData }
+      });
+      res.status(201).json(updatedProduct);
+    } catch (qrError) {
+      console.error('Error generating QR code:', qrError);
+      res.status(201).json(product);
+    }
+  } catch (error) {
+    if (error.code === 'P2002') {
+      res.status(400);
+      return next(new Error('A product with this slug already exists. Please choose a different name.'));
+    }
+    next(error);
+  }
+};
+
+// @desc    Update product (Admin)
+// @route   PUT /api/products/:id
+export const updateProduct = async (req, res, next) => {
+  try {
+    const { name, slug, subtitle, price, mrp, rewardPoints, rating, reviews, category, tags, image, description, badge, careGuide, variants, qrCode } = req.body;
+    
+    const data = {};
+    if (name !== undefined) data.name = name;
+    if (slug !== undefined) data.slug = slug;
+    if (subtitle !== undefined) data.subtitle = subtitle;
+    if (price !== undefined) data.price = parseFloat(price);
+    if (mrp !== undefined) data.mrp = parseFloat(mrp);
+    if (rewardPoints !== undefined) data.rewardPoints = parseInt(rewardPoints, 10) || 0;
+    if (rating !== undefined) data.rating = parseFloat(rating);
+    if (reviews !== undefined) data.reviews = parseInt(reviews, 10);
+    if (category !== undefined) data.category = category;
+    if (tags !== undefined) data.tags = Array.isArray(tags) ? tags : [category || 'indoor-plants'];
+    if (image !== undefined) data.image = image;
+    if (description !== undefined) data.description = description;
+    if (badge !== undefined) data.badge = badge;
+    if (careGuide !== undefined) data.careGuide = careGuide;
+    if (variants !== undefined) data.variants = variants;
+    if (qrCode !== undefined) data.qrCode = qrCode;
+
+    const product = await prisma.product.update({
+      where: { id: req.params.id },
+      data
+    });
+    res.json(product);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete product (Admin)
+// @route   DELETE /api/products/:id
+export const deleteProduct = async (req, res, next) => {
+  try {
+    await prisma.product.delete({
+      where: { id: req.params.id }
+    });
+    res.json({ message: 'Product removed' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Generate QR code for a product (Admin)
+// @route   POST /api/products/:id/qrcode
+export const generateProductQr = async (req, res, next) => {
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.id }
+    });
+
+    if (!product) {
+      res.status(404);
+      throw new Error('Product not found');
+    }
+
+    const baseUrl = req.body.frontendUrl || req.headers.origin || 'http://localhost:5173';
+    const qrCodeUrl = `${baseUrl}/products/${product.slug}`;
+    const qrCodeData = await QRCode.toDataURL(qrCodeUrl);
+
+    const updatedProduct = await prisma.product.update({
+      where: { id: product.id },
+      data: { qrCode: qrCodeData }
+    });
+
+    res.json(updatedProduct);
+  } catch (error) {
+    next(error);
+  }
+};

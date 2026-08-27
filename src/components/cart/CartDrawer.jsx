@@ -1,0 +1,113 @@
+import { X, ShoppingCart, ArrowRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useCart } from '../../context/CartContext';
+
+const CartDrawer = () => {
+  const { items, isOpen, setIsOpen, removeFromCart, updateQuantity, totalItems, totalPrice } = useCart();
+  const navigate = useNavigate();
+
+  // Milestones: ₹499 Free Delivery, ₹999 Free Fertilizer Food
+  const targetDelivery = 499;
+  const targetGift = 999;
+  const progressPercent = Math.min(100, Math.round((totalPrice / targetGift) * 100));
+
+  const handleProceedToCheckout = () => {
+    setIsOpen(false);
+    navigate('/checkout');
+  };
+
+  const handleContinueShopping = () => {
+    setIsOpen(false);
+    navigate('/collections/fertilizers');
+  };
+
+  return (
+    <>
+      <div className={`cart-overlay${isOpen ? ' open' : ''}`} onClick={() => setIsOpen(false)} aria-hidden="true" />
+      <aside className={`cart-drawer${isOpen ? ' open' : ''}`} aria-label="Shopping cart" role="dialog" aria-modal="true">
+        <div className="cart-header">
+          <h2>🛒 Your Cart ({totalItems})</h2>
+          <button className="cart-close" onClick={() => setIsOpen(false)} aria-label="Close cart">
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Milestone Progress Bar */}
+        {items.length > 0 && (
+          <div style={{ background: 'var(--green-pale)', padding: '12px 20px', borderBottom: '1px solid var(--border-light)' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--green-primary)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+              {totalPrice >= targetGift ? (
+                <>🎉 Unlocked FREE Delivery + FREE Organic Fertilizer Food!</>
+              ) : totalPrice >= targetDelivery ? (
+                <>🚚 FREE Delivery unlocked! Add ₹{targetGift - totalPrice} for a FREE Organic Fertilizer Food Gift 🎁</>
+              ) : (
+                <>Add ₹{targetDelivery - totalPrice} more for FREE delivery 🚚</>
+              )}
+            </div>
+            <div style={{ height: 6, background: 'var(--white)', borderRadius: 3, overflow: 'hidden', border: '1px solid var(--border-light)' }}>
+              <div style={{ width: `${progressPercent}%`, height: '100%', background: 'var(--green-primary)', transition: 'width 0.3s' }} />
+            </div>
+          </div>
+        )}
+
+        <div className="cart-items">
+          {items.length === 0 ? (
+            <div className="cart-empty">
+              <div className="cart-empty-icon"></div>
+              <p style={{ fontWeight: 600, color: 'var(--text-dark)', marginTop: 8 }}>Your cart is empty</p>
+              <p style={{ fontSize: '0.84rem' }}>Add some fertilizers and start your garden!</p>
+              <button className="btn btn-primary btn-sm" style={{ marginTop: 16 }} onClick={handleContinueShopping}>
+                Shop Fertilizers
+              </button>
+            </div>
+          ) : (
+            items.map((item) => {
+              const price = item.variant?.price || item.price;
+              return (
+                <div key={`${item.id}-${item.variant?.id}`} className="cart-item">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="cart-item-img"
+                    onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
+                  />
+                  <div className="cart-item-info">
+                    <p className="cart-item-name">{item.name}</p>
+                    {item.variant && <p className="cart-item-variant">{item.variant.size}</p>}
+                    <p className="cart-item-price">₹{price}</p>
+                    <div className="qty-controls">
+                      <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity - 1)} aria-label="Decrease quantity">−</button>
+                      <span className="qty-value">{item.quantity}</span>
+                      <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity + 1)} aria-label="Increase quantity">+</button>
+                      <button className="cart-remove" onClick={() => removeFromCart(item.id, item.variant?.id)}>Remove</button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {items.length > 0 && (
+          <div className="cart-footer">
+            <div className="cart-summary"><span>Subtotal ({totalItems} items)</span><span>₹{totalPrice}</span></div>
+            <div className="cart-total"><span>Total</span><span>₹{totalPrice}</span></div>
+            <button className="cart-checkout" id="checkout-btn" onClick={handleProceedToCheckout}>
+              Proceed to Checkout <ArrowRight size={18} />
+            </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, fontSize: '0.82rem' }}>
+              <Link to="/cart" style={{ color: 'var(--text-medium)', fontWeight: 600 }} onClick={() => setIsOpen(false)}>
+                View Full Cart
+              </Link>
+              <button onClick={handleContinueShopping} style={{ background: 'none', border: 'none', color: 'var(--green-primary)', fontWeight: 600, cursor: 'pointer' }}>
+                Continue Shopping →
+              </button>
+            </div>
+          </div>
+        )}
+      </aside>
+    </>
+  );
+};
+
+export default CartDrawer;

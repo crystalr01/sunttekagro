@@ -1,0 +1,638 @@
+import { useState, useEffect } from 'react';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
+import { ShoppingCart, Heart, Share2, Shield, Truck, RotateCcw, MessageCircle, Ruler, Maximize2, Star, Gift, Zap } from 'lucide-react';
+import { apiFetch } from '../api/axios';
+import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
+import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
+import StarRating from '../components/ui/StarRating';
+import ProductCard from '../components/ui/ProductCard';
+import PincodeChecker from '../components/ui/PincodeChecker';
+import BundleOffer from '../components/ui/BundleOffer';
+import StickyAddToCartBar from '../components/ui/StickyAddToCartBar';
+import SizeGuideModal from '../components/ui/SizeGuideModal';
+import ImageLightboxModal from '../components/ui/ImageLightboxModal';
+import RewardsClubWidget from '../components/ui/RewardsClubWidget';
+import ImageZoom from '../components/ui/ImageZoom';
+
+const tabs = ['Description', 'Care Guide', 'Reviews'];
+
+const ProductPage = () => {
+  const { slug } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const { addToCart } = useCart();
+  const { toggleWishlist, isWishlisted } = useWishlist();
+  const { showToast } = useToast();
+  const { user, token } = useAuth();
+
+  const queryParams = new URLSearchParams(location.search);
+  const isReviewMode = queryParams.get('review') === 'true';
+
+  const [selectedVariant, setSelectedVariant] = useState(product?.variants?.[0] || null);
+  const [quantity, setQuantity] = useState(1);
+  const [activeTab, setActiveTab] = useState(isReviewMode ? 'Reviews' : 'Description');
+  const [added, setAdded] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [mainImage, setMainImage] = useState(product?.image);
+  const [activeThumbIndex, setActiveThumbIndex] = useState(0);
+  
+  const gallery = product?.gallery && product.gallery.length > 0 
+    ? product.gallery 
+    : [product?.image].filter(Boolean);
+  const [reviews, setReviews] = useState([]);
+  const [reviewForm, setReviewForm] = useState({ rating: 5, title: '', description: '' });
+  const [showReviewForm, setShowReviewForm] = useState(isReviewMode);
+  const [allProducts, setAllProducts] = useState([]);
+  const [canReview, setCanReview] = useState(false);
+
+  useEffect(() => {
+    if (isReviewMode) {
+      setActiveTab('Reviews');
+      setShowReviewForm(true);
+    }
+  }, [isReviewMode]);
+
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+    window.scrollTo(0, 0);
+    
+    // Fetch product details
+    apiFetch(`/products/${slug}`)
+      .then(data => {
+        if (isMounted && data && data.id) {
+          setProduct(data);
+          setSelectedVariant(data.variants?.[0] || null);
+          setMainImage(data.image);
+        } else {
+          setProduct(null);
+        }
+      })
+      .catch(err => console.error("Product fetch error:", err))
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+      
+    // Fetch all products for related section
+    apiFetch('/products')
+      .then(data => {
+        if (isMounted && Array.isArray(data)) {
+          setAllProducts(data);
+        }
+      })
+      .catch(err => console.error("All products fetch error:", err));
+
+    return () => { isMounted = false; };
+  }, [slug]);
+
+  useEffect(() => {
+    if (product) {
+      setMainImage(product.image);
+      setActiveThumbIndex(0);
+      setSelectedVariant(product.variants ? product.variants[0] : null);
+      
+      // Fetch Reviews
+      fetch(`${import.meta.env.VITE_API_URL || '/api'}/reviews/product/${product.id}`)
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data)) setReviews(data);
+        })
+        .catch(err => console.error('Error fetching reviews:', err));
+
+      // Track recently viewed if logged in
+      if (user && token) {
+        fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/recently-viewed`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            productId: product.id,
+            name: product.name,
+            price: product.price,
+            image: product.image
+          })
+        }).catch(err => console.error('Error tracking recent view:', err));
+
+        // Check if user can review
+        fetch(`${import.meta.env.VITE_API_URL || '/api'}/reviews/can-review/${product.id}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+          .then(res => res.json())
+          .then(data => setCanReview(data.canReview))
+          .catch(err => console.error('Error checking review permission:', err));
+      }
+    }
+  }, [product, user, token]);
+
+  if (loading) {
+    return (
+      <div style={{ background: 'var(--off-white)' }}>
+        <div className="container" style={{ paddingBottom: 'clamp(40px,5vw,80px)' }}>
+          <div className="product-detail skeleton-loader">
+            <div className="product-left-column">
+              <div className="skeleton-box" style={{ height: 20, width: '40%', marginBottom: 16 }} />
+              <div className="skeleton-box" style={{ height: 500, borderRadius: 24 }} />
+              <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+                {[1, 2, 3, 4].map(i => <div key={i} className="skeleton-box" style={{ height: 80, width: 80, borderRadius: 12 }} />)}
+              </div>
+            </div>
+            <div className="product-detail-info">
+              <div className="skeleton-box" style={{ height: 48, width: '80%', marginBottom: 16 }} />
+              <div className="skeleton-box" style={{ height: 24, width: '50%', marginBottom: 32 }} />
+              <div className="skeleton-box" style={{ height: 32, width: '30%', marginBottom: 24 }} />
+              <div className="skeleton-box" style={{ height: 80, width: '100%', borderRadius: 12, marginBottom: 24 }} />
+              <div className="skeleton-box" style={{ height: 56, width: '100%', borderRadius: 12, marginBottom: 32 }} />
+              <div className="skeleton-box" style={{ height: 120, width: '100%', borderRadius: 12 }} />
+            </div>
+          </div>
+        </div>
+        <style>{`
+          .skeleton-loader { padding-top: 24px; }
+          .skeleton-box {
+            background: linear-gradient(90deg, #E2E8F0 25%, #F8FAFC 50%, #E2E8F0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite linear;
+            border-radius: 8px;
+          }
+          @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="not-found container" style={{ minHeight: '60vh', flexDirection: 'column', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '80px 16px' }}>
+        <div style={{ fontSize: '4rem' }}></div>
+        <h1 style={{ fontSize: '2rem', margin: '16px 0 8px' }}>Fertilizer Not Found</h1>
+        <p style={{ color: 'var(--text-light)' }}>This fertilizer may have moved or sold out.</p>
+        <Link to="/collections/fertilizers" className="btn btn-primary" style={{ marginTop: 24 }}>Browse All Fertilizers</Link>
+      </div>
+    );
+  }
+
+  const related = allProducts.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
+  const price = selectedVariant?.price || product.price;
+  const mrp = selectedVariant?.mrp || product.mrp;
+  const discount = mrp ? Math.round(((mrp - price) / mrp) * 100) : 0;
+
+  const handleAddToCart = () => {
+    addToCart(product, quantity, selectedVariant);
+    setAdded(true);
+    showToast(`🌿 ${product.name} added to your cart!`, 'cart');
+    setTimeout(() => setAdded(false), 2000);
+  };
+
+  const handleBuyNow = () => {
+    addToCart(product, quantity, selectedVariant);
+    navigate('/checkout');
+  };
+
+  const handleThumbnailClick = (img, index) => {
+    setMainImage(img);
+    setActiveThumbIndex(index);
+  };
+
+  return (
+    <div style={{ background: 'var(--off-white)' }}>
+      <div className="container" style={{ paddingBottom: 'clamp(40px,5vw,80px)' }}>
+        <div className="product-detail">
+          {/* Left Column (Sticky Breadcrumb + Gallery) */}
+          <div className="product-left-column">
+            <nav className="breadcrumb" aria-label="Breadcrumb" style={{ padding: '0 0 16px 0' }}>
+              <div className="breadcrumb-item"><Link to="/">Home</Link> <span>/</span></div>
+              <div className="breadcrumb-item"><Link to="/collections/fertilizers">Fertilizers</Link> <span>/</span></div>
+              <div className="breadcrumb-item active">{product.name}</div>
+            </nav>
+
+            <div className="product-gallery" style={{ position: 'relative' }}>
+              <ImageZoom
+                src={mainImage || product.image}
+                alt={product.name}
+                onOpenLightbox={() => setLightboxOpen(true)}
+              />
+              <button
+                onClick={() => {
+                  toggleWishlist(product);
+                  showToast(isWishlisted(product.id) ? 'Removed from Wishlist' : `❤️ ${product.name} saved to Wishlist!`, 'wishlist');
+                }}
+                style={{
+                  position: 'absolute',
+                  top: 14,
+                  right: 14,
+                  zIndex: 20,
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  backdropFilter: 'blur(8px)',
+                  border: '1px solid rgba(226, 232, 240, 0.9)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+                  color: isWishlisted(product.id) ? '#DC2626' : '#64748B',
+                  transition: 'all 0.2s ease'
+                }}
+                aria-label={isWishlisted(product.id) ? 'Remove from wishlist' : 'Save to wishlist'}
+                title={isWishlisted(product.id) ? 'Saved' : 'Save'}
+              >
+                <Heart size={20} fill={isWishlisted(product.id) ? '#DC2626' : 'none'} stroke={isWishlisted(product.id) ? '#DC2626' : 'currentColor'} />
+              </button>
+
+              <div className="product-thumbs">
+                {gallery.map((img, i) => (
+                  <img 
+                    key={i} 
+                    src={img} 
+                    alt={`${product.name} view ${i + 1}`} 
+                    className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
+                    loading="lazy" 
+                    onClick={() => handleThumbnailClick(img, i)}
+                    onMouseEnter={() => handleThumbnailClick(img, i)}
+                    onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Info */}
+          <div className="product-detail-info">
+            {product.badge && (
+              <span className="badge badge-green" style={{ marginBottom: 8 }}>{product.badge}</span>
+            )}
+            <h1 className="product-detail-name">{product.name}</h1>
+            {product.subtitle && (
+              <p style={{ color: 'var(--text-light)', marginBottom: 12, fontSize: '1rem' }}>{product.subtitle}</p>
+            )}
+
+            {/* Rating */}
+            {product.rating && (
+              <div className="product-detail-rating">
+                <StarRating rating={product.rating} size={16} />
+                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{product.rating}</span>
+                <span style={{ color: 'var(--text-light)', fontSize: '0.85rem' }}>({product.reviews} reviews)</span>
+              </div>
+            )}
+
+            {/* Price */}
+            <div className="product-detail-price">
+              <span className="price-main">₹{price}</span>
+              {mrp && <span className="price-mrp">₹{mrp}</span>}
+              {discount > 0 && <span className="price-discount">{discount}% OFF</span>}
+            </div>
+
+            {/* Reward Points Widget */}
+            {product.rewardPoints > 0 && (
+              <div style={{
+                background: 'linear-gradient(135deg, var(--green-pale) 0%, #e6f4ea 100%)',
+                border: '1.5px solid var(--green-mint)',
+                borderRadius: 'var(--radius-md)',
+                padding: '10px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                marginBottom: 20
+              }}>
+                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--green-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
+                  <Gift size={16} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--green-dark)', display: 'block' }}>
+                    Reward Points
+                  </span>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-dark)' }}>
+                    Earn <strong>{product.rewardPoints} Points</strong> (₹{product.rewardPoints} value) on this purchase!
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Variants + Size Guide Button */}
+            {product.variants && product.variants.length > 1 && (
+              <div className="variant-selector">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                  <p className="variant-label" style={{ margin: 0 }}>Size: <strong>{selectedVariant?.size}</strong></p>
+                  <button
+                    type="button"
+                    onClick={() => setSizeGuideOpen(true)}
+                    style={{ border: 'none', background: 'none', color: 'var(--green-primary)', fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}
+                  >
+                    <Ruler size={14} /> Size Guide
+                  </button>
+                </div>
+                <div className="variant-options">
+                  {product.variants.map(v => (
+                    <button
+                      key={v.id}
+                      className={`variant-btn${selectedVariant?.id === v.id ? ' active' : ''}`}
+                      onClick={() => setSelectedVariant(v)}
+                      aria-pressed={selectedVariant?.id === v.id}
+                    >
+                      {v.size}
+                      {v.height && v.height !== 'N/A' && <span style={{ fontSize: '0.7rem', display: 'block', opacity: 0.7 }}>{v.height}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Add to cart & Buy Now row */}
+            {product.isComingSoon || product.badge === 'Coming Soon' || product.badge === 'COMING SOON' ? (
+              <div style={{
+                width: '100%',
+                padding: '18px 24px',
+                background: 'linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%)',
+                border: '2px solid #FFD8A8',
+                borderRadius: 16,
+                color: '#C2410C',
+                fontWeight: 800,
+                textAlign: 'center',
+                fontSize: '1.05rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 10,
+                marginBottom: 24,
+                boxShadow: '0 4px 14px rgba(255,106,0,0.12)'
+              }}>
+                🚀 Coming Soon — Orders Opening Shortly!
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 20 }}>
+                {/* Quantity Stepper */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: '#FFFFFF',
+                  borderRadius: 50,
+                  padding: '2px 4px',
+                  border: '1.5px solid #E2E8F0',
+                  height: 50
+                }}>
+                  <button onClick={() => setQuantity(q => Math.max(1, q - 1))} style={{ width: 34, height: 42, border: 'none', background: 'none', fontSize: '1.2rem', fontWeight: 800, color: '#334155', cursor: 'pointer' }}>−</button>
+                  <span style={{ width: 28, textAlign: 'center', fontWeight: 800, fontSize: '0.95rem', color: '#0F172A' }}>{quantity}</span>
+                  <button onClick={() => setQuantity(q => q + 1)} style={{ width: 34, height: 42, border: 'none', background: 'none', fontSize: '1.2rem', fontWeight: 800, color: '#334155', cursor: 'pointer' }}>+</button>
+                </div>
+
+                {/* Add to Cart */}
+                <button
+                  onClick={handleAddToCart}
+                  style={{
+                    flex: 1,
+                    minWidth: 135,
+                    height: 52,
+                    background: added ? '#059669' : '#FFFFFF',
+                    color: added ? '#FFFFFF' : '#0B3C2D',
+                    border: added ? '2px solid #059669' : '2px solid #0B3C2D',
+                    borderRadius: 50,
+                    fontWeight: 800,
+                    fontSize: '0.95rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    boxShadow: '0 4px 14px rgba(11, 60, 45, 0.08)',
+                    transition: 'all 0.2s ease'
+                  }}
+                  id="product-add-to-cart-btn"
+                >
+                  <ShoppingCart size={18} color={added ? '#FFFFFF' : '#0B3C2D'} />
+                  {added ? '✓ Added' : 'Add to Cart'}
+                </button>
+
+                {/* Buy Now */}
+                <button
+                  onClick={handleBuyNow}
+                  style={{
+                    flex: 1,
+                    minWidth: 135,
+                    height: 52,
+                    background: 'linear-gradient(135deg, #FF6A00 0%, #E05200 100%)',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: 50,
+                    fontWeight: 800,
+                    fontSize: '0.95rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    boxShadow: '0 8px 24px rgba(255, 106, 0, 0.35)',
+                    transition: 'all 0.2s ease'
+                  }}
+                  id="product-buy-now-btn"
+                >
+                  <Zap size={18} fill="#FFFFFF" color="#FFFFFF" />
+                  Buy Now
+                </button>
+              </div>
+            )}
+
+            <div className="product-meta-grid">
+              {/* Perks */}
+              <div className="product-perks">
+                {[
+                  { icon: <Truck size={16} />, text: 'Free delivery on orders above ₹499' },
+                  { icon: <Shield size={16} />, text: '14-Day fertilizer guarantee' },
+                  { icon: <RotateCcw size={16} />, text: 'Easy replacements' },
+                  { icon: <MessageCircle size={16} />, text: 'WhatsApp fertilizer support' },
+                ].map((perk, i) => (
+                  <div key={i} className="product-perk">
+                    <span className="perk-icon">{perk.icon}</span>
+                    <span style={{ fontSize: '0.78rem', flex: 1, minWidth: 0 }}>{perk.text}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Pincode Checker */}
+              <PincodeChecker />
+            </div>
+
+            {/* Tabs Wrapper */}
+            <div style={{ background: 'rgba(255, 255, 255, 0.4)', borderRadius: '16px', padding: '24px', marginTop: '32px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', border: '1px solid rgba(255,255,255,0.6)' }}>
+              {/* Tabs */}
+              <div className="product-tabs">
+                <div className="product-tab-list" role="tablist">
+                  {tabs.map(tab => (
+                    <button
+                      key={tab}
+                      className={`product-tab${activeTab === tab ? ' active' : ''}`}
+                      role="tab"
+                      aria-selected={activeTab === tab}
+                      onClick={() => setActiveTab(tab)}
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div role="tabpanel">
+                {activeTab === 'Description' && (
+                  <p className="product-description">{product.description}</p>
+                )}
+                {activeTab === 'Care Guide' && product.careGuide && (
+                  <div className="care-guide-grid">
+                    {Object.entries(product.careGuide).map(([key, val]) => {
+                      const icons = { water: '💧', light: '☀️', temperature: '🌡️', humidity: '💦' };
+                      return (
+                        <div key={key} className="care-item">
+                          <span className="care-icon">{icons[key] || '🌿'}</span>
+                          <div>
+                            <div className="care-label">{key}</div>
+                            <div className="care-value">{val}</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {activeTab === 'Reviews' && (
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
+                      <div style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: '3rem', fontWeight: 900, color: 'var(--green-primary)', lineHeight: 1 }}>{product.rating}</div>
+                        <StarRating rating={product.rating} size={18} />
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-light)', marginTop: 4 }}>{product.reviews} reviews</div>
+                      </div>
+                      {user && canReview && (
+                        <div style={{ marginLeft: 'auto' }}>
+                          <button onClick={() => setShowReviewForm(!showReviewForm)} className="btn btn-outline" style={{ borderColor: 'var(--border)' }}>
+                            {showReviewForm ? 'Cancel Review' : 'Write a Review'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {showReviewForm && (
+                      <div style={{ background: '#f9f9f9', padding: 24, borderRadius: 12, marginBottom: 32 }}>
+                        <h3 style={{ margin: '0 0 16px', fontSize: '1.2rem', color: 'var(--text-dark)' }}>Write a Review</h3>
+                        <form onSubmit={(e) => {
+                          e.preventDefault();
+                          fetch(`${import.meta.env.VITE_API_URL || '/api'}/reviews`, {
+                            method: 'POST',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'Authorization': `Bearer ${token}`
+                            },
+                            body: JSON.stringify({
+                              productId: String(product.id),
+                              rating: reviewForm.rating,
+                              title: reviewForm.title,
+                              description: reviewForm.description,
+                              images: []
+                            })
+                          }).then(async (res) => {
+                            const data = await res.json();
+                            if (res.ok) {
+                              showToast('Review submitted successfully!', 'cart');
+                              setShowReviewForm(false);
+                              setReviews([data, ...reviews.filter(r => r.userId !== user.id)]);
+                            } else {
+                              showToast(data.message || 'Failed to submit review', 'error');
+                            }
+                          }).catch(() => showToast('Network error', 'error'));
+                        }}>
+                          <div style={{ marginBottom: 16 }}>
+                            <label style={{ display: 'block', marginBottom: 8, fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-dark)' }}>Overall Rating</label>
+                            <div style={{ display: 'flex', gap: 4 }}>
+                              {[1, 2, 3, 4, 5].map(star => (
+                                <button type="button" key={star} onClick={() => setReviewForm({ ...reviewForm, rating: star })} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                                  <Star size={24} color={star <= reviewForm.rating ? '#FFB347' : '#ddd'} fill={star <= reviewForm.rating ? '#FFB347' : 'transparent'} />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <div style={{ marginBottom: 16 }}>
+                            <label style={{ display: 'block', marginBottom: 8, fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-dark)' }}>Add a headline</label>
+                            <input type="text" required value={reviewForm.title} onChange={e => setReviewForm({ ...reviewForm, title: e.target.value })} placeholder="What's most important to know?" style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border)', fontSize: '0.9rem' }} />
+                          </div>
+                          <div style={{ marginBottom: 24 }}>
+                            <label style={{ display: 'block', marginBottom: 8, fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-dark)' }}>Add a written review</label>
+                            <textarea required value={reviewForm.description} onChange={e => setReviewForm({ ...reviewForm, description: e.target.value })} placeholder="What did you like or dislike?" rows="4" style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border)', fontSize: '0.9rem', resize: 'vertical' }}></textarea>
+                          </div>
+                          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Submit</button>
+                        </form>
+                      </div>
+                    )}
+
+                    <div style={{ borderTop: '1px solid var(--border)', paddingTop: 24 }}>
+                      <h3 style={{ margin: '0 0 20px', fontSize: '1.2rem', color: 'var(--text-dark)' }}>Customer Reviews</h3>
+                      {reviews.length === 0 ? (
+                        <p style={{ color: 'var(--text-light)' }}>No reviews yet. Be the first to review this product!</p>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+                          {reviews.map(review => (
+                            <div key={review.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 24 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--green-pale)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--green-primary)', fontWeight: 700, fontSize: '0.9rem' }}>
+                                  {review.user?.name ? review.user.name.charAt(0).toUpperCase() : 'U'}
+                                </div>
+                                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-dark)' }}>{review.user?.name || 'Customer'}</span>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                                <StarRating rating={review.rating} size={14} />
+                                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-dark)' }}>{review.title}</span>
+                              </div>
+                              <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', marginBottom: 12 }}>
+                                Reviewed on {new Date(review.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}
+                              </div>
+                              <p style={{ fontSize: '0.95rem', color: 'var(--text-dark)', lineHeight: 1.5, margin: 0 }}>
+                                {review.description}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+            {/* End Tabs Wrapper */}
+
+          </div>
+        </div>
+
+        {/* Related Products */}
+        {related.length > 0 && (
+          <div style={{ marginTop: 24 }}>
+            <h2 className="section-title" style={{ marginBottom: 24 }}>You May Also Like</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }} className="related-grid">
+              {related.map(p => <ProductCard key={p.id} product={p} />)}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Sticky Bottom Add To Cart Bar */}
+      <StickyAddToCartBar product={product} selectedVariant={selectedVariant} />
+
+      {/* Size Guide Modal */}
+      <SizeGuideModal isOpen={sizeGuideOpen} onClose={() => setSizeGuideOpen(false)} />
+
+      {/* High-Res Image Lightbox Modal */}
+      <ImageLightboxModal imgSrc={product.image} altText={product.name} isOpen={lightboxOpen} onClose={() => setLightboxOpen(false)} />
+
+      <style>{`@media(max-width:1024px){.related-grid{grid-template-columns:repeat(2,1fr)!important;}}`}</style>
+
+    </div>
+  );
+};
+
+export default ProductPage;

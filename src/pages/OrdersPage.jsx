@@ -1,0 +1,358 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Package, Search, ChevronRight, FileText, XCircle, RotateCcw, AlertCircle } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { useCart } from '../context/CartContext';
+import TrackOrderModal from '../components/ui/TrackOrderModal';
+
+const OrdersPage = () => {
+  const { user, token } = useAuth();
+  const { showToast } = useToast();
+  const { addToCart } = useCart();
+  const navigate = useNavigate();
+  
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('ALL'); // ALL, PENDING, DELIVERED, CANCELLED
+  const [searchQuery, setSearchQuery] = useState('');
+  const [trackingOrder, setTrackingOrder] = useState(null);
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/account/login');
+      return;
+    }
+
+    const fetchOrders = async () => {
+      try {
+        const response = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders/my-orders`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const data = await response.json();
+        
+        if (response.ok) {
+          setOrders(data);
+        } else {
+          showToast(data.message || 'Failed to fetch orders', 'error');
+        }
+      } catch (error) {
+        showToast('Error loading orders', 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, [user, token, navigate, showToast]);
+
+  const handleCancelOrder = async (orderId) => {
+    if (!window.confirm('Are you sure you want to cancel this order?')) return;
+    
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders/${orderId}/cancel`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      
+      if (response.ok) {
+        showToast('Order cancelled successfully', 'cart');
+        setOrders(orders.map(o => o.id === orderId ? { ...o, status: 'CANCELLED' } : o));
+      } else {
+        showToast(data.message || 'Failed to cancel order', 'error');
+      }
+    } catch (error) {
+      showToast('Error cancelling order', 'error');
+    }
+  };
+
+  const handleBuyAgain = (item) => {
+    addToCart({
+      id: item.productId,
+      name: item.name,
+      price: item.price,
+      image: item.image,
+      quantity: 1
+    });
+    showToast(`Added ${item.name} to cart`, 'cart');
+  };
+
+  const filteredOrders = orders.filter(order => {
+    const matchesFilter = filter === 'ALL' || order.status === filter || (filter === 'PENDING' && ['PLACED', 'PACKING', 'PROCESSING'].includes(order.status));
+    
+    const searchLower = searchQuery.toLowerCase();
+    const matchesSearch = (order.orderId || '').toLowerCase().includes(searchLower) || 
+                          (order.items || []).some(item => (item.name || '').toLowerCase().includes(searchLower));
+                          
+    return matchesFilter && matchesSearch;
+  });
+
+  const getStatusDetails = (status) => {
+    switch (status) {
+      case 'DELIVERED': return { bg: '#E8F5E9', text: '#2E7D32', label: 'Delivered' };
+      case 'CANCELLED': return { bg: '#FFEBEE', text: '#D32F2F', label: 'Cancelled' };
+      case 'SHIPPED': return { bg: '#FFF3E0', text: '#E65100', label: 'Shipped' };
+      case 'OUT_FOR_DELIVERY': return { bg: '#E3F2FD', text: '#1565C0', label: 'Out for Delivery' };
+      default: return { bg: '#FFF8E1', text: '#F57F17', label: status };
+    }
+  };
+
+  return (
+    <div style={{ background: '#F8F9FA', minHeight: '100vh', paddingBottom: 60 }}>
+      {/* Compact Premium Header Section */}
+      <div style={{ background: 'linear-gradient(135deg, var(--green-pale) 0%, #FFFFFF 100%)', borderBottom: '1px solid #EAEAEA', position: 'sticky', top: 0, zIndex: 10, padding: '16px 0 12px 0' }}>
+        <div className="container" style={{ maxWidth: 1000, margin: '0 auto', padding: '0 20px' }}>
+          
+          {/* Breadcrumbs & Title Row */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 16 }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4, fontSize: '0.75rem' }}>
+                <Link to="/profile" style={{ color: 'var(--green-primary)', textDecoration: 'none', fontWeight: 600 }}>Your Account</Link>
+                <ChevronRight size={12} color="#A0A0A0" />
+                <span style={{ color: '#444', fontWeight: 500 }}>Your Orders</span>
+              </div>
+              <h1 style={{ fontSize: '1.8rem', color: 'var(--text-dark)', fontFamily: 'var(--font-display)', margin: 0, letterSpacing: '-0.02em', fontWeight: 800 }}>Your Orders</h1>
+            </div>
+            
+            <div style={{ position: 'relative', width: '100%', maxWidth: 320 }}>
+              <input 
+                type="text" 
+                placeholder="Search orders..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ 
+                  width: '100%', 
+                  padding: '10px 16px 10px 40px', 
+                  borderRadius: 24, 
+                  border: '1px solid #E0E0E0',
+                  fontSize: '0.85rem',
+                  background: '#FFFFFF',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+                  transition: 'all 0.2s',
+                  outline: 'none'
+                }}
+                onFocus={e => { e.target.style.borderColor = 'var(--green-primary)'; e.target.style.boxShadow = '0 0 0 3px rgba(39, 174, 96, 0.15)'; }}
+                onBlur={e => { e.target.style.borderColor = '#E0E0E0'; e.target.style.boxShadow = '0 2px 8px rgba(0,0,0,0.02)'; }}
+              />
+              <Search size={16} style={{ position: 'absolute', left: 14, top: 11, color: '#9E9E9E' }} />
+            </div>
+          </div>
+
+          {/* Compact Pill Tabs */}
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
+            {['ALL', 'PENDING', 'DELIVERED', 'CANCELLED'].map(tab => (
+              <button
+                key={tab}
+                onClick={() => setFilter(tab)}
+                style={{
+                  background: filter === tab ? 'var(--green-primary)' : '#FFFFFF',
+                  border: filter === tab ? '1px solid var(--green-primary)' : '1px solid #EAEAEA',
+                  padding: '6px 16px',
+                  borderRadius: 20,
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: filter === tab ? '#FFFFFF' : '#555555',
+                  cursor: 'pointer',
+                  textTransform: 'capitalize',
+                  transition: 'all 0.2s',
+                  boxShadow: filter === tab ? '0 2px 8px rgba(16,82,60,0.2)' : 'none',
+                  whiteSpace: 'nowrap'
+                }}
+                onMouseEnter={e => { if (filter !== tab) e.currentTarget.style.background = '#F9F9F9'; }}
+                onMouseLeave={e => { if (filter !== tab) e.currentTarget.style.background = '#FFFFFF'; }}
+              >
+                {tab === 'ALL' ? 'All Orders' : tab.toLowerCase()}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="container" style={{ maxWidth: 1000, margin: '0 auto', padding: '32px 20px' }}>
+
+      {loading ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24, paddingTop: 16 }}>
+          {[1, 2, 3].map(i => (
+            <div key={i} className="skeleton-box" style={{ height: 200, width: '100%', borderRadius: 16 }} />
+          ))}
+          <style>{`
+            .skeleton-box {
+              background: linear-gradient(90deg, #E2E8F0 25%, #F8FAFC 50%, #E2E8F0 75%);
+              background-size: 200% 100%;
+              animation: shimmer 1.5s infinite linear;
+            }
+            @keyframes shimmer {
+              0% { background-position: 200% 0; }
+              100% { background-position: -200% 0; }
+            }
+          `}</style>
+        </div>
+      ) : filteredOrders.length === 0 ? (
+        <div style={{ padding: '60px 0', textAlign: 'center', background: 'var(--cream-light)', borderRadius: 12 }}>
+          <Package size={48} color="var(--orange-primary)" style={{ marginBottom: 16, opacity: 0.5 }} />
+          <h3 style={{ fontSize: '1.2rem', margin: '0 0 8px 0', color: 'var(--text-dark)' }}>No orders found</h3>
+          <p style={{ color: 'var(--text-light)', margin: 0 }}>
+            {searchQuery ? "We couldn't find any matches for your search." : "You haven't placed any orders in this category yet."}
+          </p>
+          {!searchQuery && filter === 'ALL' && (
+            <Link to="/collections/all" className="btn btn-primary" style={{ marginTop: 24, display: 'inline-block' }}>
+              Start Shopping
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+          {filteredOrders.map(order => {
+            const statusDetails = getStatusDetails(order.status);
+            return (
+            <div key={order.id} style={{ 
+              background: '#FFFFFF', 
+              borderRadius: 16, 
+              boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
+              border: '1px solid #EAEAEA',
+              overflow: 'hidden',
+              transition: 'transform 0.2s, box-shadow 0.2s'
+            }}
+            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 24px rgba(0,0,0,0.08)'; }}
+            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.04)'; }}
+            >
+              {/* Compact Order Header */}
+              <div style={{ background: '#F8F9FA', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, borderBottom: '1px solid #EAEAEA' }}>
+                <div style={{ display: 'flex', gap: 32, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#757575', textTransform: 'uppercase', fontWeight: 700, marginBottom: 2, letterSpacing: '0.05em' }}>Order Placed</div>
+                    <div style={{ fontSize: '0.85rem', color: '#111111', fontWeight: 600 }}>
+                      {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#757575', textTransform: 'uppercase', fontWeight: 700, marginBottom: 2, letterSpacing: '0.05em' }}>Total</div>
+                    <div style={{ fontSize: '0.85rem', color: '#111111', fontWeight: 700 }}>₹{order.totalAmount.toFixed(2)}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#757575', textTransform: 'uppercase', fontWeight: 700, marginBottom: 2, letterSpacing: '0.05em' }}>Ship To</div>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--green-primary)', fontWeight: 600, cursor: 'pointer' }}>
+                      {order.shippingAddress?.fullName || order.shippingAddress?.name || user?.name || 'Customer'}
+                    </div>
+                  </div>
+                </div>
+                
+                <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <div style={{ fontSize: '0.75rem', color: '#111111', fontWeight: 700 }}>
+                      Order # <span style={{ color: '#555', fontWeight: 600 }}>{order.orderId}</span>
+                    </div>
+                    <span style={{
+                      background: statusDetails.bg,
+                      color: statusDetails.text,
+                      padding: '2px 8px',
+                      borderRadius: 12,
+                      fontSize: '0.65rem',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em'
+                    }}>
+                      {statusDetails.label}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <button style={{ color: 'var(--green-primary)', background: 'none', border: 'none', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 2, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-dark)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--green-primary)'}>
+                      Details <ChevronRight size={12} />
+                    </button>
+                    <span style={{ color: '#E0E0E0' }}>|</span>
+                    <button style={{ color: 'var(--green-primary)', background: 'none', border: 'none', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none', transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-dark)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--green-primary)'}>
+                      <FileText size={12} /> Invoice
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Compact Order Body */}
+              <div style={{ padding: '16px 20px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  {order.items && order.items.map((item, idx) => (
+                    <div key={idx} style={{ display: 'flex', gap: 16, alignItems: 'center', paddingBottom: idx !== order.items.length - 1 ? 16 : 0, borderBottom: idx !== order.items.length - 1 ? '1px solid #F0F0F0' : 'none' }}>
+                      <div style={{ width: 70, height: 70, borderRadius: 8, background: '#F9F9F9', overflow: 'hidden', flexShrink: 0, border: '1px solid #EAEAEA' }}>
+                        <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.08)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'} />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <Link to={`/products/${item.productId}`} style={{ fontSize: '0.95rem', fontWeight: 700, color: '#111111', textDecoration: 'none', display: 'inline-block', marginBottom: 2, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-primary)'} onMouseLeave={e => e.currentTarget.style.color = '#111111'}>
+                          {item.name}
+                        </Link>
+                        <div style={{ fontSize: '0.8rem', color: '#757575', marginBottom: 8 }}>Qty: {item.quantity} &nbsp;&nbsp;|&nbsp;&nbsp; ₹{item.price}</div>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button 
+                            onClick={() => handleBuyAgain(item)}
+                            className="btn" 
+                            style={{ padding: '4px 12px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: 4, background: '#F5F5F5', color: '#111111', border: '1px solid #E0E0E0', borderRadius: 6, fontWeight: 600 }}
+                            onMouseEnter={e => { e.currentTarget.style.background = '#EEEEEE'; e.currentTarget.style.borderColor = '#BDBDBD'; }}
+                            onMouseLeave={e => { e.currentTarget.style.background = '#F5F5F5'; e.currentTarget.style.borderColor = '#E0E0E0'; }}
+                          >
+                            <RotateCcw size={12} /> Buy it again
+                          </button>
+                          
+                          {order.status === 'DELIVERED' && (
+                            <Link 
+                              to={`/products/${item.productId}?review=true`}
+                              className="btn" 
+                              style={{ padding: '4px 12px', fontSize: '0.75rem', background: '#FFFFFF', color: '#111111', border: '1px solid #E0E0E0', borderRadius: 6, fontWeight: 600, textDecoration: 'none' }}
+                              onMouseEnter={e => { e.currentTarget.style.background = '#F9F9F9'; e.currentTarget.style.borderColor = '#BDBDBD'; }}
+                              onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.borderColor = '#E0E0E0'; }}
+                            >
+                              Write review
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Compact Footer Actions */}
+              {(order.status !== 'CANCELLED' && order.status !== 'DELIVERED' || ['PLACED', 'PACKING', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(order.status)) && (
+                <div style={{ padding: '12px 20px', background: '#F8F9FA', borderTop: '1px solid #EAEAEA', display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+                  {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && (
+                    <button 
+                      onClick={() => handleCancelOrder(order.id)}
+                      className="btn" 
+                      style={{ padding: '6px 16px', fontSize: '0.8rem', color: '#D32F2F', background: '#FFFFFF', border: '1px solid #D32F2F', borderRadius: 20, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.2s' }}
+                      onMouseEnter={e => { e.currentTarget.style.background = '#FFEBEE'; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; }}
+                    >
+                      <XCircle size={14} /> Cancel Order
+                    </button>
+                  )}
+                  {['PLACED', 'PACKING', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(order.status) && (
+                    <button 
+                      onClick={() => setTrackingOrder(order)}
+                      className="btn" 
+                      style={{ padding: '6px 16px', fontSize: '0.8rem', background: 'var(--orange-primary)', color: '#FFFFFF', border: 'none', borderRadius: 20, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.2s', boxShadow: '0 2px 8px rgba(232,97,44,0.3)' }}
+                      onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(232,97,44,0.4)'; }}
+                      onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(232,97,44,0.3)'; }}
+                    >
+                      <Package size={14} /> Track Order
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            );
+          })}
+        </div>
+      )}
+
+      {trackingOrder && (
+        <TrackOrderModal order={trackingOrder} onClose={() => setTrackingOrder(null)} />
+      )}
+      </div>
+    </div>
+  );
+};
+
+export default OrdersPage;
