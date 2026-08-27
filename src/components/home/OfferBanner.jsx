@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 const defaultOffers = [
@@ -41,6 +41,10 @@ const OfferBanner = () => {
       console.error(e);
     }
   }, []);
+
+  if (!offerCards || offerCards.length === 0) {
+    return null;
+  }
 
   return (
   <section

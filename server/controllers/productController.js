@@ -35,10 +35,19 @@ export const getProducts = async (req, res, next) => {
     if (sort === 'price-desc') orderBy = { price: 'desc' };
     if (sort === 'rating') orderBy = { rating: 'desc' };
 
-    const products = await prisma.product.findMany({
+    let products = await prisma.product.findMany({
       where,
       orderBy
     });
+
+    // If using default sorting, bring Bestsellers to the front
+    if (!sort || sort === 'newest') {
+      products.sort((a, b) => {
+        if (a.badge === 'Bestseller' && b.badge !== 'Bestseller') return -1;
+        if (a.badge !== 'Bestseller' && b.badge === 'Bestseller') return 1;
+        return 0;
+      });
+    }
 
     res.json(products);
   } catch (error) {

@@ -14,9 +14,8 @@ const sortOptions = [
 ];
 
 const collectionTitles = {
-  fertilizers: 'All Fertilizers',
+  fertilizers: 'Fertilizers',
   seeds: 'All Seeds',
-  fertilizers: 'Pots & Fertilizers',
   'fertilizer-care': 'Fertilizer Care',
   'indoor-fertilizers': 'Fertilizers',
   'air-purifying-fertilizers': 'Air Purifying Fertilizers',
@@ -98,11 +97,16 @@ const CollectionPage = () => {
 
       // filter by slug category
       if (slug && slug !== 'fertilizers') {
-        const normalizedSlug = slug.toLowerCase().trim().replace(/-/g, ' ');
-        
-        list = list.filter(p => {
-          const cat = (p.category || '').toLowerCase().trim();
-          const normCat = cat.replace(/-/g, ' ');
+        if (slug === 'most-loved') {
+          list = list.filter(p => p.badge === 'Bestseller');
+        } else if (slug === 'new-arrivals') {
+          list = list.filter(p => p.badge === 'New');
+        } else {
+          const normalizedSlug = slug.toLowerCase().trim().replace(/-/g, ' ');
+          
+          list = list.filter(p => {
+            const cat = (p.category || '').toLowerCase().trim();
+            const normCat = cat.replace(/-/g, ' ');
           
           if (cat === slug.toLowerCase().trim() || normCat === normalizedSlug) return true;
           if (cat.includes('fertilizer') && normalizedSlug.includes('fertilizer')) return true;
@@ -124,7 +128,8 @@ const CollectionPage = () => {
           }
           return false;
         });
-      }// Do not reset to all products if empty, so the user sees "No fertilizers found"
+      }
+      } // Do not reset to all products if empty, so the user sees "No fertilizers found"
       afterCategory = list.length;
 
     // price filter
