@@ -83,12 +83,7 @@ const ProfilePage = () => {
       icon: <MapPin size={36} color="var(--orange-primary)" />,
       link: '/account/addresses'
     },
-    {
-      title: 'Payment Options',
-      description: 'Edit or add payment methods',
-      icon: <CreditCard size={36} color="var(--green-primary)" />,
-      link: '/account/payments'
-    },
+
     {
       title: 'Contact Us',
       description: 'Contact our customer service',

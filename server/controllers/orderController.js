@@ -1,4 +1,4 @@
-﻿import prisma from '../config/prisma.js';
+import prisma from '../config/prisma.js';
 
 // @desc    Create new order
 // @route   POST /api/orders
@@ -62,9 +62,41 @@ export const createOrder = async (req, res, next) => {
               quantity: item.quantity
             }))
           },
-          status: 'PLACED'
         }
       });
+
+      // Auto-save the shipping address for this user if it's new
+      if (user && shippingAddress) {
+        let savedAddresses = user.addresses ? (typeof user.addresses === 'string' ? JSON.parse(user.addresses) : user.addresses) : [];
+        if (!Array.isArray(savedAddresses)) savedAddresses = [];
+        
+        const streetToSave = shippingAddress.street || '';
+        const cityToSave = shippingAddress.city || '';
+        const addressExists = savedAddresses.some(a => 
+          (a.street || '').toLowerCase() === streetToSave.toLowerCase() && 
+          (a.city || '').toLowerCase() === cityToSave.toLowerCase()
+        );
+
+        if (!addressExists) {
+          savedAddresses.push({
+            id: `addr_${Date.now()}`,
+            name: shippingAddress.name || user.name,
+            type: 'Home',
+            flatNo: shippingAddress.flatNo || '',
+            street: streetToSave,
+            city: cityToSave,
+            state: shippingAddress.state || '',
+            zip: shippingAddress.pincode || '',
+            mobile: shippingAddress.phone || user.phone || '',
+            isDefault: savedAddresses.length === 0
+          });
+
+          await tx.user.update({
+            where: { id: user.id },
+            data: { addresses: savedAddresses }
+          });
+        }
+      }
 
       if (user && (pointsToDeduct > 0 || pointsEarned > 0)) {
         await tx.user.update({

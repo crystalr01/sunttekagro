@@ -172,22 +172,25 @@ const LoginPage = () => {
 
           <form onSubmit={handleSubmit}>
             {!isLogin && (
-              <>
-                <div className="form-group" style={{ marginBottom: '20px' }}>
-                  <label className="form-label" htmlFor="full-name">Full Name</label>
-                  <input
-                    id="full-name"
-                    type="text"
-                    className="form-input"
-                    placeholder="Enter your full name"
-                    value={form.name}
-                    onChange={e => setForm({ ...form, name: e.target.value })}
-                    required={!isLogin}
-                    style={{ height: '48px' }}
-                  />
-                </div>
-                <div className="form-group" style={{ marginBottom: '20px' }}>
-                  <label className="form-label" htmlFor="phone">Mobile Number</label>
+              <div className="form-group" style={{ marginBottom: '12px' }}>
+                <label className="form-label" htmlFor="full-name">Full Name *</label>
+                <input
+                  id="full-name"
+                  type="text"
+                  className="form-input"
+                  placeholder="Enter your full name"
+                  value={form.name}
+                  onChange={e => setForm({ ...form, name: e.target.value })}
+                  required={!isLogin}
+                  style={{ height: '40px' }}
+                />
+              </div>
+            )}
+
+            <div style={{ display: !isLogin ? 'grid' : 'block', gridTemplateColumns: !isLogin ? '1fr 1fr' : '1fr', gap: !isLogin ? '12px' : '0' }}>
+              {!isLogin && (
+                <div className="form-group" style={{ marginBottom: '12px' }}>
+                  <label className="form-label" htmlFor="phone">Mobile Number *</label>
                   <input
                     id="phone"
                     type="tel"
@@ -196,30 +199,30 @@ const LoginPage = () => {
                     value={form.phone}
                     onChange={e => setForm({ ...form, phone: e.target.value })}
                     required={!isLogin}
-                    style={{ height: '48px' }}
+                    style={{ height: '40px' }}
                   />
                 </div>
-              </>
-            )}
+              )}
 
-            <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label className="form-label" htmlFor="email">Email Address</label>
-              <input
-                id="email"
-                type="email"
-                className="form-input"
-                placeholder="you@example.com"
-                value={form.email}
-                onChange={e => setForm({ ...form, email: e.target.value })}
-                required
-                autoComplete="email"
-                style={{ height: '48px' }}
-              />
+              <div className="form-group" style={{ marginBottom: '12px' }}>
+                <label className="form-label" htmlFor="email">Email Address *</label>
+                <input
+                  id="email"
+                  type="email"
+                  className="form-input"
+                  placeholder="you@example.com"
+                  value={form.email}
+                  onChange={e => setForm({ ...form, email: e.target.value })}
+                  required
+                  autoComplete="email"
+                  style={{ height: '40px' }}
+                />
+              </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: isLogin ? '24px' : '20px' }}>
+            <div className="form-group" style={{ marginBottom: isLogin ? '16px' : '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <label className="form-label" htmlFor="password" style={{ margin: 0 }}>Password</label>
+                <label className="form-label" htmlFor="password" style={{ margin: 0 }}>Password *</label>
                 {isLogin && <a href="#forgot" style={{ fontSize: '0.85rem', color: 'var(--green-primary)', fontWeight: 600 }}>Forgot?</a>}
               </div>
               <div style={{ position: 'relative' }}>
@@ -232,7 +235,7 @@ const LoginPage = () => {
                   onChange={e => setForm({ ...form, password: e.target.value })}
                   required
                   autoComplete="current-password"
-                  style={{ height: '48px', paddingRight: 40 }}
+                  style={{ height: '40px', paddingRight: 40 }}
                 />
                 <button
                   type="button"
@@ -240,15 +243,15 @@ const LoginPage = () => {
                   style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-light)', cursor: 'pointer' }}
                   aria-label={showPass ? 'Hide password' : 'Show password'}
                 >
-                  {showPass ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
             {!isLogin && (
-              <div className="form-group" style={{ marginBottom: '24px' }}>
+              <div className="form-group" style={{ marginBottom: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <label className="form-label" htmlFor="confirm-password" style={{ margin: 0 }}>Confirm Password</label>
+                  <label className="form-label" htmlFor="confirm-password" style={{ margin: 0 }}>Confirm Password *</label>
                 </div>
                 <div style={{ position: 'relative' }}>
                   <input
@@ -259,7 +262,7 @@ const LoginPage = () => {
                     value={form.confirmPassword}
                     onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
                     required
-                    style={{ height: '48px', paddingRight: 40 }}
+                    style={{ height: '40px', paddingRight: 40 }}
                   />
                   <button
                     type="button"
@@ -267,13 +270,13 @@ const LoginPage = () => {
                     style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-light)', cursor: 'pointer' }}
                     aria-label={showPass ? 'Hide password' : 'Show password'}
                   >
-                    {showPass ? <EyeOff size={20} /> : <Eye size={20} />}
+                    {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
               </div>
             )}
 
-            <button type="submit" className="btn btn-primary" disabled={authLoading} style={{ width: '100%', justifyContent: 'center', height: '48px', fontSize: '1rem', opacity: authLoading ? 0.7 : 1 }}>
+            <button type="submit" className="btn btn-primary" disabled={authLoading} style={{ width: '100%', height: '46px', fontSize: '1rem', marginTop: isLogin ? '0px' : '4px', opacity: authLoading ? 0.7 : 1 }}>
               {authLoading ? 'Please wait...' : isLogin ? 'Sign In' : 'Create Account'}
             </button>
           </form>

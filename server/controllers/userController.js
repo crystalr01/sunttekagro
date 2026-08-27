@@ -95,3 +95,109 @@ export const adminGetUsers = async (req, res, next) => {
     next(error);
   }
 };
+
+// @desc    Get user addresses
+// @route   GET /api/users/addresses
+export const getUserAddresses = async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    let addresses = [];
+    if (user.addresses) {
+      addresses = typeof user.addresses === 'string' ? JSON.parse(user.addresses) : user.addresses;
+    }
+    res.json(addresses || []);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Add a new address
+// @route   POST /api/users/addresses
+export const addAddress = async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    let addresses = user.addresses ? (typeof user.addresses === 'string' ? JSON.parse(user.addresses) : user.addresses) : [];
+    
+    if (!Array.isArray(addresses)) addresses = [];
+
+    const newAddress = {
+      id: `addr_${Date.now()}`,
+      ...req.body,
+      isDefault: addresses.length === 0 ? true : (req.body.isDefault || false)
+    };
+
+    if (newAddress.isDefault) {
+      addresses = addresses.map(a => ({ ...a, isDefault: false }));
+    }
+
+    addresses.push(newAddress);
+
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { addresses }
+    });
+
+    res.status(201).json(addresses);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update an address
+// @route   PUT /api/users/addresses/:id
+export const updateAddress = async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    let addresses = user.addresses ? (typeof user.addresses === 'string' ? JSON.parse(user.addresses) : user.addresses) : [];
+    
+    if (!Array.isArray(addresses)) addresses = [];
+
+    const addressIndex = addresses.findIndex(a => a.id === req.params.id);
+    if (addressIndex === -1) {
+      res.status(404);
+      throw new Error('Address not found');
+    }
+
+    if (req.body.isDefault) {
+      addresses = addresses.map(a => ({ ...a, isDefault: false }));
+    }
+
+    addresses[addressIndex] = { ...addresses[addressIndex], ...req.body };
+
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { addresses }
+    });
+
+    res.json(addresses);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete an address
+// @route   DELETE /api/users/addresses/:id
+export const deleteAddress = async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    let addresses = user.addresses ? (typeof user.addresses === 'string' ? JSON.parse(user.addresses) : user.addresses) : [];
+    
+    if (!Array.isArray(addresses)) addresses = [];
+
+    addresses = addresses.filter(a => a.id !== req.params.id);
+
+    // If the default was deleted and there are remaining addresses, make the first one default
+    if (addresses.length > 0 && !addresses.some(a => a.isDefault)) {
+      addresses[0].isDefault = true;
+    }
+
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { addresses }
+    });
+
+    res.json(addresses);
+  } catch (error) {
+    next(error);
+  }
+};

@@ -1,49 +1,82 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, MapPin, Plus, Edit2, Trash2 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 
 const AccountAddressesPage = () => {
   const { showToast } = useToast();
+  const { user, token } = useAuth();
   
-  const [addresses, setAddresses] = useState([
-    {
-      id: 'addr_1',
-      name: 'Admin User',
-      type: 'Home',
-      street: '123 Green Leaf Avenue, Sector 4',
-      city: 'Pune',
-      state: 'Maharashtra',
-      zip: '411038',
-      mobile: user?.phone || 'Not provided',
-      isDefault: true
-    },
-    {
-      id: 'addr_2',
-      name: 'Office Reception',
-      type: 'Work',
-      street: 'Tech Park, Tower B, 5th Floor',
-      city: 'Bangalore',
-      state: 'Karnataka',
-      zip: '560100',
-      mobile: '+91 9123456789',
-      isDefault: false
-    }
-  ]);
-
+  const [addresses, setAddresses] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '', mobile: '', zip: '', flatNo: '', street: '', city: '', state: 'Maharashtra', type: 'Home'
+  });
 
-  const handleDelete = (id) => {
-    setAddresses(addresses.filter(a => a.id !== id));
-    showToast('Address removed successfully', 'success');
+  const fetchAddresses = async () => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/addresses`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) setAddresses(await res.json());
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleMakeDefault = (id) => {
-    setAddresses(addresses.map(a => ({
-      ...a,
-      isDefault: a.id === id
-    })));
-    showToast('Default address updated', 'success');
+  useEffect(() => { if (token) fetchAddresses(); }, [token]);
+
+  const handleInputChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+
+  const handleAddAddress = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/addresses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(formData)
+      });
+      if (res.ok) {
+        setAddresses(await res.json());
+        setShowAddForm(false);
+        showToast('Address added successfully', 'success');
+        setFormData({ name: '', mobile: '', zip: '', flatNo: '', street: '', city: '', state: 'Maharashtra', type: 'Home' });
+      }
+    } catch (err) {
+      showToast('An error occurred', 'error');
+    } finally { setIsSubmitting(false); }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/addresses/${id}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setAddresses(await res.json());
+        showToast('Address removed successfully', 'success');
+      }
+    } catch (err) { showToast('Failed to delete', 'error'); }
+  };
+
+  const handleMakeDefault = async (id) => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/addresses/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ isDefault: true })
+      });
+      if (res.ok) {
+        setAddresses(await res.json());
+        showToast('Default address updated', 'success');
+      }
+    } catch (err) { showToast('Failed to update', 'error'); }
   };
 
   return (
@@ -72,36 +105,36 @@ const AccountAddressesPage = () => {
         </div>
 
         {showAddForm && (
-          <div style={{ background: '#FFF', padding: 32, borderRadius: 16, border: '1px solid var(--border)', marginBottom: 32, boxShadow: '0 8px 24px rgba(0,0,0,0.04)' }}>
+          <form onSubmit={handleAddAddress} style={{ background: '#FFF', padding: 32, borderRadius: 16, border: '1px solid var(--border)', marginBottom: 32, boxShadow: '0 8px 24px rgba(0,0,0,0.04)' }}>
             <h3 style={{ margin: '0 0 24px 0', fontSize: '1.25rem' }}>Add a new address</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
               <div style={{ gridColumn: '1 / -1' }}>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>Full Name</label>
-                <input type="text" className="form-control" placeholder="Enter full name" />
+                <input type="text" name="name" value={formData.name} onChange={handleInputChange} required className="form-control" placeholder="Enter full name" />
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>Mobile Number</label>
-                <input type="text" className="form-control" placeholder="10-digit mobile number" />
+                <input type="text" name="mobile" value={formData.mobile} onChange={handleInputChange} required className="form-control" placeholder="10-digit mobile number" />
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>Pincode</label>
-                <input type="text" className="form-control" placeholder="6 digits [0-9] PIN code" />
+                <input type="text" name="zip" value={formData.zip} onChange={handleInputChange} required className="form-control" placeholder="6 digits [0-9] PIN code" />
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>Flat, House no., Building, Company, Apartment</label>
-                <input type="text" className="form-control" />
+                <input type="text" name="flatNo" value={formData.flatNo} onChange={handleInputChange} required className="form-control" />
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>Area, Street, Sector, Village</label>
-                <input type="text" className="form-control" />
+                <input type="text" name="street" value={formData.street} onChange={handleInputChange} required className="form-control" />
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>Town/City</label>
-                <input type="text" className="form-control" />
+                <input type="text" name="city" value={formData.city} onChange={handleInputChange} required className="form-control" />
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>State</label>
-                <select className="form-control">
+                <select name="state" value={formData.state} onChange={handleInputChange} className="form-control">
                   <option>Maharashtra</option>
                   <option>Karnataka</option>
                   <option>Delhi</option>
@@ -111,18 +144,19 @@ const AccountAddressesPage = () => {
             </div>
             
             <div style={{ marginTop: 24, display: 'flex', gap: 12 }}>
-              <button className="btn btn-primary" onClick={() => {
-                setShowAddForm(false);
-                showToast('Address added successfully', 'success');
-              }}>
-                Save Address
+              <button type="submit" disabled={isSubmitting} className="btn btn-primary">
+                {isSubmitting ? 'Saving...' : 'Save Address'}
               </button>
-              <button className="btn btn-outline" onClick={() => setShowAddForm(false)}>
+              <button type="button" className="btn btn-outline" onClick={() => setShowAddForm(false)}>
                 Cancel
               </button>
             </div>
-          </div>
+          </form>
         )}
+
+        {loading ? (
+          <p>Loading addresses...</p>
+        ) : (
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))', gap: 24 }}>
           {addresses.map((address) => (
@@ -159,16 +193,13 @@ const AccountAddressesPage = () => {
               </div>
               
               <div style={{ color: 'var(--text-medium)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: 20 }}>
-                {address.street} <br/>
+                {address.flatNo && <>{address.flatNo}, </>}{address.street} <br/>
                 {address.city}, {address.state} {address.zip} <br/>
                 India <br/>
                 Phone number: {address.mobile}
               </div>
               
               <div style={{ display: 'flex', gap: 16, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-                <button style={{ background: 'none', border: 'none', color: 'var(--green-primary)', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <Edit2 size={14} /> Edit
-                </button>
                 <button 
                   onClick={() => handleDelete(address.id)}
                   style={{ background: 'none', border: 'none', color: '#E53E3E', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
@@ -187,7 +218,11 @@ const AccountAddressesPage = () => {
               </div>
             </div>
           ))}
+          {addresses.length === 0 && (
+            <p style={{ gridColumn: '1 / -1', color: 'var(--text-medium)' }}>No saved addresses found. Add one above.</p>
+          )}
         </div>
+        )}
       </div>
       <style>{`
         .form-control {

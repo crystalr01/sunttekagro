@@ -1,4 +1,4 @@
-﻿import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -33,7 +33,7 @@ import PolicyPage from './pages/PolicyPage';
 import ContactPage from './pages/ContactPage';
 import AccountSecurityPage from './pages/AccountSecurityPage';
 import AccountAddressesPage from './pages/AccountAddressesPage';
-import AccountPaymentsPage from './pages/AccountPaymentsPage';
+
  
 const App = () => (
   <>
@@ -84,7 +84,7 @@ const App = () => (
               <Route path="/account/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
               <Route path="/account/security" element={<ProtectedRoute><AccountSecurityPage /></ProtectedRoute>} />
               <Route path="/account/addresses" element={<ProtectedRoute><AccountAddressesPage /></ProtectedRoute>} />
-              <Route path="/account/payments" element={<ProtectedRoute><AccountPaymentsPage /></ProtectedRoute>} />
+
               <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
               {/* Wishlist */}

@@ -51,6 +51,32 @@ const CheckoutPage = () => {
     }
   }, [user]);
 
+  // Saved Addresses State
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState('new');
+
+  useEffect(() => {
+    const fetchAddresses = async () => {
+      if (!token) return;
+      try {
+        const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/addresses`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setSavedAddresses(data);
+          if (data.length > 0) {
+            const defaultAddr = data.find(a => a.isDefault) || data[0];
+            setSelectedAddressId(defaultAddr.id);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch addresses', err);
+      }
+    };
+    fetchAddresses();
+  }, [token]);
+
   // Payment inputs
   const [upiId, setUpiId] = useState('');
   const [card, setCard] = useState({ number: '', exp: '', cvv: '' });
@@ -112,7 +138,7 @@ const CheckoutPage = () => {
             image: item.image,
             quantity: item.quantity
           })),
-          shippingAddress: address,
+          shippingAddress: selectedAddressId === 'new' ? address : savedAddresses.find(a => a.id === selectedAddressId),
           paymentMethod: paymentMethod,
           totalAmount: finalTotal,
           pointsUsed: pointsToUse
@@ -195,22 +221,60 @@ const CheckoutPage = () => {
                 </h2>
 
                 <form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="chk-name">Full Name *</label>
-                      <input id="chk-name" type="text" className="form-input" value={address.name} onChange={e => setAddress({ ...address, name: e.target.value })} required />
+                  {savedAddresses.length > 0 && (
+                    <div style={{ marginBottom: 24 }}>
+                      <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12 }}>Saved Addresses</h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        {savedAddresses.map(addr => (
+                          <label key={addr.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: 16, border: selectedAddressId === addr.id ? '2px solid var(--green-primary)' : '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', background: selectedAddressId === addr.id ? 'var(--cream-light)' : '#FFF' }}>
+                            <input 
+                              type="radio" 
+                              name="shippingAddress" 
+                              checked={selectedAddressId === addr.id}
+                              onChange={() => setSelectedAddressId(addr.id)}
+                              style={{ marginTop: 4 }}
+                            />
+                            <div>
+                              <div style={{ fontWeight: 600, color: 'var(--text-dark)' }}>{addr.name} <span style={{ fontSize: '0.7rem', background: '#eee', padding: '2px 6px', borderRadius: 4, marginLeft: 8 }}>{addr.type}</span></div>
+                              <div style={{ fontSize: '0.85rem', color: 'var(--text-medium)', marginTop: 4 }}>
+                                {addr.flatNo && `${addr.flatNo}, `}{addr.street}<br/>
+                                {addr.city}, {addr.state} {addr.zip}<br/>
+                                Phone: {addr.mobile}
+                              </div>
+                            </div>
+                          </label>
+                        ))}
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 16, border: selectedAddressId === 'new' ? '2px solid var(--green-primary)' : '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', background: selectedAddressId === 'new' ? 'var(--cream-light)' : '#FFF' }}>
+                          <input 
+                            type="radio" 
+                            name="shippingAddress" 
+                            checked={selectedAddressId === 'new'}
+                            onChange={() => setSelectedAddressId('new')}
+                          />
+                          <span style={{ fontWeight: 600 }}>Use a new address</span>
+                        </label>
+                      </div>
                     </div>
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="chk-phone">Mobile Phone *</label>
-                      <input id="chk-phone" type="tel" className="form-input" value={address.phone} onChange={e => setAddress({ ...address, phone: e.target.value })} required />
-                    </div>
-                  </div>
+                  )}
 
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="chk-email">Email Address (For Order Receipt) *</label>
-                    <input id="chk-email" type="email" className="form-input" value={address.email} onChange={e => setAddress({ ...address, email: e.target.value })} required />
-                  </div>
+                  {selectedAddressId === 'new' && (
+                    <>
+                      <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12 }}>New Address Details</h3>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="chk-name">Full Name *</label>
+                        <input id="chk-name" type="text" className="form-input" value={address.name} onChange={e => setAddress({ ...address, name: e.target.value })} required />
+                      </div>
 
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-phone">Mobile Phone *</label>
+                          <input id="chk-phone" type="tel" className="form-input" value={address.phone} onChange={e => setAddress({ ...address, phone: e.target.value })} required />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-email">Email Address (For Order Receipt) *</label>
+                          <input id="chk-email" type="email" className="form-input" value={address.email} onChange={e => setAddress({ ...address, email: e.target.value })} required />
+                        </div>
+                      </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                     <div className="form-group">
                       <label className="form-label" htmlFor="chk-flatNo">Flat/House No</label>
@@ -241,6 +305,8 @@ const CheckoutPage = () => {
                     <label className="form-label" htmlFor="chk-landmark">Landmark — Optional</label>
                     <input id="chk-landmark" type="text" className="form-input" value={address.landmark || ''} onChange={e => setAddress({ ...address, landmark: e.target.value })} />
                   </div>
+                  </>
+                  )}
 
                   {/* Shipping Options */}
                   <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-dark)', marginTop: 24, marginBottom: 12 }}>
