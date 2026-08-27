@@ -1,14 +1,15 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { load } from '@cashfreepayments/cashfree-js';
 import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { validateCoupon, incrementCouponUsage } from '../data/coupons';
 import OrderSuccessModal from '../components/ui/OrderSuccessModal';
 import { useAuth } from '../context/AuthContext';
-import { useEffect } from 'react';
 
 const CheckoutPage = () => {
+  const [searchParams] = useSearchParams();
   const { items, totalPrice, totalItems, clearCart } = useCart();
   const { user, token } = useAuth();
   const { showToast } = useToast();
@@ -16,7 +17,7 @@ const CheckoutPage = () => {
 
   const [step, setStep] = useState(1); // 1: Shipping, 2: Payment
   const [shippingMethod, setShippingMethod] = useState('standard');
-  const [paymentMethod, setPaymentMethod] = useState('upi');
+  const [paymentMethod, setPaymentMethod] = useState('online');
 
   // Coupon State
   const [couponCode, setCouponCode] = useState('');
@@ -39,6 +40,40 @@ const CheckoutPage = () => {
     pincode: '',
     landmark: ''
   });
+
+  useEffect(() => {
+    // Check for Cashfree return redirect
+    const orderIdParam = searchParams.get('order_id');
+    const sessionIdParam = searchParams.get('session_id');
+
+    if (orderIdParam && sessionIdParam && token) {
+      const verifyPaymentStatus = async () => {
+        try {
+          const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/payments/verify`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ orderId: orderIdParam })
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            setGeneratedOrderId(orderIdParam);
+            setOrderComplete(true);
+            clearCart();
+          } else {
+            showToast('Payment failed or is pending', 'error');
+            navigate('/orders');
+          }
+        } catch (error) {
+          console.error('Verification error:', error);
+          showToast('Failed to verify payment', 'error');
+        }
+      };
+      verifyPaymentStatus();
+    }
+  }, [searchParams, token, clearCart, navigate, showToast]);
 
   // Effect to update address if user loads later
   useEffect(() => {
@@ -148,19 +183,51 @@ const CheckoutPage = () => {
       const data = await response.json();
 
       if (response.ok) {
-        setGeneratedOrderId(data.orderId);
-        setOrderComplete(true);
-        clearCart();
-        if (appliedCoupon) {
-          incrementCouponUsage(appliedCoupon.code);
+        if (paymentMethod === 'online') {
+          try {
+            const cashfree = await load({
+              mode: "production" // Using PROD mode as per keys
+            });
+            
+            const paymentRes = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/payments/create`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+              body: JSON.stringify({ orderId: data.id })
+            });
+            
+            const sessionData = await paymentRes.json();
+            
+            if (paymentRes.ok && sessionData.payment_session_id) {
+              const checkoutOptions = {
+                paymentSessionId: sessionData.payment_session_id,
+                redirectTarget: "_self" 
+              };
+              cashfree.checkout(checkoutOptions);
+            } else {
+              showToast('Failed to initialize payment gateway', 'error');
+              setIsSubmitting(false);
+            }
+          } catch(err) {
+            console.error('Cashfree SDK Error:', err);
+            showToast('Error loading payment gateway', 'error');
+            setIsSubmitting(false);
+          }
+        } else {
+          setGeneratedOrderId(data.id);
+          setOrderComplete(true);
+          clearCart();
+          if (appliedCoupon) {
+            incrementCouponUsage(appliedCoupon.code);
+          }
+          setIsSubmitting(false);
         }
       } else {
         showToast(data.message || 'Failed to place order', 'error');
+        setIsSubmitting(false);
       }
     } catch (error) {
       console.error(error);
       showToast('Error placing order', 'error');
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -355,9 +422,7 @@ const CheckoutPage = () => {
                   {/* Gateways */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
                     {[
-                      { id: 'upi', label: '🟢 UPI (Google Pay, PhonePe, Paytm, BHIM)', icon: <Smartphone size={20} /> },
-                      { id: 'card', label: '💳 Credit / Debit Card (Visa, Mastercard, RuPay)', icon: <CreditCard size={20} /> },
-                      { id: 'netbanking', label: '🏦 Net Banking (HDFC, ICICI, SBI, Axis)', icon: <Building size={20} /> },
+                      { id: 'online', label: '💳 Online Payment (UPI, Cards, NetBanking)', icon: <CreditCard size={20} /> },
                       { id: 'cod', label: '💵 Cash on Delivery (COD)', icon: <Truck size={20} /> },
                     ].map(pay => (
                       <div
@@ -376,29 +441,6 @@ const CheckoutPage = () => {
                           {pay.icon}
                           <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)' }}>{pay.label}</span>
                         </div>
-
-                        {paymentMethod === 'upi' && pay.id === 'upi' && (
-                          <div style={{ marginTop: 14 }} onClick={e => e.stopPropagation()}>
-                            <input
-                              type="text"
-                              className="form-input"
-                              placeholder="Enter VPA / UPI ID (e.g. mobile@upi)"
-                              value={upiId}
-                              onChange={e => setUpiId(e.target.value)}
-                              required
-                            />
-                          </div>
-                        )}
-
-                        {paymentMethod === 'card' && pay.id === 'card' && (
-                          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }} onClick={e => e.stopPropagation()}>
-                            <input type="text" className="form-input" placeholder="Card Number (16 digits)" maxLength={16} required />
-                            <div style={{ display: 'flex', gap: 10 }}>
-                              <input type="text" className="form-input" placeholder="MM/YY" maxLength={5} required />
-                              <input type="text" className="form-input" placeholder="CVV" maxLength={3} required />
-                            </div>
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
