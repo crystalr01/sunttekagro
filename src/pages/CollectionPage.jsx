@@ -66,7 +66,7 @@ const CollectionPage = () => {
   const [sort, setSort] = useState('featured');
   const [viewMode, setViewMode] = useState('grid');
   const [selectedTags, setSelectedTags] = useState([]);
-  const [maxPrice, setMaxPrice] = useState(2000);
+  const [maxPrice, setMaxPrice] = useState(5000);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
@@ -303,7 +303,7 @@ const CollectionPage = () => {
                 <div style={{ fontSize: '4rem', marginBottom: 16 }}></div>
                 <h2 style={{ marginBottom: 8, color: 'var(--text-dark)' }}>No products found</h2>
                 <p>Try clearing your active filters</p>
-                <button className="btn btn-primary" style={{ marginTop: 20 }} onClick={() => { setSelectedTags([]); setMaxPrice(2000); }}>Clear Filters</button>
+                <button className="btn btn-primary" style={{ marginTop: 20 }} onClick={() => { setSelectedTags([]); setMaxPrice(5000); }}>Clear Filters</button>
               </div>
             )}
           </div>

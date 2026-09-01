@@ -35,51 +35,11 @@ const Preloader = () => {
         pointerEvents: fading ? 'none' : 'auto'
       }}
     >
-      <div style={{ position: 'relative', width: 160, height: 160, display: 'flex', justifyContent: 'center' }}>
-        <svg viewBox="0 0 200 200" width="100%" height="100%" style={{ overflow: 'visible' }}>
-          
-          {/* Trunk */}
-          <path className="tree-branch b-1" d="M100,190 Q100,140 100,90" fill="none" stroke="#12241E" strokeWidth="8" strokeLinecap="round" />
-          
-          {/* Left Branch 1 */}
-          <path className="tree-branch b-2" d="M100,150 Q65,125 40,90" fill="none" stroke="#12241E" strokeWidth="6" strokeLinecap="round" />
-          
-          {/* Right Branch 1 */}
-          <path className="tree-branch b-3" d="M100,130 Q140,100 160,60" fill="none" stroke="#12241E" strokeWidth="6" strokeLinecap="round" />
-          
-          {/* Top Branch */}
-          <path className="tree-branch b-4" d="M100,90 Q100,50 100,20" fill="none" stroke="#12241E" strokeWidth="5" strokeLinecap="round" />
-
-          {/* Left Sub-branch */}
-          <path className="tree-branch b-5" d="M70,113 Q45,90 25,60" fill="none" stroke="#12241E" strokeWidth="4" strokeLinecap="round" />
-          
-          {/* Right Sub-branch */}
-          <path className="tree-branch b-6" d="M138,87 Q165,65 180,40" fill="none" stroke="#12241E" strokeWidth="4" strokeLinecap="round" />
-
-          {/* Leaves */}
-          {/* Left branch leaf */}
-          <path className="tree-leaf l-1" d="M40,90 C15,80 15,55 40,55 C40,70 50,85 40,90" fill="#E8612C" />
-          
-          {/* Right branch leaf */}
-          <path className="tree-leaf l-2" d="M160,60 C185,50 185,25 160,25 C160,40 150,55 160,60" fill="#E8612C" />
-          
-          {/* Top leaf */}
-          <path className="tree-leaf l-3" d="M100,20 C80,5 80,-15 100,-15 C120,-15 120,5 100,20" fill="#E8612C" />
-          
-          {/* Left sub-leaf */}
-          <path className="tree-leaf l-4" d="M25,60 C5,50 5,25 25,25 C25,40 35,55 25,60" fill="#E8612C" />
-          
-          {/* Right sub-leaf */}
-          <path className="tree-leaf l-5" d="M180,40 C205,30 205,5 180,5 C180,20 170,35 180,40" fill="#E8612C" />
-
-        </svg>
-      </div>
-      
-      <div className="preloader-text">
+      <div className="preloader-text" style={{ marginTop: 0 }}>
         <img
           src="/logo.png"
           alt="Sunttekagro Logo"
-          style={{ height: 56, width: 'auto', objectFit: 'contain', opacity: 0, animation: 'fadeUpText 0.8s ease-out 1.2s forwards' }}
+          style={{ height: 140, width: 'auto', objectFit: 'contain', opacity: 0, animation: 'fadeUpText 0.8s ease-out 0.2s forwards' }}
         />
       </div>
 
