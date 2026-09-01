@@ -144,8 +144,8 @@ const AdminSalesReports = ({ ordersList, products }) => {
   };
 
   return (
-    <div style={{ padding: 24, maxWidth: 1400, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+    <div style={{ padding: '24px 12px', maxWidth: 1400, margin: '0 auto' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 24 }}>
         <h1 style={{ fontSize: '1.8rem', color: 'var(--text-dark)', fontWeight: 700 }}>Sales Analytics</h1>
         <div style={{ display: 'flex', gap: 12 }}>
           <button onClick={exportToExcel} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: '#107c41', color: '#fff', borderRadius: '6px', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
