@@ -41,6 +41,7 @@ model Product {
   category    String
   tags        String[]
   image       String
+  gallery     String[]
   description String
   badge       String?
   careGuide   Json?

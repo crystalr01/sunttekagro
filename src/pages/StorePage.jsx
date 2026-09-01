@@ -36,9 +36,16 @@ const storeIcon = new L.Icon({
 const MapUpdater = ({ center }) => {
   const map = useMap();
   useEffect(() => {
+    // Force a resize calculation to fix gray tile rendering issues in CSS grids
+    const timeout = setTimeout(() => {
+      map.invalidateSize();
+    }, 250);
+
     if (center) {
       map.setView(center, 12, { animate: true });
     }
+    
+    return () => clearTimeout(timeout);
   }, [center, map]);
   return null;
 };
@@ -629,9 +636,13 @@ const StorePage = () => {
           align-items: flex-start;
         }
         .store-list-column {
+          order: 2;
           display: flex;
           flex-direction: column;
           gap: 20px;
+        }
+        .store-map-column {
+          order: 1;
         }
         
         /* Store Card */
@@ -770,8 +781,7 @@ const StorePage = () => {
         .interactive-map-container {
           position: sticky;
           top: calc(var(--header-height, 70px) + 20px);
-          height: calc(100vh - var(--header-height, 70px) - 60px);
-          min-height: 500px;
+          height: 400px;
           border-radius: 24px;
           overflow: hidden;
           box-shadow: 0 12px 36px rgba(0,0,0,0.06);
@@ -789,12 +799,17 @@ const StorePage = () => {
           .store-split-layout {
             grid-template-columns: 1fr;
           }
+          .store-list-column {
+            order: 2;
+          }
+          .store-map-column {
+            order: 1;
+          }
           .interactive-map-container {
             position: relative;
             top: 0;
             height: 400px;
             margin-bottom: 40px;
-            order: -1;
           }
           .search-input-wrapper {
             flex-direction: column;

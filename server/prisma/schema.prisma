@@ -1,122 +1,98 @@
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
-enum Role {
-  USER
-  ADMIN
-}
-
-enum OrderStatus {
-  PENDING
-  PROCESSING
-  PLACED
-  CONFIRMED
-  PACKING
-  PACKED
-  SHIPPED
-  OUT_FOR_DELIVERY
-  DELIVERED
-  CANCELLED
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  password  String
-  phone     String?
-  role      Role     @default(USER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  orders         Order[]
+  id             String           @id @default(uuid())
+  name           String
+  email          String           @unique
+  password       String
+  phone          String?
+  role           Role             @default(USER)
+  walletPoints   Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
   addresses      Json?
-  walletPoints   Int?     @default(0)
-  reviews        Review[]
+  orders         Order[]
   recentlyViewed RecentlyViewed[]
+  reviews        Review[]
+  rewardTransactions RewardTransaction[]
+  status             UserStatus       @default(ACTIVE)
+  deactivatedAt      DateTime?
 }
 
 model Product {
-  id          String   @id @default(uuid())
-  slug        String   @unique
+  id          String           @id @default(uuid())
+  slug        String           @unique
   name        String
   subtitle    String?
   price       Float
   mrp         Float?
-  priority    Int      @default(0)
-  rating      Float?   @default(4.8)
-  reviews     Int?     @default(120)
+  priority    Int              @default(0)
+  rewardPoints Int              @default(0)
+  rating      Float?           @default(4.8)
+  reviews     Int?             @default(120)
   category    String
   tags        String[]
   image       String
-  description String   @db.Text
+  gallery     String[]
+  description String
   badge       String?
   careGuide   Json?
   variants    Json?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   qrCode      String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
   orderItems  OrderItem[]
-  reviewsList Review[]
   viewedBy    RecentlyViewed[]
-  rewardPoints Int?     @default(0)
+  reviewsList Review[]
 }
 
 model Order {
-  id              String      @id @default(uuid())
-  orderId         String      @unique
-  userId          String?
-  user            User?       @relation(fields: [userId], references: [id])
-  totalAmount     Float
-  status          OrderStatus @default(PLACED)
-  paymentMethod   String
-  paymentStatus   String      @default("PENDING")
-  shippingAddress Json
-  items           OrderItem[]
-  trackingNumber  String?
-  courierName     String?
-  estimatedDelivery DateTime?
-  statusHistory   OrderStatusHistory[]
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  pointsEarned    Int?        @default(0)
-  pointsUsed      Int?        @default(0)
-}
-
-model OrderStatusHistory {
-  id        String      @id @default(uuid())
-  orderId   String
-  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  status    OrderStatus
-  note      String?
-  updatedBy String?
-  createdAt DateTime    @default(now())
+  id                 String               @id @default(uuid())
+  orderId            String               @unique
+  userId             String?
+  totalAmount        Float
+  pointsEarned       Int                  @default(0)
+  pointsUsed         Int                  @default(0)
+  status             OrderStatus          @default(PLACED)
+  paymentMethod      String
+  paymentStatus      String               @default("PENDING")
+  shippingAddress    Json
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  courierName        String?
+  estimatedDelivery  DateTime?
+  trackingNumber     String?
+  user               User?                @relation(fields: [userId], references: [id])
+  items              OrderItem[]
+  OrderStatusHistory OrderStatusHistory[]
+  rewardTransactions RewardTransaction[]
 }
 
 model Coupon {
-  id              String   @id @default(uuid())
-  code            String   @unique
-  discountPercent Float    @default(0)
-  minSpend        Float    @default(0)
-  type            String   @default("percent")
+  id              String @id @default(uuid())
+  code            String @unique
+  discountPercent Float  @default(0)
+  minSpend        Float  @default(0)
+  type            String @default("percent")
   description     String
 }
 
 model Store {
-  id        String   @id @default(uuid())
-  city      String
-  name      String
-  address   String
-  phone     String
-  mapsUrl   String
-  hours     String   @default("10:00 AM - 9:00 PM")
-  image     String?
+  id      String @id @default(uuid())
+  city    String
+  name    String
+  address String
+  phone   String
+  mapsUrl String
+  hours   String @default("10:00 AM - 9:00 PM")
 }
 
 model DoctorBooking {
@@ -129,24 +105,24 @@ model DoctorBooking {
 }
 
 model OrderItem {
-  id        String  @id @default(uuid())
+  id        String   @id @default(uuid())
   orderId   String
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId String?
-  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
   name      String
   image     String
   price     Float
   quantity  Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id])
 }
 
 model RecentlyViewed {
   id        String   @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   viewedAt  DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId])
 }
@@ -155,14 +131,65 @@ model Review {
   id          String   @id @default(uuid())
   rating      Int
   title       String?
-  description String?  @db.Text
+  description String?
   images      String[]
   userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   productId   String
-  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId])
+}
+
+model OrderStatusHistory {
+  id        String      @id
+  orderId   String
+  status    OrderStatus
+  note      String?
+  updatedBy String?
+  createdAt DateTime    @default(now())
+  Order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model RewardTransaction {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId     String?
+  order       Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  type        String   // "EARNED", "REDEEMED", "REFUNDED"
+  points      Int
+  description String
+  createdAt   DateTime @default(now())
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  DEACTIVATED
+}
+
+enum OrderStatus {
+  PLACED
+  PACKING
+  SHIPPED
+  DELIVERED
+  PENDING
+  PROCESSING
+  CANCELLED
+  CONFIRMED
+  PACKED
+  OUT_FOR_DELIVERY
+}
+
+model Subscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
 }

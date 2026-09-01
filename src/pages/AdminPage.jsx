@@ -53,44 +53,60 @@ const initialDoctorBookings = [
   { id: 'b2', name: 'Kavita Roy', phone: '9920192831', issue: 'White spots on Monstera soil', slot: 'Tomorrow 11:00 AM' },
 ];
 
-const ImageUploader = ({ value, onChange, placeholder = 'Image URL (or upload local)' }) => {
+const ImageUploader = ({ value, onChange, placeholder = 'Image URL (or upload local)', allowVideo = false }) => {
   const fileInputRef = useRef(null);
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (!file.type.startsWith('image/')) {
-        alert('Please select an image file');
+      const isVideo = file.type.startsWith('video/');
+      const isImage = file.type.startsWith('image/');
+
+      if (!isImage && (!allowVideo || !isVideo)) {
+        alert(allowVideo ? 'Please select an image or video file' : 'Please select an image file');
         return;
       }
+
       const reader = new FileReader();
-      reader.onloadend = () => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-          const maxSize = 800;
-          
-          if (width > maxSize || height > maxSize) {
-            if (width > height) {
-              height = Math.round((height * maxSize) / width);
-              width = maxSize;
-            } else {
-              width = Math.round((width * maxSize) / height);
-              height = maxSize;
-            }
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-          onChange(dataUrl);
+      
+      if (isVideo) {
+        if (file.size > 50000000) {
+          alert('Video file is too large! Please keep it under 50MB.');
+          return;
+        }
+        reader.onloadend = () => {
+          onChange(reader.result);
         };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+        reader.readAsDataURL(file);
+      } else {
+        reader.onloadend = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+            const maxSize = 800;
+            
+            if (width > maxSize || height > maxSize) {
+              if (width > height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            onChange(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
     }
   };
 
@@ -114,7 +130,7 @@ const ImageUploader = ({ value, onChange, placeholder = 'Image URL (or upload lo
         type="file" 
         ref={fileInputRef} 
         onChange={handleFileChange} 
-        accept="image/*" 
+        accept={allowVideo ? "image/*,video/mp4,video/webm" : "image/*"} 
         style={{ display: 'none' }} 
       />
     </div>
@@ -977,6 +993,7 @@ const AdminPage = () => {
     try { 
       localStorage.setItem('Sunttekagro_admin_announcement', announcementText); 
       localStorage.setItem('Sunttekagro_admin_hero', JSON.stringify(heroSettings));
+      window.dispatchEvent(new Event('settings_updated'));
     } catch {}
     showToast(`⚙️ Settings saved!`, 'cart');
   };
@@ -2299,30 +2316,38 @@ const AdminPage = () => {
                       )}
                     </div>
                     
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Additional Gallery Images (Optional)</label>
-                    {(newProduct.gallery || []).map((url, idx) => (
-                      <div key={idx} style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
-                        <ImageUploader 
-                          value={url} 
-                          onChange={val => {
-                            const newGallery = [...newProduct.gallery];
-                            newGallery[idx] = val;
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Additional Gallery Images / Videos (Optional)</label>
+                    {(newProduct.gallery || []).map((url, idx) => {
+                      const isVid = url && (url.startsWith('data:video') || url.endsWith('.mp4') || url.endsWith('.webm'));
+                      return (
+                        <div key={idx} style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+                          <ImageUploader 
+                            value={url} 
+                            allowVideo={true}
+                            onChange={val => {
+                              const newGallery = [...newProduct.gallery];
+                              newGallery[idx] = val;
+                              setNewProduct({ ...newProduct, gallery: newGallery });
+                            }} 
+                            placeholder={`Gallery Media ${idx + 1}`} 
+                          />
+                          {url && (
+                            <div style={{ width: 38, height: 38, borderRadius: '6px', border: '1px solid #cbd5e1', overflow: 'hidden', flexShrink: 0 }}>
+                              {isVid ? (
+                                <video src={url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} muted loop playsInline />
+                              ) : (
+                                <img src={url} alt={`Preview ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.style.display = 'none'; }} />
+                              )}
+                            </div>
+                          )}
+                          <button type="button" onClick={() => {
+                            const newGallery = newProduct.gallery.filter((_, i) => i !== idx);
                             setNewProduct({ ...newProduct, gallery: newGallery });
-                          }} 
-                          placeholder={`Gallery Image ${idx + 1}`} 
-                        />
-                        {url && (
-                          <div style={{ width: 38, height: 38, borderRadius: '6px', border: '1px solid #cbd5e1', overflow: 'hidden', flexShrink: 0 }}>
-                            <img src={url} alt={`Preview ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.style.display = 'none'; }} />
-                          </div>
-                        )}
-                        <button type="button" onClick={() => {
-                          const newGallery = newProduct.gallery.filter((_, i) => i !== idx);
-                          setNewProduct({ ...newProduct, gallery: newGallery });
-                        }} style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#ef4444', borderRadius: '6px', padding: '6px 10px', fontSize: '0.75rem', cursor: 'pointer' }}>Remove</button>
-                      </div>
-                    ))}
-                    <button type="button" onClick={() => setNewProduct({ ...newProduct, gallery: [...(newProduct.gallery || []), ''] })} style={{ background: '#f1f5f9', border: '1px dashed #cbd5e1', color: '#475569', borderRadius: '6px', padding: '8px 12px', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', justifyContent: 'center' }}>+ Add Gallery Image</button>
+                          }} style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#ef4444', borderRadius: '6px', padding: '6px 10px', fontSize: '0.75rem', cursor: 'pointer' }}>Remove</button>
+                        </div>
+                      );
+                    })}
+                    <button type="button" onClick={() => setNewProduct({ ...newProduct, gallery: [...(newProduct.gallery || []), ''] })} style={{ background: '#f1f5f9', border: '1px dashed #cbd5e1', color: '#475569', borderRadius: '6px', padding: '8px 12px', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', justifyContent: 'center' }}>+ Add Gallery Media</button>
                   </div>
                 </div>
 

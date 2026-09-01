@@ -40,6 +40,7 @@ const ProductPage = () => {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [mainImage, setMainImage] = useState(product?.image);
   const [activeThumbIndex, setActiveThumbIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
   
   const gallery = product?.gallery && product.gallery.length > 0 
     ? product.gallery 
@@ -131,6 +132,19 @@ const ProductPage = () => {
     }
   }, [product, user, token]);
 
+  useEffect(() => {
+    if (gallery.length > 1 && !isHovered) {
+      const interval = setInterval(() => {
+        setActiveThumbIndex(prev => {
+          const nextIndex = (prev + 1) % gallery.length;
+          setMainImage(gallery[nextIndex]);
+          return nextIndex;
+        });
+      }, 2000);
+      return () => clearInterval(interval);
+    }
+  }, [gallery, isHovered]);
+
   if (loading) {
     return (
       <div style={{ background: 'var(--off-white)' }}>
@@ -218,55 +232,75 @@ const ProductPage = () => {
               <div className="breadcrumb-item active">{product.name}</div>
             </nav>
 
-            <div className="product-gallery" style={{ position: 'relative' }}>
-              <ImageZoom
-                src={mainImage || product.image}
-                alt={product.name}
-                onOpenLightbox={() => setLightboxOpen(true)}
-              />
-              <button
-                onClick={() => {
-                  toggleWishlist(product);
-                  showToast(isWishlisted(product.id) ? 'Removed from Wishlist' : `❤️ ${product.name} saved to Wishlist!`, 'wishlist');
-                }}
-                style={{
-                  position: 'absolute',
-                  top: 14,
-                  right: 14,
-                  zIndex: 20,
-                  width: 44,
-                  height: 44,
-                  borderRadius: '50%',
-                  background: 'rgba(255, 255, 255, 0.95)',
-                  backdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(226, 232, 240, 0.9)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
-                  color: isWishlisted(product.id) ? '#DC2626' : '#64748B',
-                  transition: 'all 0.2s ease'
-                }}
-                aria-label={isWishlisted(product.id) ? 'Remove from wishlist' : 'Save to wishlist'}
-                title={isWishlisted(product.id) ? 'Saved' : 'Save'}
-              >
-                <Heart size={20} fill={isWishlisted(product.id) ? '#DC2626' : 'none'} stroke={isWishlisted(product.id) ? '#DC2626' : 'currentColor'} />
-              </button>
+            <div 
+              className="product-gallery" 
+              style={{ display: 'flex', gap: '20px' }}
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+            >
+              <div className="product-thumbs" style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '80px', flexShrink: 0 }}>
+                {gallery.map((img, i) => {
+                  const isVid = img && (img.startsWith('data:video') || img.endsWith('.mp4') || img.endsWith('.webm'));
+                  return isVid ? (
+                    <video 
+                      key={i} 
+                      src={img} 
+                      className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
+                      onClick={() => handleThumbnailClick(img, i)}
+                      onMouseEnter={() => handleThumbnailClick(img, i)}
+                      muted loop playsInline
+                      style={{ objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <img 
+                      key={i} 
+                      src={img} 
+                      alt={`${product.name} view ${i + 1}`} 
+                      className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
+                      loading="lazy" 
+                      onClick={() => handleThumbnailClick(img, i)}
+                      onMouseEnter={() => handleThumbnailClick(img, i)}
+                      onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
+                    />
+                  );
+                })}
+              </div>
 
-              <div className="product-thumbs">
-                {gallery.map((img, i) => (
-                  <img 
-                    key={i} 
-                    src={img} 
-                    alt={`${product.name} view ${i + 1}`} 
-                    className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
-                    loading="lazy" 
-                    onClick={() => handleThumbnailClick(img, i)}
-                    onMouseEnter={() => handleThumbnailClick(img, i)}
-                    onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
-                  />
-                ))}
+              <div style={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
+                <ImageZoom
+                  src={mainImage || product.image}
+                  alt={product.name}
+                  onOpenLightbox={() => setLightboxOpen(true)}
+                />
+                <button
+                  onClick={() => {
+                    toggleWishlist(product);
+                    showToast(isWishlisted(product.id) ? 'Removed from Wishlist' : `❤️ ${product.name} saved to Wishlist!`, 'wishlist');
+                  }}
+                  style={{
+                    position: 'absolute',
+                    top: 14,
+                    right: 14,
+                    zIndex: 20,
+                    width: 44,
+                    height: 44,
+                    borderRadius: '50%',
+                    background: 'rgba(255, 255, 255, 0.95)',
+                    backdropFilter: 'blur(8px)',
+                    border: '1px solid rgba(226, 232, 240, 0.9)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+                    color: isWishlisted(product.id) ? '#DC2626' : '#64748B',
+                    transition: 'all 0.2s ease'
+                  }}
+                  aria-label={isWishlisted(product.id) ? 'Remove from wishlist' : 'Save to wishlist'}
+                  title={isWishlisted(product.id) ? 'Saved' : 'Save'}
+                >
+                  <Heart size={20} fill={isWishlisted(product.id) ? '#DC2626' : 'none'} stroke={isWishlisted(product.id) ? '#DC2626' : 'currentColor'} />
+                </button>
               </div>
             </div>
           </div>
@@ -451,7 +485,7 @@ const ProductPage = () => {
               <div className="product-perks">
                 {[
                   { icon: <Truck size={16} />, text: 'Free delivery on orders above ₹499' },
-                  { icon: <Shield size={16} />, text: '14-Day fertilizer guarantee' },
+                  { icon: <Shield size={16} />, text: 'Trusted by Farmers' },
                   { icon: <RotateCcw size={16} />, text: 'Quality Assured' },
                   { icon: <MessageCircle size={16} />, text: 'WhatsApp fertilizer support' },
                 ].map((perk, i) => (

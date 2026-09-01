@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Calendar } from 'lucide-react';
 
@@ -10,10 +10,16 @@ const AnnouncementBar = () => {
   const [announcementText, setAnnouncementText] = useState(defaultAnnouncements[0].text);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('Sunttekagro_admin_announcement');
-      if (saved) setAnnouncementText(saved);
-    } catch {}
+    const loadSettings = () => {
+      try {
+        const saved = localStorage.getItem('Sunttekagro_admin_announcement');
+        if (saved) setAnnouncementText(saved);
+      } catch {}
+    };
+
+    loadSettings();
+    window.addEventListener('settings_updated', loadSettings);
+    return () => window.removeEventListener('settings_updated', loadSettings);
   }, []);
 
   return (
@@ -56,9 +62,8 @@ const AnnouncementBar = () => {
           </Link>
         </div>
 
-        {/* Right */}
         <div className="hide-mobile-announce" style={{ opacity: 0.9, fontWeight: 500 }}>
-          Need Help? +91 98765 43210
+          Need Help? +91 9372219396
         </div>
       </div>
     </div>

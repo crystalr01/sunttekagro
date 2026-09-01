@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ShoppingCart, Eye, ShoppingBag } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
@@ -17,6 +17,22 @@ const ProductCard = ({ product, showAddToCart = true }) => {
   const discount = product.mrp
     ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
     : 0;
+
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const gallery = product?.gallery && product.gallery.length > 0 
+    ? product.gallery 
+    : [product?.image].filter(Boolean);
+
+  useEffect(() => {
+    if (gallery.length > 1 && !isHovered) {
+      const interval = setInterval(() => {
+        setCurrentImageIndex(prev => (prev + 1) % gallery.length);
+      }, 2000);
+      return () => clearInterval(interval);
+    }
+  }, [gallery, isHovered]);
 
   const handleAdd = (e) => {
     e.preventDefault();
@@ -38,18 +54,38 @@ const ProductCard = ({ product, showAddToCart = true }) => {
 
   return (
     <>
-      <article className="product-card" aria-label={product.name}>
+      <article 
+        className="product-card" 
+        aria-label={product.name}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
         <Link to={`/products/${product.slug}`} style={{ textDecoration: 'none', color: 'inherit', display: 'contents' }}>
           <div className="product-img-wrap">
-            <img
-              src={product.image}
-              alt={product.name}
-              className="product-img"
-              width="600"
-              height="600"
-              loading="lazy"
-              onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=400&h=400&fit=crop'; }}
-            />
+            {(() => {
+              const currentSrc = gallery[currentImageIndex] || product.image;
+              const isVid = currentSrc && (currentSrc.startsWith('data:video') || currentSrc.endsWith('.mp4') || currentSrc.endsWith('.webm'));
+              return isVid ? (
+                <video
+                  src={currentSrc}
+                  className="product-img"
+                  width="600"
+                  height="600"
+                  autoPlay muted loop playsInline
+                  style={{ objectFit: 'cover' }}
+                />
+              ) : (
+                <img
+                  src={currentSrc}
+                  alt={product.name}
+                  className="product-img"
+                  width="600"
+                  height="600"
+                  loading="lazy"
+                  onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=400&h=400&fit=crop'; }}
+                />
+              );
+            })()}
             {(product.badge || product.isComingSoon) && (
               <span 
                 className={`product-badge ${product.badge === 'New' ? 'product-badge-orange' : product.badge === 'Bestseller' || product.badge === 'Top Rated' ? 'product-badge-yellow' : ''}`} 

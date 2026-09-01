@@ -43,7 +43,7 @@ const footerServices = [
   // { name: 'Gift Cards', href: '/products/Sunttekagro-gift-card' },
   // { name: 'Corporate Gifts', href: '/pages/corporate-gifting' },
   { name: 'Blog', href: '/pages/blogs' },
-  { name: 'Offers ⚡⚡', href: '/pages/offers' },
+  { name: 'Offers', href: '/pages/offers' },
   // { name: 'Garden Services', href: '/pages/Sunttekagro-garden-services' },
   { name: 'Locate Store', href: '/pages/our-stores' },
 ];

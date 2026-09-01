@@ -12,12 +12,18 @@ const HeroSection = () => {
   });
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('Sunttekagro_admin_hero');
-      if (saved) {
-        setHeroSettings(JSON.parse(saved));
-      }
-    } catch { }
+    const loadSettings = () => {
+      try {
+        const saved = localStorage.getItem('Sunttekagro_admin_hero');
+        if (saved) {
+          setHeroSettings(JSON.parse(saved));
+        }
+      } catch { }
+    };
+    
+    loadSettings();
+    window.addEventListener('settings_updated', loadSettings);
+    return () => window.removeEventListener('settings_updated', loadSettings);
   }, []);
 
   return (
@@ -125,7 +131,7 @@ const HeroSection = () => {
             style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', marginBottom: 28 }}
           >
             {[
-              { icon: <Leaf size={20} />, l1: 'Fresh & Healthy', l2: 'Fertilizers' },
+              { icon: <Leaf size={20} />, l1: 'Organic', l2: 'Fertilizers' },
               { icon: <Package size={20} />, l1: 'Secure', l2: 'Packaging' },
               { icon: <Truck size={20} />, l1: 'Fast', l2: 'Delivery' },
             ].map(({ icon, l1, l2 }, index) => (

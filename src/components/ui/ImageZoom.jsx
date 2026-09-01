@@ -11,6 +11,7 @@ const ImageZoom = ({ src, alt, onOpenLightbox }) => {
   const panelRef     = useRef(null);
   const srcRef       = useRef(src);
   const imgRef       = useRef(null);
+  const isVideo      = src && (src.startsWith('data:video') || src.endsWith('.mp4') || src.endsWith('.webm'));
 
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -110,6 +111,7 @@ const ImageZoom = ({ src, alt, onOpenLightbox }) => {
     };
 
     const onMove = (e) => {
+      if (isVideo) return;
       lastClientX = e.clientX;
       lastClientY = e.clientY;
       if (!isActive) {
@@ -120,13 +122,14 @@ const ImageZoom = ({ src, alt, onOpenLightbox }) => {
     };
 
     const onLeave = () => {
+      if (isVideo) return;
       isActive = false;
       if (rafId) cancelAnimationFrame(rafId);
       const panel = panelRef.current;
       if (lens) lens.style.display = 'none';
       if (hint) hint.style.display = 'flex';
       if (panel) panel.style.display = 'none';
-      container.style.cursor = 'zoom-in';
+      container.style.cursor = 'default';
     };
 
     container.addEventListener('mousemove', onMove);
@@ -154,16 +157,30 @@ const ImageZoom = ({ src, alt, onOpenLightbox }) => {
           </div>
         </>
       )}
-      <img
-        key={src}
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        className="product-main-img"
-        style={{ width: '100%', height: '100%', objectFit: 'contain', margin: 0, padding: 0, pointerEvents: 'none', userSelect: 'none', opacity: isLoaded ? 1 : 0, transition: 'opacity 0.4s ease' }}
-        onLoad={() => setIsLoaded(true)}
-        onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600&h=600&fit=crop'; setIsLoaded(true); }}
-      />
+      {isVideo ? (
+        <video
+          key={src}
+          src={src}
+          className="product-main-img"
+          style={{ width: '100%', height: '100%', objectFit: 'contain', margin: 0, padding: 0, opacity: isLoaded ? 1 : 0, transition: 'opacity 0.4s ease' }}
+          autoPlay
+          muted
+          loop
+          playsInline
+          onLoadedData={() => setIsLoaded(true)}
+        />
+      ) : (
+        <img
+          key={src}
+          ref={imgRef}
+          src={src}
+          alt={alt}
+          className="product-main-img"
+          style={{ width: '100%', height: '100%', objectFit: 'contain', margin: 0, padding: 0, pointerEvents: 'none', userSelect: 'none', opacity: isLoaded ? 1 : 0, transition: 'opacity 0.4s ease' }}
+          onLoad={() => setIsLoaded(true)}
+          onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600&h=600&fit=crop'; setIsLoaded(true); }}
+        />
+      )}
       <div
         ref={lensRef}
         style={{ display: 'none', position: 'absolute', width: LENS_SIZE, height: LENS_SIZE, border: '2px solid rgba(200,160,40,0.85)', background: 'rgba(255,215,0,0.18)', boxShadow: '0 0 0 1px rgba(200,160,40,0.35)', pointerEvents: 'none', boxSizing: 'border-box', zIndex: 2 }}
@@ -172,7 +189,7 @@ const ImageZoom = ({ src, alt, onOpenLightbox }) => {
         ref={hintRef}
         style={{ position: 'absolute', bottom: 20, right: 12, background: 'rgba(255,255,255,0.85)', padding: '6px 10px', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, backdropFilter: 'blur(4px)', pointerEvents: 'none' }}
       >
-        <Maximize2 size={12} /> Click to Zoom
+        <Maximize2 size={12} /> {isVideo ? 'Video' : 'Click to Zoom'}
       </span>
     </div>
   );

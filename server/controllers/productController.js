@@ -102,7 +102,7 @@ export const getProductBySlug = async (req, res, next) => {
 // @route   POST /api/products
 export const createProduct = async (req, res, next) => {
   try {
-    const { name, slug, subtitle, price, mrp, priority, rewardPoints, category, image, description, badge, careGuide, variants, tags } = req.body;
+    const { name, slug, subtitle, price, mrp, priority, rewardPoints, category, image, description, badge, careGuide, variants, tags, gallery } = req.body;
 
     const cleanSlug = (slug || name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
     const priceNum = parseFloat(price) || 0;
@@ -125,6 +125,7 @@ export const createProduct = async (req, res, next) => {
         badge: badge || null,
         careGuide: careGuide || null,
         variants: variants || null,
+        gallery: Array.isArray(gallery) ? gallery : [],
         tags: Array.isArray(tags) ? tags : [category || 'indoor-plants']
       }
     });
@@ -156,7 +157,7 @@ export const createProduct = async (req, res, next) => {
 // @route   PUT /api/products/:id
 export const updateProduct = async (req, res, next) => {
   try {
-    const { name, slug, subtitle, price, mrp, priority, rewardPoints, rating, reviews, category, tags, image, description, badge, careGuide, variants, qrCode } = req.body;
+    const { name, slug, subtitle, price, mrp, priority, rewardPoints, rating, reviews, category, tags, image, description, badge, careGuide, variants, qrCode, gallery } = req.body;
     
     const data = {};
     if (name !== undefined) data.name = name;
@@ -176,6 +177,7 @@ export const updateProduct = async (req, res, next) => {
     if (careGuide !== undefined) data.careGuide = careGuide;
     if (variants !== undefined) data.variants = variants;
     if (qrCode !== undefined) data.qrCode = qrCode;
+    if (gallery !== undefined) data.gallery = Array.isArray(gallery) ? gallery : [];
 
     const product = await prisma.product.update({
       where: { id: req.params.id },
