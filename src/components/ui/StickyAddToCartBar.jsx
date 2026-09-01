@@ -26,10 +26,12 @@ const StickyAddToCartBar = ({ product, selectedVariant }) => {
 
   if (!visible || !product) return null;
 
-  const price = selectedVariant?.price || product.price;
+  const hasMultipleVariants = Array.isArray(product.variants) && product.variants.length > 1;
+  const price = (hasMultipleVariants && selectedVariant?.price) ? selectedVariant.price : product.price;
 
   const handleAdd = () => {
-    addToCart(product, 1, selectedVariant);
+    const variantToUse = hasMultipleVariants ? selectedVariant : { ...selectedVariant, price: product.price, mrp: product.mrp };
+    addToCart(product, 1, variantToUse);
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };

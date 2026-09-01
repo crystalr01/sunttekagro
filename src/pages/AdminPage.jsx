@@ -470,6 +470,7 @@ const AdminPage = () => {
     category: 'fertilizers',
     price: '',
     mrp: '',
+    priority: 0,
     rewardPoints: 0,
     image: '',
     gallery: [],
@@ -548,6 +549,7 @@ const AdminPage = () => {
 
     const priceNum = parseFloat(newProduct.price);
     const mrpNum = parseFloat(newProduct.mrp) || Math.round(priceNum * 1.3);
+    const priorityNum = parseInt(newProduct.priority, 10) || 0;
     const cleanSlug = newProduct.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
     const defaultImage = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600&h=600&fit=crop';
     const imageUrl = newProduct.image.trim() || defaultImage;
@@ -562,6 +564,7 @@ const AdminPage = () => {
       subtitle: newProduct.subtitle ? newProduct.subtitle.trim() : '',
       price: priceNum,
       mrp: mrpNum,
+      priority: priorityNum,
       rewardPoints: parseInt(newProduct.rewardPoints, 10) || 0,
       category: newProduct.category || 'fertilizers',
       badge: isComingSoonFlag ? 'Coming Soon' : (newProduct.badge === 'None' ? '' : newProduct.badge),
@@ -580,12 +583,16 @@ const AdminPage = () => {
         humidity: newProduct.careHumidity || 'Moderate'
       },
       variants: newProduct.customVariants?.filter(v => v.size.trim() !== '').length > 0 
-        ? newProduct.customVariants.filter(v => v.size.trim() !== '').map((v, idx) => ({ 
-            id: Date.now() + idx, 
-            size: v.size.trim(), 
-            price: parseFloat(v.price) || priceNum,
-            mrp: parseFloat(v.mrp) || (parseFloat(v.price) ? Math.round(parseFloat(v.price) * 1.5) : (mrpNum || priceNum))
-          }))
+        ? (() => {
+            const validVariants = newProduct.customVariants.filter(v => v.size.trim() !== '');
+            const isSingle = validVariants.length === 1;
+            return validVariants.map((v, idx) => ({ 
+              id: Date.now() + idx, 
+              size: v.size.trim(), 
+              price: isSingle ? priceNum : (parseFloat(v.price) || priceNum),
+              mrp: isSingle ? mrpNum : (parseFloat(v.mrp) || (parseFloat(v.price) ? Math.round(parseFloat(v.price) * 1.5) : (mrpNum || priceNum)))
+            }));
+          })()
         : [
             { id: Date.now() + 1, size: 'Default', price: priceNum, mrp: mrpNum }
           ],
@@ -992,6 +999,11 @@ const AdminPage = () => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.category.includes(searchQuery.toLowerCase());
     const matchesCat = categoryFilter === 'all' || p.category === categoryFilter;
     return matchesSearch && matchesCat;
+  }).sort((a, b) => {
+    const prioA = (a.priority && a.priority > 0) ? a.priority : 999999;
+    const prioB = (b.priority && b.priority > 0) ? b.priority : 999999;
+    if (prioA !== prioB) return prioA - prioB;
+    return 0;
   });
 
   return (
@@ -1274,6 +1286,7 @@ const AdminPage = () => {
                     <th style={{ padding: '8px 10px' }}>Img</th>
                     <th style={{ padding: '8px 10px' }}>Product Title</th>
                     <th style={{ padding: '8px 10px' }}>Category</th>
+                    <th style={{ padding: '8px 10px' }}>Priority</th>
                     <th style={{ padding: '8px 10px' }}>Price</th>
                     <th style={{ padding: '8px 10px' }}>Stock Status</th>
                     <th style={{ padding: '8px 10px', textAlign: 'right' }}>Actions</th>
@@ -1289,6 +1302,11 @@ const AdminPage = () => {
                         <Link to={`/products/${p.slug}`} style={{ color: 'var(--text-dark)', textDecoration: 'none' }}>{p.name}</Link>
                       </td>
                       <td style={{ padding: '6px 10px' }}><span style={{ background: 'var(--off-white)', padding: '2px 6px', borderRadius: 4, fontSize: '0.7rem' }}>{p.category}</span></td>
+                      <td style={{ padding: '6px 10px' }}>
+                        <span style={{ background: '#FFF3E0', color: '#E65100', padding: '2px 8px', borderRadius: 4, fontSize: '0.74rem', fontWeight: 800 }}>
+                          ⭐ {p.priority ?? 0}
+                        </span>
+                      </td>
                       <td style={{ padding: '6px 10px', fontWeight: 700, color: 'var(--green-primary)' }}>₹{p.price}</td>
                       <td style={{ padding: '6px 10px' }}>
                         <button
@@ -1316,6 +1334,7 @@ const AdminPage = () => {
                             category: p.category || 'fertilizers',
                             price: p.price || '',
                             mrp: p.mrp || '',
+                            priority: p.priority !== undefined && p.priority !== null ? p.priority : 0,
                             rewardPoints: p.rewardPoints || 0,
                             image: p.image || '',
                             gallery: p.gallery && p.gallery.length > 1 ? p.gallery.slice(1) : [],
@@ -2190,7 +2209,7 @@ const AdminPage = () => {
                 <div style={{ marginBottom: 28 }}>
                   <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', borderBottom: '1px solid #e2e8f0', paddingBottom: 8, marginBottom: 16 }}>Pricing & Media</h3>
                   
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginBottom: 16 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 16, marginBottom: 16 }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Price (₹) <span style={{ color: '#ef4444' }}>*</span></label>
                       <div style={{ position: 'relative' }}>
@@ -2204,6 +2223,10 @@ const AdminPage = () => {
                         <span style={{ position: 'absolute', left: 12, top: 10, fontSize: '0.85rem', color: '#64748b' }}>₹</span>
                         <input type="number" placeholder="699" value={newProduct.mrp} onChange={e => setNewProduct({ ...newProduct, mrp: e.target.value })} style={{ width: '100%', height: 38, padding: '0 12px 0 28px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none' }} />
                       </div>
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Priority Rank (1 = 1st, 2 = 2nd...)</label>
+                      <input type="number" placeholder="e.g. 1 for 1st" value={newProduct.priority} onChange={e => setNewProduct({ ...newProduct, priority: e.target.value })} style={{ width: '100%', height: 38, padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', fontWeight: 700 }} />
                     </div>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Reward Pts</label>

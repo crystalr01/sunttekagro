@@ -1,4 +1,4 @@
-﻿const initialProducts = [
+const initialProducts = [
   // ─── BEGINNER FRIENDLY ───────────────────────────────────────────────────
   {
     id: 1,
@@ -869,6 +869,7 @@
 
 // Helper to get live products list (including items created in Admin Dashboard)
 export const getAllProducts = () => {
+  let list = initialProducts;
   try {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('Sunttekagro_admin_products');
@@ -877,14 +878,19 @@ export const getAllProducts = () => {
         if (Array.isArray(parsed) && parsed.length > 0) {
           const dbIds = new Set(parsed.map(p => p.id));
           const localOnly = initialProducts.filter(p => !dbIds.has(p.id));
-          return [...parsed, ...localOnly];
+          list = [...parsed, ...localOnly];
         }
       }
     }
   } catch (err) {
     console.error('Failed to load admin products from localStorage', err);
   }
-  return initialProducts;
+  return [...list].sort((a, b) => {
+    const prioA = (a.priority && a.priority > 0) ? a.priority : 999999;
+    const prioB = (b.priority && b.priority > 0) ? b.priority : 999999;
+    if (prioA !== prioB) return prioA - prioB;
+    return 0;
+  });
 };
 
 // Background sync with PostgreSQL Express API Server

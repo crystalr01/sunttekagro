@@ -30,24 +30,28 @@ export const getProducts = async (req, res, next) => {
       if (maxPrice) where.price.lte = parseFloat(maxPrice);
     }
 
-    let orderBy = { createdAt: 'desc' };
-    if (sort === 'price-asc') orderBy = { price: 'asc' };
-    if (sort === 'price-desc') orderBy = { price: 'desc' };
-    if (sort === 'rating') orderBy = { rating: 'desc' };
+    let orderBy = [{ createdAt: 'desc' }];
+    if (sort === 'price-asc') orderBy = [{ price: 'asc' }];
+    if (sort === 'price-desc') orderBy = [{ price: 'desc' }];
+    if (sort === 'rating') orderBy = [{ rating: 'desc' }];
 
     let products = await prisma.product.findMany({
       where,
       orderBy
     });
 
-    // If using default sorting, bring Bestsellers to the front
-    if (!sort || sort === 'newest') {
-      products.sort((a, b) => {
+    // Sort by priority rank ascending (1 = 1st position, 2 = 2nd, etc.). Priority 0 comes last.
+    products.sort((a, b) => {
+      const prioA = (a.priority && a.priority > 0) ? a.priority : 999999;
+      const prioB = (b.priority && b.priority > 0) ? b.priority : 999999;
+      if (prioA !== prioB) return prioA - prioB;
+
+      if (!sort || sort === 'newest') {
         if (a.badge === 'Bestseller' && b.badge !== 'Bestseller') return -1;
         if (a.badge !== 'Bestseller' && b.badge === 'Bestseller') return 1;
-        return 0;
-      });
-    }
+      }
+      return 0;
+    });
 
     res.json(products);
   } catch (error) {
@@ -59,9 +63,29 @@ export const getProducts = async (req, res, next) => {
 // @route   GET /api/products/:slug
 export const getProductBySlug = async (req, res, next) => {
   try {
-    const product = await prisma.product.findUnique({
-      where: { slug: req.params.slug }
+    const param = req.params.slug;
+    let product = await prisma.product.findUnique({
+      where: { slug: param }
     });
+
+    if (!product) {
+      // Try finding by UUID / ID if valid
+      product = await prisma.product.findUnique({
+        where: { id: param }
+      }).catch(() => null);
+    }
+
+    if (!product) {
+      // Case insensitive fallback search
+      product = await prisma.product.findFirst({
+        where: {
+          OR: [
+            { slug: { equals: param, mode: 'insensitive' } },
+            { id: param }
+          ]
+        }
+      });
+    }
 
     if (product) {
       res.json(product);
@@ -78,11 +102,12 @@ export const getProductBySlug = async (req, res, next) => {
 // @route   POST /api/products
 export const createProduct = async (req, res, next) => {
   try {
-    const { name, slug, subtitle, price, mrp, rewardPoints, category, image, description, badge, careGuide, variants, tags } = req.body;
+    const { name, slug, subtitle, price, mrp, priority, rewardPoints, category, image, description, badge, careGuide, variants, tags } = req.body;
 
     const cleanSlug = (slug || name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
     const priceNum = parseFloat(price) || 0;
     const mrpNum = mrp ? parseFloat(mrp) : Math.round(priceNum * 1.3);
+    const priorityNum = parseInt(priority, 10) || 0;
     const rewardPointsNum = parseInt(rewardPoints, 10) || 0;
 
     const product = await prisma.product.create({
@@ -92,6 +117,7 @@ export const createProduct = async (req, res, next) => {
         subtitle: subtitle || null,
         price: priceNum,
         mrp: mrpNum,
+        priority: priorityNum,
         rewardPoints: rewardPointsNum,
         category: category || 'indoor-plants',
         image: image || 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600&h=600&fit=crop',
@@ -130,7 +156,7 @@ export const createProduct = async (req, res, next) => {
 // @route   PUT /api/products/:id
 export const updateProduct = async (req, res, next) => {
   try {
-    const { name, slug, subtitle, price, mrp, rewardPoints, rating, reviews, category, tags, image, description, badge, careGuide, variants, qrCode } = req.body;
+    const { name, slug, subtitle, price, mrp, priority, rewardPoints, rating, reviews, category, tags, image, description, badge, careGuide, variants, qrCode } = req.body;
     
     const data = {};
     if (name !== undefined) data.name = name;
@@ -138,6 +164,7 @@ export const updateProduct = async (req, res, next) => {
     if (subtitle !== undefined) data.subtitle = subtitle;
     if (price !== undefined) data.price = parseFloat(price);
     if (mrp !== undefined) data.mrp = parseFloat(mrp);
+    if (priority !== undefined) data.priority = parseInt(priority, 10) || 0;
     if (rewardPoints !== undefined) data.rewardPoints = parseInt(rewardPoints, 10) || 0;
     if (rating !== undefined) data.rating = parseFloat(rating);
     if (reviews !== undefined) data.reviews = parseInt(reviews, 10);

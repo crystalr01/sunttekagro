@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { load } from '@cashfreepayments/cashfree-js';
-import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X } from 'lucide-react';
+import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { validateCoupon, incrementCouponUsage } from '../data/coupons';
@@ -42,11 +42,19 @@ const CheckoutPage = () => {
   });
 
   useEffect(() => {
-    // Check for Cashfree return redirect
-    const orderIdParam = searchParams.get('order_id');
-    const sessionIdParam = searchParams.get('session_id');
+    // Check for Cashfree return redirect parameters
+    const orderIdParam = searchParams.get('order_id') || searchParams.get('orderId');
+    const orderStatusParam = searchParams.get('order_status');
 
-    if (orderIdParam && sessionIdParam && token) {
+    if (orderIdParam) {
+      const cleanOrderId = String(orderIdParam).replace(/^order_/, '');
+
+      if (orderStatusParam === 'USER_DROPPED' || orderStatusParam === 'CANCELLED' || orderStatusParam === 'FAILED') {
+        showToast('Payment was cancelled or failed', 'error');
+        setIsSubmitting(false);
+        return;
+      }
+
       const verifyPaymentStatus = async () => {
         try {
           const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/payments/verify`, {
@@ -59,12 +67,13 @@ const CheckoutPage = () => {
           });
           const data = await res.json();
           if (res.ok && data.success) {
-            setGeneratedOrderId(orderIdParam);
+            setGeneratedOrderId(cleanOrderId);
             setOrderComplete(true);
             clearCart();
+            showToast('🎉 Order placed successfully!', 'cart');
           } else {
-            showToast('Payment failed or is pending', 'error');
-            navigate('/orders');
+            showToast('Payment verification pending or failed', 'error');
+            navigate('/account/orders');
           }
         } catch (error) {
           console.error('Verification error:', error);
@@ -86,31 +95,168 @@ const CheckoutPage = () => {
     }
   }, [user]);
 
-  // Saved Addresses State
+  // Saved Addresses State & Modal Management
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('new');
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState(null);
+  const [addressFormData, setAddressFormData] = useState({
+    name: '',
+    mobile: '',
+    flatNo: '',
+    street: '',
+    city: '',
+    state: '',
+    zip: '',
+    type: 'Home',
+    isDefault: false
+  });
+
+  const fetchAddresses = async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/addresses`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSavedAddresses(data);
+        if (data.length > 0 && selectedAddressId === 'new') {
+          const defaultAddr = data.find(a => a.isDefault) || data[0];
+          setSelectedAddressId(defaultAddr.id);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch addresses', err);
+    }
+  };
 
   useEffect(() => {
-    const fetchAddresses = async () => {
-      if (!token) return;
-      try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/addresses`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setSavedAddresses(data);
-          if (data.length > 0) {
-            const defaultAddr = data.find(a => a.isDefault) || data[0];
-            setSelectedAddressId(defaultAddr.id);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to fetch addresses', err);
-      }
-    };
     fetchAddresses();
   }, [token]);
+
+  const handleOpenAddAddress = (e) => {
+    if (e) e.preventDefault();
+    setEditingAddressId(null);
+    setAddressFormData({
+      name: user?.name || '',
+      mobile: user?.phone || address.phone || '',
+      flatNo: '',
+      street: '',
+      city: address.city || '',
+      state: address.state || '',
+      zip: address.pincode || '',
+      type: 'Home',
+      isDefault: savedAddresses.length === 0
+    });
+    setAddressModalOpen(true);
+  };
+
+  const handleOpenEditAddress = (addr, e) => {
+    if (e) e.stopPropagation();
+    setEditingAddressId(addr.id);
+    setAddressFormData({
+      name: addr.name || '',
+      mobile: addr.mobile || addr.phone || '',
+      flatNo: addr.flatNo || '',
+      street: addr.street || '',
+      city: addr.city || '',
+      state: addr.state || '',
+      zip: addr.zip || addr.pincode || '',
+      type: addr.type || 'Home',
+      isDefault: !!addr.isDefault
+    });
+    setAddressModalOpen(true);
+  };
+
+  const handleSaveAddressSubmit = async (e) => {
+    e.preventDefault();
+    if (!token) {
+      const newId = editingAddressId || `addr_${Date.now()}`;
+      const newAddr = { id: newId, ...addressFormData };
+      if (editingAddressId) {
+        setSavedAddresses(prev => prev.map(a => a.id === editingAddressId ? newAddr : a));
+      } else {
+        setSavedAddresses(prev => [...prev, newAddr]);
+      }
+      setSelectedAddressId(newId);
+      setAddressModalOpen(false);
+      showToast('Address saved', 'cart');
+      return;
+    }
+
+    try {
+      const url = editingAddressId
+        ? `${import.meta.env.VITE_API_URL || '/api'}/users/addresses/${editingAddressId}`
+        : `${import.meta.env.VITE_API_URL || '/api'}/users/addresses`;
+
+      const method = editingAddressId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(addressFormData)
+      });
+
+      if (res.ok) {
+        const updatedList = await res.json();
+        setSavedAddresses(updatedList);
+        showToast(editingAddressId ? 'Address updated successfully!' : 'New address saved!', 'cart');
+
+        if (editingAddressId) {
+          setSelectedAddressId(editingAddressId);
+        } else if (Array.isArray(updatedList) && updatedList.length > 0) {
+          setSelectedAddressId(updatedList[updatedList.length - 1].id);
+        }
+        setAddressModalOpen(false);
+      } else {
+        const errData = await res.json();
+        showToast(errData.message || 'Failed to save address', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Error saving address', 'error');
+    }
+  };
+
+  const handleDeleteAddress = async (addrId, e) => {
+    if (e) e.stopPropagation();
+    if (!window.confirm('Are you sure you want to delete this address?')) return;
+
+    if (!token) {
+      const updated = savedAddresses.filter(a => a.id !== addrId);
+      setSavedAddresses(updated);
+      if (selectedAddressId === addrId) {
+        setSelectedAddressId(updated.length > 0 ? updated[0].id : 'new');
+      }
+      showToast('Address deleted', 'cart');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/users/addresses/${addrId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        const updatedList = await res.json();
+        setSavedAddresses(updatedList);
+        showToast('Address deleted', 'cart');
+        if (selectedAddressId === addrId) {
+          setSelectedAddressId(updatedList.length > 0 ? updatedList[0].id : 'new');
+        }
+      } else {
+        showToast('Failed to delete address', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Error deleting address', 'error');
+    }
+  };
 
   // Payment inputs
   const [upiId, setUpiId] = useState('');
@@ -141,15 +287,15 @@ const CheckoutPage = () => {
     showToast('Coupon code removed', 'cart');
   };
 
-  const isFreeShipping = totalPrice >= 499 || appliedCoupon?.type === 'shipping';
-  const shippingCost = isFreeShipping ? 0 : 99;
-  const subTotalAfterDiscount = Math.max(0, totalPrice - discountAmount + shippingCost);
+  const isFreeShipping = true;
+  const shippingCost = 0;
+  const subTotalAfterDiscount = Math.max(0, totalPrice - discountAmount);
   const pointsToUse = usePoints ? Math.min(walletBalance, subTotalAfterDiscount) : 0;
   const finalTotal = subTotalAfterDiscount - pointsToUse;
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
-    
+
     if (!user) {
       showToast('Please login to place an order', 'error');
       navigate('/account/login?redirect=/checkout');
@@ -157,7 +303,7 @@ const CheckoutPage = () => {
     }
 
     setIsSubmitting(true);
-    
+
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders`, {
         method: 'POST',
@@ -185,31 +331,33 @@ const CheckoutPage = () => {
       if (response.ok) {
         if (paymentMethod === 'online') {
           try {
+            const cashfreeMode = import.meta.env.VITE_CASHFREE_MODE || "production";
             const cashfree = await load({
-              mode: "production" // Using PROD mode as per keys
+              mode: cashfreeMode
             });
-            
+
+            const returnUrl = `${window.location.origin}/checkout`;
             const paymentRes = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/payments/create`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-              body: JSON.stringify({ orderId: data.id })
+              body: JSON.stringify({ orderId: data.id, returnUrl })
             });
-            
+
             const sessionData = await paymentRes.json();
-            
+
             if (paymentRes.ok && sessionData.payment_session_id) {
               const checkoutOptions = {
                 paymentSessionId: sessionData.payment_session_id,
-                redirectTarget: "_self" 
+                redirectTarget: "_self"
               };
               cashfree.checkout(checkoutOptions);
             } else {
-              showToast('Failed to initialize payment gateway', 'error');
+              showToast(sessionData.message || 'Failed to initialize payment gateway', 'error');
               setIsSubmitting(false);
             }
-          } catch(err) {
+          } catch (err) {
             console.error('Cashfree SDK Error:', err);
-            showToast('Error loading payment gateway', 'error');
+            showToast(err.message || 'Error loading payment gateway', 'error');
             setIsSubmitting(false);
           }
         } else {
@@ -253,8 +401,8 @@ const CheckoutPage = () => {
             {/* Step Indicators (Tabs) */}
             <div style={{ display: 'flex', gap: 0, marginBottom: 28, borderBottom: '2px solid var(--border-light)' }}>
               <button
-                style={{ 
-                  flex: 1, padding: '14px 16px', fontSize: '0.95rem', fontWeight: 700, 
+                style={{
+                  flex: 1, padding: '14px 16px', fontSize: '0.95rem', fontWeight: 700,
                   background: 'transparent', border: 'none', cursor: 'pointer',
                   color: step === 1 ? 'var(--green-primary)' : 'var(--text-medium)',
                   borderBottom: step === 1 ? '3px solid var(--green-primary)' : '3px solid transparent',
@@ -266,8 +414,8 @@ const CheckoutPage = () => {
                 1. Shipping Address
               </button>
               <button
-                style={{ 
-                  flex: 1, padding: '14px 16px', fontSize: '0.95rem', fontWeight: 700, 
+                style={{
+                  flex: 1, padding: '14px 16px', fontSize: '0.95rem', fontWeight: 700,
                   background: 'transparent', border: 'none', cursor: 'pointer',
                   color: step === 2 ? 'var(--green-primary)' : 'var(--text-medium)',
                   borderBottom: step === 2 ? '3px solid var(--green-primary)' : '3px solid transparent',
@@ -288,41 +436,203 @@ const CheckoutPage = () => {
                 </h2>
 
                 <form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
-                  {savedAddresses.length > 0 && (
-                    <div style={{ marginBottom: 24 }}>
-                      <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12 }}>Saved Addresses</h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        {savedAddresses.map(addr => (
-                          <label key={addr.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: 16, border: selectedAddressId === addr.id ? '2px solid var(--green-primary)' : '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', background: selectedAddressId === addr.id ? 'var(--cream-light)' : '#FFF' }}>
-                            <input 
-                              type="radio" 
-                              name="shippingAddress" 
-                              checked={selectedAddressId === addr.id}
-                              onChange={() => setSelectedAddressId(addr.id)}
-                              style={{ marginTop: 4 }}
-                            />
-                            <div>
-                              <div style={{ fontWeight: 600, color: 'var(--text-dark)' }}>{addr.name} <span style={{ fontSize: '0.7rem', background: '#eee', padding: '2px 6px', borderRadius: 4, marginLeft: 8 }}>{addr.type}</span></div>
-                              <div style={{ fontSize: '0.85rem', color: 'var(--text-medium)', marginTop: 4 }}>
-                                {addr.flatNo && `${addr.flatNo}, `}{addr.street}<br/>
-                                {addr.city}, {addr.state} {addr.zip}<br/>
-                                Phone: {addr.mobile}
+                  <div style={{ marginBottom: 28 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+                      <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-dark)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <MapPin size={18} color="var(--green-primary)" /> Select Shipping Address
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={handleOpenAddAddress}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          background: 'var(--green-pale)',
+                          color: 'var(--green-primary)',
+                          border: '1px solid var(--green-mint)',
+                          padding: '7px 16px',
+                          borderRadius: 20,
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 6px rgba(11, 71, 54, 0.08)',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <Plus size={15} /> + Add New Address
+                      </button>
+                    </div>
+
+                    {savedAddresses.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        {savedAddresses.map(addr => {
+                          const isSelected = selectedAddressId === addr.id;
+                          return (
+                            <div
+                              key={addr.id}
+                              onClick={() => setSelectedAddressId(addr.id)}
+                              style={{
+                                padding: '18px 20px',
+                                borderRadius: 'var(--radius-lg)',
+                                border: isSelected ? '2px solid var(--green-primary)' : '1px solid var(--border-light)',
+                                background: isSelected ? 'var(--green-pale)' : '#FFFFFF',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s ease',
+                                boxShadow: isSelected ? '0 4px 16px rgba(11, 71, 54, 0.08)' : '0 2px 4px rgba(0,0,0,0.02)',
+                                position: 'relative'
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flex: 1 }}>
+                                  <div style={{
+                                    width: 20,
+                                    height: 20,
+                                    borderRadius: '50%',
+                                    border: isSelected ? '6px solid var(--green-primary)' : '2px solid var(--border)',
+                                    background: '#FFF',
+                                    marginTop: 2,
+                                    flexShrink: 0,
+                                    transition: 'all 0.2s'
+                                  }} />
+                                  <div style={{ flex: 1 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                                      <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-dark)' }}>{addr.name}</span>
+                                      <span style={{
+                                        fontSize: '0.7rem',
+                                        fontWeight: 800,
+                                        textTransform: 'uppercase',
+                                        background: addr.type === 'Home' ? '#E0F2FE' : addr.type === 'Work' ? '#FEF3C7' : '#F3E8FF',
+                                        color: addr.type === 'Home' ? '#0369A1' : addr.type === 'Work' ? '#B45309' : '#6B21A8',
+                                        padding: '3px 10px',
+                                        borderRadius: 12
+                                      }}>
+                                        {addr.type || 'Home'}
+                                      </span>
+                                      {addr.isDefault && (
+                                        <span style={{ fontSize: '0.68rem', fontWeight: 800, background: 'var(--green-primary)', color: '#FFF', padding: '3px 10px', borderRadius: 12 }}>
+                                          DEFAULT
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div style={{ fontSize: '0.86rem', color: 'var(--text-medium)', lineHeight: 1.5 }}>
+                                      {addr.flatNo && `${addr.flatNo}, `}{addr.street}<br />
+                                      {addr.city}, {addr.state} — <strong style={{ color: 'var(--text-dark)' }}>{addr.zip || addr.pincode}</strong>
+                                    </div>
+                                    <div style={{ fontSize: '0.82rem', color: 'var(--text-medium)', marginTop: 6, fontWeight: 600 }}>
+                                      📱 {addr.mobile || addr.phone}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Actions: Edit & Delete */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleOpenEditAddress(addr, e)}
+                                    style={{
+                                      background: '#FFF',
+                                      border: '1px solid var(--border)',
+                                      color: 'var(--green-primary)',
+                                      borderRadius: 8,
+                                      padding: '6px 12px',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 4,
+                                      transition: 'all 0.2s',
+                                      boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                    }}
+                                    title="Edit Address"
+                                  >
+                                    <Edit2 size={13} /> Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleDeleteAddress(addr.id, e)}
+                                    style={{
+                                      background: '#FFF',
+                                      border: '1px solid #FCA5A5',
+                                      color: '#DC2626',
+                                      borderRadius: 8,
+                                      padding: '6px 12px',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 4,
+                                      transition: 'all 0.2s',
+                                      boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                    }}
+                                    title="Delete Address"
+                                  >
+                                    <Trash2 size={13} /> Delete
+                                  </button>
+                                </div>
                               </div>
                             </div>
-                          </label>
-                        ))}
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 16, border: selectedAddressId === 'new' ? '2px solid var(--green-primary)' : '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', background: selectedAddressId === 'new' ? 'var(--cream-light)' : '#FFF' }}>
-                          <input 
-                            type="radio" 
-                            name="shippingAddress" 
-                            checked={selectedAddressId === 'new'}
-                            onChange={() => setSelectedAddressId('new')}
-                          />
-                          <span style={{ fontWeight: 600 }}>Use a new address</span>
-                        </label>
+                          );
+                        })}
+
+                        {/* Option to enter a manual brand new address */}
+                        <div
+                          onClick={() => setSelectedAddressId('new')}
+                          style={{
+                            padding: '16px 20px',
+                            borderRadius: 'var(--radius-lg)',
+                            border: selectedAddressId === 'new' ? '2px solid var(--green-primary)' : '1.5px dashed var(--border)',
+                            background: selectedAddressId === 'new' ? 'var(--green-pale)' : '#FFF',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          <div style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: '50%',
+                            border: selectedAddressId === 'new' ? '6px solid var(--green-primary)' : '2px solid var(--border)',
+                            background: '#FFF',
+                            flexShrink: 0
+                          }} />
+                          <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <Plus size={16} color="var(--green-primary)" /> Enter New Shipping Address Manually
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <div
+                        onClick={() => setSelectedAddressId('new')}
+                        style={{
+                          padding: '16px 20px',
+                          borderRadius: 'var(--radius-lg)',
+                          border: '2px solid var(--green-primary)',
+                          background: 'var(--green-pale)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12
+                        }}
+                      >
+                        <div style={{
+                          width: 20,
+                          height: 20,
+                          borderRadius: '50%',
+                          border: '6px solid var(--green-primary)',
+                          background: '#FFF',
+                          flexShrink: 0
+                        }} />
+                        <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)' }}>
+                          Enter New Shipping Address Details
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
                   {selectedAddressId === 'new' && (
                     <>
@@ -342,37 +652,37 @@ const CheckoutPage = () => {
                           <input id="chk-email" type="email" className="form-input" value={address.email} onChange={e => setAddress({ ...address, email: e.target.value })} required />
                         </div>
                       </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="chk-flatNo">Flat/House No</label>
-                      <input id="chk-flatNo" type="text" className="form-input" value={address.flatNo} onChange={e => setAddress({ ...address, flatNo: e.target.value })} />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="chk-street">Building, Street *</label>
-                      <input id="chk-street" type="text" className="form-input" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} required />
-                    </div>
-                  </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-flatNo">Flat/House No</label>
+                          <input id="chk-flatNo" type="text" className="form-input" value={address.flatNo} onChange={e => setAddress({ ...address, flatNo: e.target.value })} />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-street">Building, Street *</label>
+                          <input id="chk-street" type="text" className="form-input" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} required />
+                        </div>
+                      </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="chk-city">City *</label>
-                      <input id="chk-city" type="text" className="form-input" value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} required />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="chk-state">State *</label>
-                      <input id="chk-state" type="text" className="form-input" value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} required />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="chk-pin">PIN Code *</label>
-                      <input id="chk-pin" type="text" maxLength={6} className="form-input" value={address.pincode} onChange={e => setAddress({ ...address, pincode: e.target.value })} required />
-                    </div>
-                  </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-city">City *</label>
+                          <input id="chk-city" type="text" className="form-input" value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} required />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-state">State *</label>
+                          <input id="chk-state" type="text" className="form-input" value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} required />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-pin">PIN Code *</label>
+                          <input id="chk-pin" type="text" maxLength={6} className="form-input" value={address.pincode} onChange={e => setAddress({ ...address, pincode: e.target.value })} required />
+                        </div>
+                      </div>
 
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="chk-landmark">Landmark — Optional</label>
-                    <input id="chk-landmark" type="text" className="form-input" value={address.landmark || ''} onChange={e => setAddress({ ...address, landmark: e.target.value })} />
-                  </div>
-                  </>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="chk-landmark">Landmark — Optional</label>
+                        <input id="chk-landmark" type="text" className="form-input" value={address.landmark || ''} onChange={e => setAddress({ ...address, landmark: e.target.value })} />
+                      </div>
+                    </>
                   )}
 
                   {/* Shipping Options */}
@@ -422,8 +732,8 @@ const CheckoutPage = () => {
                   {/* Gateways */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
                     {[
-                      { id: 'online', label: '💳 Online Payment (UPI, Cards, NetBanking)', icon: <CreditCard size={20} /> },
-                      { id: 'cod', label: '💵 Cash on Delivery (COD)', icon: <Truck size={20} /> },
+                      { id: 'online', label: 'Online Payment (UPI, Cards, NetBanking)', icon: <CreditCard size={20} /> },
+                      { id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} /> },
                     ].map(pay => (
                       <div
                         key={pay.id}
@@ -446,11 +756,24 @@ const CheckoutPage = () => {
                   </div>
 
                   <div style={{ display: 'flex', gap: 12 }}>
-                    <button type="button" className="btn btn-secondary" onClick={() => setStep(1)}>
+                    <button type="button" className="btn btn-secondary" onClick={() => setStep(1)} disabled={isSubmitting}>
                       <ArrowLeft size={16} /> Back
                     </button>
-                    <button type="submit" className="btn btn-primary btn-lg" style={{ flex: 1, justifyContent: 'center' }} id="chk-place-order">
-                      Pay ₹{finalTotal} & Place Order
+                    <button
+                      type="submit"
+                      className="btn btn-primary btn-lg"
+                      style={{ flex: 1, justifyContent: 'center', opacity: isSubmitting ? 0.75 : 1, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}
+                      id="chk-place-order"
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ width: 18, height: 18, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                          {paymentMethod === 'online' ? 'Opening Cashfree Gateway...' : 'Placing Order...'}
+                        </span>
+                      ) : (
+                        `Pay ₹${finalTotal} & Place Order`
+                      )}
                     </button>
                   </div>
                 </form>
@@ -576,7 +899,318 @@ const CheckoutPage = () => {
         paymentMethod={paymentMethod}
       />
 
-      <style>{`@media(max-width:900px){.checkout-grid{grid-template-columns:1fr!important;}}`}</style>
+      {/* Payment Processing & Gateway Loading Overlay */}
+      {isSubmitting && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(7, 22, 16, 0.75)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 9999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 20
+        }}>
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: '24px',
+            padding: '36px 40px',
+            maxWidth: 440,
+            width: '100%',
+            textAlign: 'center',
+            boxShadow: '0 24px 48px rgba(0,0,0,0.22)',
+            border: '1px solid var(--border-light)',
+            position: 'relative'
+          }}>
+            {/* Close / Cancel Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSubmitting(false);
+                showToast('Payment process cancelled.', 'cart');
+              }}
+              style={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                background: 'var(--off-white)',
+                border: 'none',
+                borderRadius: '50%',
+                width: 32,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                color: 'var(--text-medium)',
+                transition: 'all 0.2s'
+              }}
+              title="Cancel Payment"
+            >
+              <X size={18} />
+            </button>
+
+            <div style={{
+              width: 64,
+              height: 64,
+              borderRadius: '50%',
+              background: 'var(--green-pale)',
+              margin: '0 auto 20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <div style={{
+                width: 30,
+                height: 30,
+                border: '3px solid var(--green-mint)',
+                borderTopColor: 'var(--green-primary)',
+                borderRadius: '50%',
+                animation: 'spin 0.8s linear infinite'
+              }} />
+            </div>
+
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-dark)', marginBottom: 8 }}>
+              {paymentMethod === 'online' ? 'Opening Payment Gateway' : 'Creating Your Order'}
+            </h3>
+
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-medium)', margin: 0, lineHeight: 1.5 }}>
+              {paymentMethod === 'online'
+                ? 'Connecting to Cashfree secure checkout. If you cancelled or need to retry, click Cancel below.'
+                : 'Please wait while we process your order details...'}
+            </p>
+
+            {/* Cancel Payment Action Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSubmitting(false);
+                showToast('Payment process cancelled. You can select another method or retry.', 'cart');
+              }}
+              style={{
+                marginTop: 20,
+                width: '100%',
+                padding: '11px 18px',
+                borderRadius: 14,
+                background: '#FFF1F2',
+                color: '#E11D48',
+                border: '1px solid #FECDD3',
+                fontWeight: 700,
+                fontSize: '0.85rem',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6
+              }}
+            >
+              <X size={16} /> Cancel Payment & Return to Checkout
+            </button>
+
+            <div style={{ marginTop: 16, fontSize: '0.78rem', color: 'var(--text-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              <ShieldCheck size={16} color="var(--green-primary)" /> 256-Bit Encrypted & Secure Payment
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Address Modal Dialog */}
+      {addressModalOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(7, 22, 16, 0.7)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 9999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 20
+        }} onClick={(e) => { if (e.target === e.currentTarget) setAddressModalOpen(false); }}>
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: '24px',
+            padding: '32px 36px',
+            maxWidth: 540,
+            width: '100%',
+            boxShadow: '0 24px 48px rgba(0,0,0,0.18)',
+            border: '1px solid var(--border-light)',
+            position: 'relative',
+            maxHeight: '90vh',
+            overflowY: 'auto'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, borderBottom: '1px solid var(--border-light)', paddingBottom: 16 }}>
+              <div>
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-dark)', margin: 0 }}>
+                  {editingAddressId ? 'Edit Address' : 'Add New Shipping Address'}
+                </h3>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-medium)' }}>
+                  {editingAddressId ? 'Update your delivery destination details' : 'Save address to your account for faster checkout'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddressModalOpen(false)}
+                style={{ background: 'var(--off-white)', border: 'none', borderRadius: '50%', width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--text-dark)' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAddressSubmit}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div className="form-group">
+                  <label className="form-label">Full Name *</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={addressFormData.name}
+                    onChange={e => setAddressFormData({ ...addressFormData, name: e.target.value })}
+                    placeholder="e.g. Rameshwar Shinde"
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                  <div className="form-group">
+                    <label className="form-label">Mobile Number *</label>
+                    <input
+                      type="tel"
+                      className="form-input"
+                      value={addressFormData.mobile}
+                      onChange={e => setAddressFormData({ ...addressFormData, mobile: e.target.value })}
+                      placeholder="10-digit mobile number"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Address Type</label>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      {['Home', 'Work', 'Other'].map(type => (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => setAddressFormData({ ...addressFormData, type })}
+                          style={{
+                            flex: 1,
+                            padding: '8px 0',
+                            borderRadius: 8,
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            border: addressFormData.type === type ? '2px solid var(--green-primary)' : '1px solid var(--border)',
+                            background: addressFormData.type === type ? 'var(--green-pale)' : '#FFF',
+                            color: addressFormData.type === type ? 'var(--green-primary)' : 'var(--text-medium)',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s'
+                          }}
+                        >
+                          {type}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                  <div className="form-group">
+                    <label className="form-label">Flat / House / Building No.</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={addressFormData.flatNo}
+                      onChange={e => setAddressFormData({ ...addressFormData, flatNo: e.target.value })}
+                      placeholder="Flat 102, Building A"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Street / Area / Colony *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={addressFormData.street}
+                      onChange={e => setAddressFormData({ ...addressFormData, street: e.target.value })}
+                      placeholder="M.G. Road, Vishrambag"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
+                  <div className="form-group">
+                    <label className="form-label">City *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={addressFormData.city}
+                      onChange={e => setAddressFormData({ ...addressFormData, city: e.target.value })}
+                      placeholder="Sangli"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">State *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={addressFormData.state}
+                      onChange={e => setAddressFormData({ ...addressFormData, state: e.target.value })}
+                      placeholder="Maharashtra"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">PIN Code *</label>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      className="form-input"
+                      value={addressFormData.zip}
+                      onChange={e => setAddressFormData({ ...addressFormData, zip: e.target.value })}
+                      placeholder="416416"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginTop: 4 }}>
+                  <input
+                    type="checkbox"
+                    checked={addressFormData.isDefault}
+                    onChange={e => setAddressFormData({ ...addressFormData, isDefault: e.target.checked })}
+                    style={{ width: 16, height: 16, accentColor: 'var(--green-primary)' }}
+                  />
+                  <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-dark)' }}>Set as default address</span>
+                </label>
+
+                <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setAddressModalOpen(false)}
+                    style={{ flex: 1, justifyContent: 'center' }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    style={{ flex: 1.5, justifyContent: 'center' }}
+                  >
+                    {editingAddressId ? 'Update Address' : 'Save Address'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media(max-width:900px){.checkout-grid{grid-template-columns:1fr!important;}}
+      `}</style>
     </div>
   );
 };

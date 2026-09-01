@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCart } from '../context/CartContext';
 import TrackOrderModal from '../components/ui/TrackOrderModal';
+import OrderInvoiceModal from '../components/ui/OrderInvoiceModal';
 
 const OrdersPage = () => {
   const { user, token } = useAuth();
@@ -17,6 +18,7 @@ const OrdersPage = () => {
   const [filter, setFilter] = useState('ALL'); // ALL, PENDING, DELIVERED, CANCELLED
   const [searchQuery, setSearchQuery] = useState('');
   const [trackingOrder, setTrackingOrder] = useState(null);
+  const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState(null);
 
   useEffect(() => {
     if (!user) {
@@ -261,11 +263,11 @@ const OrdersPage = () => {
                     </span>
                   </div>
                   <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-                    <button style={{ color: 'var(--green-primary)', background: 'none', border: 'none', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 2, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-dark)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--green-primary)'}>
+                    <button onClick={() => setSelectedInvoiceOrder(order)} style={{ color: 'var(--green-primary)', background: 'none', border: 'none', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 2, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-dark)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--green-primary)'}>
                       Details <ChevronRight size={12} />
                     </button>
                     <span style={{ color: '#E0E0E0' }}>|</span>
-                    <button style={{ color: 'var(--green-primary)', background: 'none', border: 'none', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none', transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-dark)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--green-primary)'}>
+                    <button onClick={() => setSelectedInvoiceOrder(order)} style={{ color: 'var(--green-primary)', background: 'none', border: 'none', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none', transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-dark)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--green-primary)'}>
                       <FileText size={12} /> Invoice
                     </button>
                   </div>
@@ -281,7 +283,7 @@ const OrdersPage = () => {
                         <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.08)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'} />
                       </div>
                       <div style={{ flex: 1 }}>
-                        <Link to={`/products/${item.productId}`} style={{ fontSize: '0.95rem', fontWeight: 700, color: '#111111', textDecoration: 'none', display: 'inline-block', marginBottom: 2, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-primary)'} onMouseLeave={e => e.currentTarget.style.color = '#111111'}>
+                        <Link to={`/products/${item.slug || item.productId}`} style={{ fontSize: '0.95rem', fontWeight: 700, color: '#111111', textDecoration: 'none', display: 'inline-block', marginBottom: 2, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-primary)'} onMouseLeave={e => e.currentTarget.style.color = '#111111'}>
                           {item.name}
                         </Link>
                         <div style={{ fontSize: '0.8rem', color: '#757575', marginBottom: 8 }}>Qty: {item.quantity} &nbsp;&nbsp;|&nbsp;&nbsp; ₹{item.price}</div>
@@ -298,7 +300,7 @@ const OrdersPage = () => {
                           
                           {order.status === 'DELIVERED' && (
                             <Link 
-                              to={`/products/${item.productId}?review=true`}
+                              to={`/products/${item.slug || item.productId}?review=true`}
                               className="btn" 
                               style={{ padding: '4px 12px', fontSize: '0.75rem', background: '#FFFFFF', color: '#111111', border: '1px solid #E0E0E0', borderRadius: 6, fontWeight: 600, textDecoration: 'none' }}
                               onMouseEnter={e => { e.currentTarget.style.background = '#F9F9F9'; e.currentTarget.style.borderColor = '#BDBDBD'; }}
@@ -349,6 +351,14 @@ const OrdersPage = () => {
 
       {trackingOrder && (
         <TrackOrderModal order={trackingOrder} onClose={() => setTrackingOrder(null)} />
+      )}
+
+      {selectedInvoiceOrder && (
+        <OrderInvoiceModal
+          order={selectedInvoiceOrder}
+          isOpen={Boolean(selectedInvoiceOrder)}
+          onClose={() => setSelectedInvoiceOrder(null)}
+        />
       )}
       </div>
     </div>

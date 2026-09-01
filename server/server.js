@@ -15,6 +15,14 @@ import storeRoutes from './routes/storeRoutes.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import { initCleanupJob } from './jobs/cleanupJob.js';
 
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load environment variables from root .env first, then local .env if available
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config();
 
 const app = express();
@@ -56,8 +64,8 @@ const ensureInitialStoreExists = async () => {
         data: {
           name: 'Sunttekagro HQ & Flagship Store',
           city: 'Sangli',
-          address: 'Sankalp Enclave, Shop No-7, 100 Footi, Vishrambag, Sangli, Maharashtra 416416',
-          phone: '+91 96074 73939',
+          address: 'SUNTTEK AGRICULTURE PRODUCTS, Sankalp Enclave, Shop No-7, 100 footi Road, Visharambhag Sangli',
+          phone: '+91 9372219396',
           mapsUrl: 'https://maps.google.com/?q=Sankalp+Enclave+Vishrambag+Sangli',
           hours: '10:00 AM - 9:00 PM'
         }

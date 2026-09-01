@@ -84,7 +84,7 @@ const StorePage = () => {
             mapUrl: s.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(s.name + ' ' + s.address)}`,
             lat: 16.8524,
             lng: 74.5815,
-            phone: s.phone || '+91 96074 73939',
+            phone: s.phone || '+91 9372219396',
             hours: s.hours || '10:00 AM - 9:00 PM'
           }));
           setDisplayStores(list);

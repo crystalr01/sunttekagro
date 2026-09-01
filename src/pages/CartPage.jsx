@@ -35,8 +35,8 @@ const CartPage = () => {
     showToast('Coupon code removed', 'cart');
   };
 
-  const freeShipping = totalPrice >= 499 || appliedCoupon?.type === 'shipping';
-  const finalTotal = Math.max(0, totalPrice - discountAmount + (freeShipping ? 0 : 99));
+  const freeShipping = true;
+  const finalTotal = Math.max(0, totalPrice - discountAmount);
 
   return (
     <div style={{ background: '#FAF9F6', minHeight: '80vh' }}>

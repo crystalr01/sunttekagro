@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, RefreshCw, Leaf, Package, Truck } from 'lucide-react';
 
@@ -6,7 +6,7 @@ const HeroSection = () => {
   const [heroSettings, setHeroSettings] = useState({
     smallTitle: 'Bringing',
     mainTitle: 'NATURE\nTO YOUR HOME',
-    description: 'Explore a wide range of indoor and outdoor fertilizers.\nPerfect for your home, office and garden.',
+    description: 'Explore a wide range of organic fertilizers.\nPerfect for your home, office and garden.',
     buttonText: 'SHOP NOW',
     imageUrl: '/images/potted_plants_hero.png'
   });
@@ -17,7 +17,7 @@ const HeroSection = () => {
       if (saved) {
         setHeroSettings(JSON.parse(saved));
       }
-    } catch {}
+    } catch { }
   }, []);
 
   return (
@@ -128,7 +128,6 @@ const HeroSection = () => {
               { icon: <Leaf size={20} />, l1: 'Fresh & Healthy', l2: 'Fertilizers' },
               { icon: <Package size={20} />, l1: 'Secure', l2: 'Packaging' },
               { icon: <Truck size={20} />, l1: 'Fast', l2: 'Delivery' },
-              { icon: <RefreshCw size={20} />, l1: '7 Days', l2: 'Replacement' },
             ].map(({ icon, l1, l2 }, index) => (
               <div
                 key={l1}

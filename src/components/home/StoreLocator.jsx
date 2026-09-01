@@ -50,9 +50,9 @@ const StoreLocator = () => {
         id: 'store-1',
         name: 'Sunttekagro HQ & Flagship Store',
         city: 'Sangli',
-        address: 'Sankalp Enclave, Shop No-7, 100 Footi, Vishrambag, Sangli, Maharashtra 416416',
+        address: 'SUNTTEK AGRICULTURE PRODUCTS, Sankalp Enclave, Shop No-7, 100 footi Road, Visharambhag Sangli',
         mapsUrl: 'https://maps.google.com/?q=Sankalp+Enclave+Vishrambag+Sangli',
-        phone: '+91 96074 73939',
+        phone: '+91 9372219396',
         hours: '10:00 AM - 9:00 PM'
       }
     ];

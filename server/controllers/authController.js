@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
+import { sendEmail } from '../utils/sendEmail.js';
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'Sunttekagro_secret_jwt_key_2026_super_secure', {
@@ -132,6 +133,139 @@ export const deactivateAccount = async (req, res, next) => {
     }
 
     res.json({ message: 'Account successfully deactivated' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// In-memory OTP store for password reset
+const otpStore = new Map();
+
+// @desc    Initiate forgot password (send OTP)
+// @route   POST /api/auth/forgot-password
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      res.status(400);
+      throw new Error('Email address is required');
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: 'insensitive' } }
+    });
+
+    if (!user) {
+      res.status(404);
+      throw new Error('No account found with this email address.');
+    }
+
+    // Generate 6-digit OTP code
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = Date.now() + 15 * 60 * 1000; // 15 mins validity
+
+    otpStore.set(normalizedEmail, { otp, expires });
+
+    console.log(`[AUTH] Password Reset OTP generated for ${normalizedEmail}: ${otp}`);
+
+    // Send Email via Nodemailer SMTP if configured
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e0e0e0; border-radius: 16px; background-color: #ffffff;">
+        <div style="text-align: center; margin-bottom: 24px; border-bottom: 2px solid #0B3C2D; padding-bottom: 16px;">
+          <h2 style="color: #0B3C2D; margin: 0; font-size: 24px;">Sunttek Agro</h2>
+          <p style="color: #666; font-size: 14px; margin: 4px 0 0 0;">Password Reset Verification Code</p>
+        </div>
+        <div style="padding: 24px; background-color: #F8FAF8; border-radius: 12px; text-align: center; border: 1px solid #E2EBF0;">
+          <p style="font-size: 15px; color: #333333; margin-bottom: 16px; font-weight: 600;">
+            Hello ${user.name || 'Valued Customer'},
+          </p>
+          <p style="font-size: 14px; color: #555555; margin-bottom: 20px; line-height: 1.5;">
+            We received a request to reset your Sunttek Agro account password. Please use the 6-digit verification code below to complete your password reset:
+          </p>
+          <div style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #E8612C; padding: 14px 28px; background: #ffffff; border: 2px dashed #E8612C; display: inline-block; border-radius: 10px; box-shadow: 0 4px 12px rgba(232,97,44,0.15);">
+            ${otp}
+          </div>
+          <p style="font-size: 13px; color: #777777; margin-top: 20px; line-height: 1.4;">
+            This verification code is valid for <strong>15 minutes</strong>.<br />
+            If you did not request a password reset, please ignore this email.
+          </p>
+        </div>
+        <div style="text-align: center; margin-top: 24px; font-size: 12px; color: #999999;">
+          © 2026 Sunttek Agro Private Limited. 100 Footi Road, Sangli, Maharashtra.
+        </div>
+      </div>
+    `;
+
+    await sendEmail({
+      to: normalizedEmail,
+      subject: '🔑 Your Sunttek Agro Password Reset Code',
+      html: htmlContent
+    });
+
+    res.json({
+      success: true,
+      message: `Verification code sent to ${normalizedEmail}. Please check your email inbox.`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Reset password using OTP code
+// @route   POST /api/auth/reset-password
+export const resetPassword = async (req, res, next) => {
+  try {
+    const { email, otp, newPassword } = req.body;
+
+    if (!email || !otp || !newPassword) {
+      res.status(400);
+      throw new Error('Email, verification code, and new password are required');
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const storedData = otpStore.get(normalizedEmail);
+
+    if (!storedData || storedData.expires < Date.now()) {
+      res.status(400);
+      throw new Error('Verification code has expired or is invalid. Please request a new code.');
+    }
+
+    if (storedData.otp !== String(otp).trim()) {
+      res.status(400);
+      throw new Error('Invalid verification code. Please check and try again.');
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]).{8,}$/;
+    if (!passwordRegex.test(newPassword)) {
+      res.status(400);
+      throw new Error('Password must be at least 8 characters long and include an uppercase letter, lowercase letter, number, and special character.');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: 'insensitive' } }
+    });
+
+    if (!user) {
+      res.status(404);
+      throw new Error('User not found');
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword }
+    });
+
+    // Delete used OTP
+    otpStore.delete(normalizedEmail);
+
+    res.json({
+      success: true,
+      message: 'Password reset successful! You can now sign in with your new password.'
+    });
   } catch (error) {
     next(error);
   }

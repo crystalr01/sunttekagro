@@ -52,7 +52,7 @@ const ContactPage = () => {
                 </div>
                 <div>
                   <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Call Us Directly</p>
-                  <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0B3C2D' }}>+91 96074 73939</p>
+                  <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0B3C2D' }}>+91 9372219396</p>
                 </div>
               </div>
               
@@ -62,7 +62,7 @@ const ContactPage = () => {
                 </div>
                 <div>
                   <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Email Support</p>
-                  <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0B3C2D' }}>info@sunttekagriculture.com</p>
+                  <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0B3C2D' }}>Sunttekindia@gmail.com</p>
                 </div>
               </div>
 
@@ -72,7 +72,7 @@ const ContactPage = () => {
                 </div>
                 <div>
                   <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Headquarters</p>
-                  <p style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: '#0B3C2D', lineHeight: 1.5 }}>Sunttekagro HQ<br/>Sankalp Enclave, Shop No-7, 100 Footi<br/>Vishrambag, Sangli, Maharashtra 416416</p>
+                  <p style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: '#0B3C2D', lineHeight: 1.5 }}>SUNTTEK AGRICULTURE PRODUCTS<br/>Sankalp Enclave, Shop No-7,<br/>100 footi Road, Visharambhag Sangli</p>
                 </div>
               </div>
             </div>

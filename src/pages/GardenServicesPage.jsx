@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Phone, MessageCircle, Calendar, CheckCircle } from 'lucide-react';
 import { services as defaultServices } from '../data/gardenServices';
@@ -58,10 +58,10 @@ const GardenServicesPage = () => {
             From balconies to terraces — our certified horticulturists design, install, and maintain beautiful green spaces across India.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-start', flexWrap: 'wrap' }}>
-            <a href="https://wa.me/919607473939?text=Hi! I'd like to book a garden service." target="_blank" rel="noopener noreferrer" className="btn btn-primary" id="garden-services-whatsapp" style={{ padding: '12px 24px', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <a href="https://wa.me/919372219396?text=Hi! I'd like to book a garden service." target="_blank" rel="noopener noreferrer" className="btn btn-primary" id="garden-services-whatsapp" style={{ padding: '12px 24px', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
               <MessageCircle size={18} /> Book on WhatsApp
             </a>
-            <a href="tel:+919607473939" className="btn" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', color: '#fff', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 'var(--radius-full)', padding: '12px 24px', fontWeight: 600, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <a href="tel:+919372219396" className="btn" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', color: '#fff', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 'var(--radius-full)', padding: '12px 24px', fontWeight: 600, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Phone size={18} /> Call Us
             </a>
           </div>
@@ -98,7 +98,7 @@ const GardenServicesPage = () => {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                     <span style={{ fontWeight: 800, color: 'var(--green-primary)', fontSize: 'clamp(0.85rem, 2vw, 0.95rem)' }}>{service.price}</span>
                     <a
-                      href={`https://wa.me/919607473939?text=Hi! I'm interested in ${service.name}.`}
+                      href={`https://wa.me/919372219396?text=Hi! I'm interested in ${service.name}.`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-primary btn-sm"
@@ -148,11 +148,11 @@ const GardenServicesPage = () => {
             Get in touch today for a free consultation. Available in Mumbai, Pune, Delhi, and Bangalore.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="https://wa.me/919607473939" target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-lg">
+            <a href="https://wa.me/919372219396" target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-lg">
               <MessageCircle size={18} /> Chat on WhatsApp
             </a>
-            <a href="tel:+919607473939" className="btn btn-secondary btn-lg">
-              <Phone size={18} /> +91 96074 73939
+            <a href="tel:+919372219396" className="btn btn-secondary btn-lg">
+              <Phone size={18} /> +91 9372219396
             </a>
           </div>
         </div>

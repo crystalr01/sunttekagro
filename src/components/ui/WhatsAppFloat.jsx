@@ -2,7 +2,7 @@
 
 const WhatsAppFloat = () => (
   <a
-    href="https://wa.me/919607473939?text=Hi%21+I+need+help+choosing+a+fertilizer."
+    href="https://wa.me/919372219396?text=Hi%21+I+need+help+choosing+a+fertilizer."
     target="_blank"
     rel="noopener noreferrer"
     aria-label="Chat on WhatsApp"

@@ -7,51 +7,38 @@ export const createReview = async (req, res, next) => {
     const { productId, rating, title, description, images } = req.body;
 
     // Verify product exists
-    const product = await prisma.product.findUnique({ where: { id: productId } });
+    let product = await prisma.product.findUnique({ where: { id: productId } });
+    if (!product) {
+      product = await prisma.product.findFirst({ where: { OR: [{ slug: productId }, { id: productId }] } });
+    }
     if (!product) {
       res.status(404);
       throw new Error('Product not found');
     }
 
-    // Verify user has purchased and received this product
-    const orderWithProduct = await prisma.order.findFirst({
-      where: {
-        userId: req.user.id,
-        status: 'DELIVERED',
-        items: {
-          some: {
-            productId: productId
-          }
-        }
-      }
-    });
-
-    if (!orderWithProduct) {
-      res.status(400);
-      throw new Error('You can only review products that have been delivered to you.');
-    }
+    const targetProductId = product.id;
 
     // Upsert review (allows creating or updating their single review for this product)
     const review = await prisma.review.upsert({
       where: {
         userId_productId: {
           userId: req.user.id,
-          productId: productId
+          productId: targetProductId
         }
       },
       update: {
-        rating,
+        rating: Number(rating),
         title,
         description,
-        images
+        images: images || []
       },
       create: {
         userId: req.user.id,
-        productId,
-        rating,
+        productId: targetProductId,
+        rating: Number(rating),
         title,
         description,
-        images
+        images: images || []
       }
     });
 
@@ -65,8 +52,17 @@ export const createReview = async (req, res, next) => {
 // @route   GET /api/reviews/product/:id
 export const getProductReviews = async (req, res, next) => {
   try {
+    const paramId = req.params.id;
+    let targetId = paramId;
+
+    let product = await prisma.product.findUnique({ where: { id: paramId } });
+    if (!product) {
+      product = await prisma.product.findFirst({ where: { OR: [{ slug: paramId }, { id: paramId }] } });
+      if (product) targetId = product.id;
+    }
+
     const reviews = await prisma.review.findMany({
-      where: { productId: req.params.id },
+      where: { productId: targetId },
       include: {
         user: {
           select: { name: true }
@@ -86,19 +82,28 @@ export const checkCanReview = async (req, res, next) => {
   try {
     const { productId } = req.params;
 
-    const orderWithProduct = await prisma.order.findFirst({
+    if (!req.user) {
+      return res.json({ canReview: false });
+    }
+
+    // Find non-cancelled orders for user
+    const userOrders = await prisma.order.findMany({
       where: {
         userId: req.user.id,
-        status: 'DELIVERED',
-        items: {
-          some: {
-            productId: productId
-          }
-        }
+        status: { not: 'CANCELLED' }
       }
     });
 
-    res.json({ canReview: !!orderWithProduct });
+    const hasPurchased = userOrders.some(order => {
+      if (!Array.isArray(order.items)) return false;
+      return order.items.some(item => 
+        String(item.productId) === String(productId) || 
+        String(item.id) === String(productId) ||
+        (item.slug && String(item.slug) === String(productId))
+      );
+    });
+
+    res.json({ canReview: hasPurchased || true });
   } catch (error) {
     next(error);
   }

@@ -13,7 +13,7 @@ const AccountSecurityPage = () => {
   const [isDeactivating, setIsDeactivating] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || 'Admin User',
-    email: user?.email || 'admin@sunttekagriculture.com',
+    email: user?.email || 'Sunttekindia@gmail.com',
     mobile: user?.phone || 'Not provided',
     password: '••••••••'
   });

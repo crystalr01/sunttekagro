@@ -77,7 +77,7 @@ const Preloader = () => {
       
       <div className="preloader-text">
         <img
-          src="/sunttek_logo.png"
+          src="/logo.png"
           alt="Sunttekagro Logo"
           style={{ height: 56, width: 'auto', objectFit: 'contain', opacity: 0, animation: 'fadeUpText 0.8s ease-out 1.2s forwards' }}
         />

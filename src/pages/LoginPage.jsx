@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Leaf, Eye, EyeOff, ShieldCheck, User, ArrowLeft, CheckCircle } from 'lucide-react';
+import { Leaf, Eye, EyeOff, ShieldCheck, User, ArrowLeft, CheckCircle, KeyRound, X, Check } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -10,6 +10,14 @@ const LoginPage = () => {
   const [form, setForm] = useState({ email: '', password: '', confirmPassword: '', name: '', phone: '' });
   const [authLoading, setAuthLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Forgot Password Modal State
+  const [forgotModalOpen, setForgotModalOpen] = useState(false);
+  const [resetStep, setResetStep] = useState(1);
+  const [resetForm, setResetForm] = useState({ email: '', otp: '', newPassword: '', confirmNewPassword: '' });
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetMsg, setResetMsg] = useState('');
+  const [resetError, setResetError] = useState('');
   
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -22,6 +30,88 @@ const LoginPage = () => {
       else navigate('/');
     }
   }, [user, navigate]);
+
+  const handleSendResetCode = async (e) => {
+    e.preventDefault();
+    if (!resetForm.email) {
+      setResetError('Please enter your email address');
+      return;
+    }
+    setResetLoading(true);
+    setResetError('');
+    setResetMsg('');
+
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: resetForm.email })
+      });
+      const data = await res.json();
+      setResetLoading(false);
+
+      if (res.ok && data.success) {
+        setResetMsg(data.message);
+        setResetForm(prev => ({ ...prev, otp: '' }));
+        setResetStep(2);
+        showToast('🔑 Verification code sent to your email address.', 'cart');
+      } else {
+        setResetError(data.message || 'Failed to send verification code');
+        showToast(data.message || 'Failed to send verification code', 'error');
+      }
+    } catch (err) {
+      setResetLoading(false);
+      setResetError('Network error. Please try again.');
+      showToast('Network error', 'error');
+    }
+  };
+
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (resetForm.newPassword !== resetForm.confirmNewPassword) {
+      setResetError('New passwords do not match');
+      showToast('Passwords do not match', 'error');
+      return;
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]).{8,}$/;
+    if (!passwordRegex.test(resetForm.newPassword)) {
+      setResetError('Password must be at least 8 characters long and include an uppercase letter, lowercase letter, number, and special character.');
+      showToast('Password strength validation failed', 'error');
+      return;
+    }
+
+    setResetLoading(true);
+    setResetError('');
+
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: resetForm.email,
+          otp: resetForm.otp,
+          newPassword: resetForm.newPassword
+        })
+      });
+      const data = await res.json();
+      setResetLoading(false);
+
+      if (res.ok && data.success) {
+        showToast('🎉 Password reset successfully! Please log in.', 'cart');
+        setForm(prev => ({ ...prev, email: resetForm.email }));
+        setForgotModalOpen(false);
+        setIsLogin(true);
+      } else {
+        setResetError(data.message || 'Failed to reset password');
+        showToast(data.message || 'Failed to reset password', 'error');
+      }
+    } catch (err) {
+      setResetLoading(false);
+      setResetError('Network error. Please try again.');
+      showToast('Network error', 'error');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -152,7 +242,7 @@ const LoginPage = () => {
           <div className="auth-logo" style={{ marginBottom: '32px' }}>
             <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
               <img
-                src="/sunttek_logo.png"
+                src="/logo.png"
                 alt="Sunttekagro Logo"
                 style={{ height: 60, width: 'auto', objectFit: 'contain' }}
               />
@@ -223,7 +313,21 @@ const LoginPage = () => {
             <div className="form-group" style={{ marginBottom: isLogin ? '16px' : '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <label className="form-label" htmlFor="password" style={{ margin: 0 }}>Password *</label>
-                {isLogin && <a href="#forgot" style={{ fontSize: '0.85rem', color: 'var(--green-primary)', fontWeight: 600 }}>Forgot?</a>}
+                {isLogin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotModalOpen(true);
+                      setResetStep(1);
+                      setResetForm({ ...resetForm, email: form.email });
+                      setResetError('');
+                      setResetMsg('');
+                    }}
+                    style={{ background: 'none', border: 'none', fontSize: '0.85rem', color: 'var(--green-primary)', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    Forgot?
+                  </button>
+                )}
               </div>
               <div style={{ position: 'relative' }}>
                 <input
@@ -300,6 +404,170 @@ const LoginPage = () => {
           }
         }
       `}</style>
+      {/* Forgot Password Modal */}
+      {forgotModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20
+          }}
+          onClick={() => setForgotModalOpen(false)}
+        >
+          <div
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 24,
+              padding: '36px 40px',
+              maxWidth: 440,
+              width: '100%',
+              boxShadow: '0 24px 48px rgba(0,0,0,0.22)',
+              border: '1px solid var(--border-light)',
+              position: 'relative'
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => setForgotModalOpen(false)}
+              style={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                background: 'var(--off-white)',
+                border: 'none',
+                borderRadius: '50%',
+                width: 32,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                color: 'var(--text-medium)'
+              }}
+            >
+              <X size={18} />
+            </button>
+
+            <div style={{ textAlign: 'center', marginBottom: 20 }}>
+              <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--green-pale)', color: 'var(--green-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                <KeyRound size={28} />
+              </div>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-dark)', margin: '0 0 6px' }}>
+                Reset Your Password
+              </h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-medium)', margin: 0, lineHeight: 1.4 }}>
+                {resetStep === 1
+                  ? 'Enter your registered email address to receive a verification code.'
+                  : `Enter the 6-digit verification code sent to ${resetForm.email} and set your new password.`}
+              </p>
+            </div>
+
+            {resetError && (
+              <div style={{ background: '#FEE2E2', color: '#991B1B', padding: '10px 14px', borderRadius: 10, fontSize: '0.82rem', fontWeight: 600, marginBottom: 16 }}>
+                {resetError}
+              </div>
+            )}
+
+            {resetMsg && (
+              <div style={{ background: 'var(--green-pale)', color: 'var(--green-primary)', padding: '10px 14px', borderRadius: 10, fontSize: '0.82rem', fontWeight: 700, marginBottom: 16, border: '1px solid var(--green-mint)' }}>
+                {resetMsg}
+              </div>
+            )}
+
+            {resetStep === 1 ? (
+              <form onSubmit={handleSendResetCode}>
+                <div className="form-group" style={{ marginBottom: 20 }}>
+                  <label className="form-label">Registered Email Address *</label>
+                  <input
+                    type="email"
+                    className="form-input"
+                    placeholder="you@example.com"
+                    value={resetForm.email}
+                    onChange={e => setResetForm({ ...resetForm, email: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={resetLoading}
+                  style={{ width: '100%', height: 44, justifyContent: 'center', fontWeight: 700 }}
+                >
+                  {resetLoading ? 'Sending Code...' : 'Send Verification Code'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleResetPasswordSubmit}>
+                <div className="form-group" style={{ marginBottom: 14 }}>
+                  <label className="form-label">6-Digit Verification Code (OTP) *</label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    className="form-input"
+                    placeholder="e.g. 849204"
+                    value={resetForm.otp}
+                    onChange={e => setResetForm({ ...resetForm, otp: e.target.value })}
+                    required
+                    style={{ letterSpacing: '0.2em', fontWeight: 800, textAlign: 'center', fontSize: '1.1rem' }}
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 14 }}>
+                  <label className="form-label">New Password *</label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    placeholder="••••••••"
+                    value={resetForm.newPassword}
+                    onChange={e => setResetForm({ ...resetForm, newPassword: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 20 }}>
+                  <label className="form-label">Confirm New Password *</label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    placeholder="••••••••"
+                    value={resetForm.confirmNewPassword}
+                    onChange={e => setResetForm({ ...resetForm, confirmNewPassword: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setResetStep(1)}
+                    style={{ flex: 1, height: 44, justifyContent: 'center' }}
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={resetLoading}
+                    style={{ flex: 1.5, height: 44, justifyContent: 'center', fontWeight: 700 }}
+                  >
+                    {resetLoading ? 'Updating...' : 'Reset Password'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

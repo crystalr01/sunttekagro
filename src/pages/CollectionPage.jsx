@@ -151,14 +151,19 @@ const CollectionPage = () => {
         list = [...list].sort((a, b) => String(b.id).localeCompare(String(a.id), undefined, { numeric: true })); 
         break;
       default: 
-        // Default 'featured' sorting changes based on the active collection
-        if (slug === 'most-loved') {
-          // Best Sellers: Sort by most purchased (proxied by reviews count)
-          list = [...list].sort((a, b) => (b.reviews || 0) - (a.reviews || 0));
-        } else if (slug === 'new-arrivals') {
-          // New Arrivals: Sort by newest added (largest ID)
-          list = [...list].sort((a, b) => String(b.id).localeCompare(String(a.id), undefined, { numeric: true }));
-        }
+        // Default 'featured' sorting: respect priority rank (1 = 1st position, 2 = 2nd, etc.)
+        list = [...list].sort((a, b) => {
+          const prioA = (a.priority && a.priority > 0) ? a.priority : 999999;
+          const prioB = (b.priority && b.priority > 0) ? b.priority : 999999;
+          if (prioA !== prioB) return prioA - prioB;
+
+          if (slug === 'most-loved') {
+            return (b.reviews || 0) - (a.reviews || 0);
+          } else if (slug === 'new-arrivals') {
+            return String(b.id).localeCompare(String(a.id), undefined, { numeric: true });
+          }
+          return 0;
+        });
         break;
     }
 

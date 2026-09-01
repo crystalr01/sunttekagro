@@ -49,6 +49,7 @@ model Product {
   subtitle    String?
   price       Float
   mrp         Float?
+  priority    Int      @default(0)
   rating      Float?   @default(4.8)
   reviews     Int?     @default(120)
   category    String

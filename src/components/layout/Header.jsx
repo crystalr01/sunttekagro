@@ -9,10 +9,11 @@ import PlantFinderModal from '../ui/PlantFinderModal';
 
 const getNavIcon = (label) => {
   const l = label.toLowerCase();
-  if (l.includes('fertilizer') || l.includes('fertilizer')) return <Sprout size={16} />;
+  if (l.includes('fertilizer')) return <Sprout size={16} />;
   if (l.includes('blog') || l.includes('story')) return <BookOpen size={16} />;
   if (l.includes('offer') || l.includes('sale')) return <Tag size={16} />;
   if (l.includes('store') || l.includes('locate')) return <MapPin size={16} />;
+  if (l.includes('order')) return <ShoppingBag size={16} />;
   if (l.includes('best') || l.includes('top')) return <Star size={16} />;
   if (l.includes('new') || l.includes('arrival')) return <Sparkles size={16} />;
   return <Circle size={16} />;
@@ -33,6 +34,11 @@ const Header = ({ onSearchOpen }) => {
   const [navItems, setNavItems] = useState(navigationData);
   const navigate = useNavigate();
   const location = useLocation();
+
+  const displayNavItems = user ? [
+    ...navItems.filter(item => item.label !== 'My Orders' && item.label !== 'Orders'),
+    { label: 'My Orders', href: '/account/orders' }
+  ] : navItems.filter(item => item.label !== 'My Orders' && item.label !== 'Orders');
 
   useEffect(() => {
     try {
@@ -107,9 +113,9 @@ const Header = ({ onSearchOpen }) => {
             {/* Official Sunttekagro Logo */}
             <Link to="/" className="header-logo-link" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
               <img
-                src="/sunttek_logo.png"
+                src="/logo.png"
                 alt="Sunttekagro Logo"
-                style={{ height: 54, width: 'auto', objectFit: 'contain' }}
+                style={{ height: 64, width: 'auto', objectFit: 'contain' }}
               />
             </Link>
 
@@ -286,7 +292,7 @@ const Header = ({ onSearchOpen }) => {
         {/* TIER 2: Bottom Navigation Bar (Centered Category Links) */}
         <nav className="header-nav-bottom" style={{ borderTop: '1px solid #EEF3F0', padding: '8px 0', display: 'flex', justifyContent: 'center', position: 'relative', background: '#FAFAFA', width: '100%' }} aria-label="Main category links">
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center', position: 'relative', background: '#FFFFFF', padding: '4px 6px', borderRadius: '100px', boxShadow: '0 4px 16px rgba(0,0,0,0.04), inset 0 0 0 1px rgba(0,0,0,0.02)' }} className="header-category-links">
-              {navItems.map((item, idx) => (
+              {displayNavItems.map((item, idx) => (
                 <div
                   key={idx}
                   className="nav-item"
@@ -369,9 +375,9 @@ const Header = ({ onSearchOpen }) => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid #EEF2F6', background: '#FFFFFF' }}>
           <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }} onClick={() => setMobileOpen(false)}>
             <img
-              src="/sunttek_logo.png"
+              src="/logo.png"
               alt="Sunttekagro Logo"
-              style={{ height: 42, width: 'auto', objectFit: 'contain' }}
+              style={{ height: 48, width: 'auto', objectFit: 'contain' }}
             />
           </Link>
           <button 
@@ -464,7 +470,7 @@ const Header = ({ onSearchOpen }) => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {navItems.map((item, idx) => {
+            {displayNavItems.map((item, idx) => {
               const isActive = location.pathname === item.href || (location.pathname.startsWith(item.href) && item.href !== '/');
               return (
                 <div key={idx}>
@@ -576,14 +582,14 @@ const Header = ({ onSearchOpen }) => {
               </a>
 
               <a 
-                href="tel:+919607473939" 
+                href="tel:+919372219396" 
                 style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6, gridColumn: 'span 2' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Phone size={18} color="#059669" />
                   <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#1E293B' }}>Helpline Support</span>
                 </div>
-                <span style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 700 }}>+91 96074 73939</span>
+                <span style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 700 }}>+91 9372219396</span>
               </a>
             </div>
           </div>

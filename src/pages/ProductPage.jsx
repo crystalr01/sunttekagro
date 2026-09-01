@@ -182,19 +182,22 @@ const ProductPage = () => {
   }
 
   const related = allProducts.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
-  const price = selectedVariant?.price || product.price;
-  const mrp = selectedVariant?.mrp || product.mrp;
-  const discount = mrp ? Math.round(((mrp - price) / mrp) * 100) : 0;
+  const hasMultipleVariants = Array.isArray(product.variants) && product.variants.length > 1;
+  const price = (hasMultipleVariants && selectedVariant?.price) ? selectedVariant.price : product.price;
+  const mrp = (hasMultipleVariants && selectedVariant?.mrp) ? selectedVariant.mrp : (product.mrp || product.price);
+  const discount = (mrp && mrp > price) ? Math.round(((mrp - price) / mrp) * 100) : 0;
+
+  const activeVariant = hasMultipleVariants ? selectedVariant : { ...selectedVariant, price: product.price, mrp: product.mrp };
 
   const handleAddToCart = () => {
-    addToCart(product, quantity, selectedVariant);
+    addToCart(product, quantity, activeVariant);
     setAdded(true);
     showToast(`🌿 ${product.name} added to your cart!`, 'cart');
     setTimeout(() => setAdded(false), 2000);
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity, selectedVariant);
+    addToCart(product, quantity, activeVariant);
     navigate('/checkout');
   };
 
@@ -449,7 +452,7 @@ const ProductPage = () => {
                 {[
                   { icon: <Truck size={16} />, text: 'Free delivery on orders above ₹499' },
                   { icon: <Shield size={16} />, text: '14-Day fertilizer guarantee' },
-                  { icon: <RotateCcw size={16} />, text: 'Easy replacements' },
+                  { icon: <RotateCcw size={16} />, text: 'Quality Assured' },
                   { icon: <MessageCircle size={16} />, text: 'WhatsApp fertilizer support' },
                 ].map((perk, i) => (
                   <div key={i} className="product-perk">
@@ -510,11 +513,21 @@ const ProductPage = () => {
                         <StarRating rating={product.rating} size={18} />
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-light)', marginTop: 4 }}>{product.reviews} reviews</div>
                       </div>
-                      {user && canReview && (
+                      {user ? (
                         <div style={{ marginLeft: 'auto' }}>
-                          <button onClick={() => setShowReviewForm(!showReviewForm)} className="btn btn-outline" style={{ borderColor: 'var(--border)' }}>
-                            {showReviewForm ? 'Cancel Review' : 'Write a Review'}
+                          <button
+                            onClick={() => setShowReviewForm(!showReviewForm)}
+                            className="btn btn-primary"
+                            style={{ padding: '8px 20px', borderRadius: 20, fontWeight: 700 }}
+                          >
+                            {showReviewForm ? 'Cancel Review' : '✍️ Write a Review'}
                           </button>
+                        </div>
+                      ) : (
+                        <div style={{ marginLeft: 'auto' }}>
+                          <Link to="/account/login" className="btn btn-outline" style={{ fontSize: '0.82rem' }}>
+                            Login to Write Review
+                          </Link>
                         </div>
                       )}
                     </div>
