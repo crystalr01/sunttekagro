@@ -19,6 +19,16 @@ const OrdersPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [trackingOrder, setTrackingOrder] = useState(null);
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState(null);
+  
+  // Refund/Cancel States
+  const [cancellingOrder, setCancellingOrder] = useState(null);
+  const [refundMethod, setRefundMethod] = useState('');
+  const [refundDetails, setRefundDetails] = useState({
+    accountName: '',
+    accountNumber: '',
+    ifsc: '',
+    upiId: ''
+  });
 
   useEffect(() => {
     if (!user) {
@@ -50,21 +60,46 @@ const OrdersPage = () => {
     fetchOrders();
   }, [user, token, navigate, showToast]);
 
-  const handleCancelOrder = async (orderId) => {
-    if (!window.confirm('Are you sure you want to cancel this order?')) return;
-    
+  const handleCancelOrder = async () => {
+    if (!refundMethod) {
+      showToast('Please select a refund method', 'error');
+      return;
+    }
+    if (refundMethod === 'Bank Transfer') {
+      if (!refundDetails.accountName || !refundDetails.accountNumber || !refundDetails.ifsc) {
+        showToast('Please fill all bank details', 'error');
+        return;
+      }
+    } else if (refundMethod === 'UPI') {
+      if (!refundDetails.upiId) {
+        showToast('Please enter your UPI ID', 'error');
+        return;
+      }
+    }
+
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders/${orderId}/cancel`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders/${cancellingOrder.id}/cancel`, {
         method: 'PUT',
         headers: {
+          'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
-        }
+        },
+        body: JSON.stringify({
+          refundMethod,
+          refundDetails: refundMethod === 'UPI' ? { upiId: refundDetails.upiId } : {
+            accountName: refundDetails.accountName,
+            accountNumber: refundDetails.accountNumber,
+            ifsc: refundDetails.ifsc
+          }
+        })
       });
       const data = await response.json();
       
       if (response.ok) {
-        showToast('Order cancelled successfully', 'cart');
-        setOrders(orders.map(o => o.id === orderId ? { ...o, status: 'CANCELLED' } : o));
+        showToast('Order cancelled and refund requested successfully', 'cart');
+        setOrders(orders.map(o => o.id === cancellingOrder.id ? { ...o, status: 'CANCELLED' } : o));
+        setCancellingOrder(null);
+        setRefundMethod('');
       } else {
         showToast(data.message || 'Failed to cancel order', 'error');
       }
@@ -321,8 +356,8 @@ const OrdersPage = () => {
                 <div style={{ padding: '12px 20px', background: '#F8F9FA', borderTop: '1px solid #EAEAEA', display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
                   {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && (
                     <button 
-                      onClick={() => handleCancelOrder(order.id)}
-                      className="btn" 
+                      className="btn"
+                      onClick={() => setCancellingOrder(order)}
                       style={{ padding: '6px 16px', fontSize: '0.8rem', color: '#D32F2F', background: '#FFFFFF', border: '1px solid #D32F2F', borderRadius: 20, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.2s' }}
                       onMouseEnter={e => { e.currentTarget.style.background = '#FFEBEE'; }}
                       onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; }}
@@ -359,6 +394,83 @@ const OrdersPage = () => {
           isOpen={Boolean(selectedInvoiceOrder)}
           onClose={() => setSelectedInvoiceOrder(null)}
         />
+      )}
+
+      {cancellingOrder && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 400, padding: 24 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Cancel Order</h3>
+              <button onClick={() => setCancellingOrder(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><XCircle size={24} color="var(--text-light)" /></button>
+            </div>
+            
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-medium)', marginBottom: 20 }}>
+              Are you sure you want to cancel order <strong>{cancellingOrder.orderId}</strong>? Please provide your refund details below.
+            </p>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Select Refund Method <span style={{ color: 'red' }}>*</span></label>
+              <select 
+                className="form-input" 
+                value={refundMethod} 
+                onChange={(e) => setRefundMethod(e.target.value)}
+                style={{ width: '100%' }}
+              >
+                <option value="">-- Select --</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
+            </div>
+
+            {refundMethod === 'UPI' && (
+              <div style={{ marginBottom: 20 }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>UPI ID <span style={{ color: 'red' }}>*</span></label>
+                <input 
+                  type="text" 
+                  className="form-input" 
+                  placeholder="e.g. name@okhdfcbank" 
+                  value={refundDetails.upiId}
+                  onChange={(e) => setRefundDetails({...refundDetails, upiId: e.target.value})}
+                  style={{ width: '100%' }}
+                />
+              </div>
+            )}
+
+            {refundMethod === 'Bank Transfer' && (
+              <div style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Account Holder Name <span style={{ color: 'red' }}>*</span></label>
+                  <input type="text" className="form-input" value={refundDetails.accountName} onChange={(e) => setRefundDetails({...refundDetails, accountName: e.target.value})} style={{ width: '100%' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Account Number <span style={{ color: 'red' }}>*</span></label>
+                  <input type="text" className="form-input" value={refundDetails.accountNumber} onChange={(e) => setRefundDetails({...refundDetails, accountNumber: e.target.value})} style={{ width: '100%' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>IFSC Code <span style={{ color: 'red' }}>*</span></label>
+                  <input type="text" className="form-input" value={refundDetails.ifsc} onChange={(e) => setRefundDetails({...refundDetails, ifsc: e.target.value})} style={{ width: '100%' }} />
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button 
+                className="btn btn-secondary" 
+                onClick={() => setCancellingOrder(null)}
+                style={{ flex: 1 }}
+              >
+                Close
+              </button>
+              <button 
+                className="btn btn-primary" 
+                onClick={handleCancelOrder}
+                style={{ flex: 1, background: '#D32F2F', color: '#fff', border: 'none' }}
+              >
+                Confirm Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       </div>
     </div>

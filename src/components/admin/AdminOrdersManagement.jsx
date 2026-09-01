@@ -48,6 +48,25 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
     }
   };
 
+  const handleUpdateRefundStatus = async (newRefundStatus) => {
+    try {
+      setUpdating(true);
+      await apiFetch(`/orders/${selectedOrder.id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          refundStatus: newRefundStatus
+        })
+      });
+      showToast(`Refund status updated to ${newRefundStatus}`, 'cart');
+      await fetchOrders(); // Refresh list
+      setSelectedOrder(null); // Close modal
+    } catch (err) {
+      showToast(err.message || 'Failed to update refund status', 'error');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'DELIVERED': return 'var(--green-primary)';
@@ -197,6 +216,57 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
                     <span style={{ color: 'var(--green-primary)' }}>₹{selectedOrder.totalAmount}</span>
                   </div>
                 </div>
+
+                {/* Refund Details */}
+                {selectedOrder.status === 'CANCELLED' && selectedOrder.refundMethod && (
+                  <>
+                    <h4 style={{ fontSize: '0.9rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Refund Information</h4>
+                    <div style={{ background: 'var(--off-white)', padding: 16, borderRadius: 12, marginBottom: 24 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <span style={{ fontSize: '0.85rem', color: 'var(--text-medium)' }}>Method</span>
+                        <strong style={{ fontSize: '0.85rem' }}>{selectedOrder.refundMethod}</strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
+                        <span style={{ fontSize: '0.85rem', color: 'var(--text-medium)' }}>Status</span>
+                        <strong style={{ fontSize: '0.85rem', color: selectedOrder.refundStatus === 'COMPLETED' ? 'var(--green-primary)' : '#F59E0B' }}>
+                          {selectedOrder.refundStatus || 'PENDING'}
+                        </strong>
+                      </div>
+                      
+                      {selectedOrder.refundDetails && typeof selectedOrder.refundDetails === 'object' && (
+                        <div style={{ borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: 12 }}>
+                          {Object.entries(selectedOrder.refundDetails).map(([key, value]) => (
+                            <div key={key} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                              <span style={{ fontSize: '0.8rem', color: 'var(--text-medium)', textTransform: 'capitalize' }}>
+                                {key.replace(/([A-Z])/g, ' $1').trim()}
+                              </span>
+                              <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{value}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Refund Status Update */}
+                      <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid rgba(0,0,0,0.05)' }}>
+                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: 6 }}>Update Refund Status</label>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <select 
+                            className="form-input" 
+                            style={{ flex: 1 }}
+                            defaultValue={selectedOrder.refundStatus || 'PENDING'}
+                            onChange={(e) => handleUpdateRefundStatus(e.target.value)}
+                            disabled={updating}
+                          >
+                            <option value="PENDING">Pending</option>
+                            <option value="PROCESSING">Processing</option>
+                            <option value="COMPLETED">Completed</option>
+                            <option value="FAILED">Failed</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Right Column: Update Status */}

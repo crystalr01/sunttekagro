@@ -179,12 +179,14 @@ export const getOrderById = async (req, res, next) => {
 // @route   PUT /api/orders/:id/status
 export const updateOrderStatus = async (req, res, next) => {
   try {
-    const { status, trackingNumber, courierName, estimatedDelivery } = req.body;
+    const { status, trackingNumber, courierName, estimatedDelivery, refundStatus } = req.body;
     
-    const updateData = { status };
+    const updateData = {};
+    if (status) updateData.status = status;
     if (trackingNumber !== undefined) updateData.trackingNumber = trackingNumber;
     if (courierName !== undefined) updateData.courierName = courierName;
     if (estimatedDelivery !== undefined) updateData.estimatedDelivery = estimatedDelivery ? new Date(estimatedDelivery) : null;
+    if (refundStatus !== undefined) updateData.refundStatus = refundStatus;
     
     const orderResult = await prisma.$transaction(async (tx) => {
       const existingOrder = await tx.order.findUnique({ where: { id: req.params.id } });
@@ -242,6 +244,8 @@ export const updateOrderStatus = async (req, res, next) => {
 // @route   PUT /api/orders/:id/cancel
 export const cancelOrder = async (req, res, next) => {
   try {
+    const { refundMethod, refundDetails } = req.body || {};
+
     const orderResult = await prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id: req.params.id } });
       if (!order) {
@@ -254,9 +258,18 @@ export const cancelOrder = async (req, res, next) => {
         throw new Error('Order cannot be cancelled at this stage');
       }
       
+      const updateData = { status: 'CANCELLED' };
+      if (refundMethod) {
+        updateData.refundMethod = refundMethod;
+        updateData.refundStatus = 'PENDING';
+        if (refundDetails) {
+          updateData.refundDetails = refundDetails;
+        }
+      }
+
       const updatedOrder = await tx.order.update({
         where: { id: req.params.id },
-        data: { status: 'CANCELLED' }
+        data: updateData
       });
 
       // Refund logic

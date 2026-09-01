@@ -70,6 +70,9 @@ model Order {
   courierName        String?
   estimatedDelivery  DateTime?
   trackingNumber     String?
+  refundStatus       String?
+  refundMethod       String?
+  refundDetails      Json?
   user               User?                @relation(fields: [userId], references: [id])
   items              OrderItem[]
   OrderStatusHistory OrderStatusHistory[]
