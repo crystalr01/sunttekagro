@@ -1,30 +1,26 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Plus, Mail, CheckCircle } from 'lucide-react';
 import { apiFetch } from '../../api/axios';
 const faqs = [
   {
     q: 'How often should I use fertilizer?',
-    a: "It depends on the type of fertilizer and the fertilizer. Generally, water-soluble fertilizers are used every 2-4 weeks during the growing season, while slow-release granular options can last 3-6 months. Always check the instructions on the package."
+    a: "It depends on the type of fertilizer and the crop. Generally, water-soluble fertilizers are used every 2-4 weeks during the growing season, while slow-release granular options can last 3-6 months. Always check the instructions on the package."
   },
   {
-    q: 'Are your fertilizers safe for pets and children?',
-    a: "Our organic fertilizers are 100% natural and generally pet-safe. However, we recommend keeping all fertilizers out of reach of children and pets, and always watering the soil thoroughly after application."
+    q: 'Are your fertilizers safe for pets and livestock?',
+    a: "Our organic fertilizers are 100% natural and generally safe. However, we recommend keeping all fertilizers out of reach of children and animals, and always watering the soil thoroughly after application."
   },
   {
-    q: 'What is NPK and why does it matter?',
-    a: "NPK stands for Nitrogen, Phosphorus, and Potassium. Nitrogen promotes leaf growth, Phosphorus supports roots and blooms, and Potassium improves overall fertilizer health, drought tolerance, and disease resistance."
+    q: 'What is the difference between organic and synthetic fertilizers?',
+    a: "Organic fertilizers release nutrients slowly as they break down, improving soil structure over time. Synthetic fertilizers provide an immediate nutrient boost but can degrade soil health and harm beneficial microbes if overused."
   },
   {
-    q: 'Can I use the same fertilizer for all my fertilizers?',
-    a: "While an all-purpose balanced fertilizer works well for most houseplants, some fertilizers like succulents, orchids, or blooming flowers benefit greatly from specialized formulas tailored to their specific needs."
+    q: 'Can I use the same fertilizer for all my crops?',
+    a: "While an all-purpose balanced fertilizer works well for many crops, some crops benefit greatly from specialized formulas tailored to their specific needs."
   },
   {
-    q: 'Do you deliver across India?',
-    a: "Yes! We ship our premium fertilizers and fertilizer care products to most locations across India, typically arriving within 2–5 days depending on your region."
-  },
-  {
-    q: "What is Sunttekagro's Quality Guarantee?",
-    a: "If you receive a damaged package or are unsatisfied with the quality of our products, simply reach out to us within 14 days with a photo via WhatsApp or email, and we'll gladly replace it free of charge."
+    q: 'How should I store organic fertilizers?',
+    a: "Store your fertilizers in a cool, dry place away from direct sunlight and moisture. Ensure the bags or containers are tightly sealed to maintain their effectiveness and prevent clumping."
   }
 ];
 

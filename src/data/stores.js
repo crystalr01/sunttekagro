@@ -2,7 +2,7 @@ export const stores = {
   sangli: [
     {
       id: 'store-sangli-1',
-      name: 'Sunttekagro HQ & Flagship Store',
+      name: 'Sunttek Agriculture products HQ & Flagship Store',
       city: 'Sangli',
       address: 'SUNTTEK AGRICULTURE PRODUCTS, Sankalp Enclave, Shop No-7, 100 footi Road, Visharambhag Sangli',
       mapUrl: 'https://maps.google.com/?q=Sankalp+Enclave+Vishrambag+Sangli',

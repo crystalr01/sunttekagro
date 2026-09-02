@@ -1,4 +1,4 @@
-﻿import { useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Clock, Calendar, Share2 } from 'lucide-react';
 import { blogs } from '../data/blogs';
 
@@ -62,7 +62,7 @@ const BlogPostPage = () => {
                 GN
               </div>
               <div>
-                <div style={{ fontWeight: 700, color: '#1A1A1A', fontSize: '0.95rem', marginBottom: 2 }}>Sunttekagro Team</div>
+                <div style={{ fontWeight: 700, color: '#1A1A1A', fontSize: '0.95rem', marginBottom: 2 }}>Sunttek Agriculture products Team</div>
                 <div style={{ color: '#666', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Calendar size={14} /> {article.date}
                 </div>

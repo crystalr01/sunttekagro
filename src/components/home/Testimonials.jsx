@@ -54,8 +54,8 @@ const Testimonials = () => {
             </span>
           </div>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', margin: 0, color: '#FFF', letterSpacing: '-0.02em' }}>
-            <span className="animate-slide-right delay-200" style={{ color: '#E8612C', fontStyle: 'italic', display: 'inline-block' }}>100,000+</span><br/>
-            <span className="animate-slide-right delay-300" style={{ display: 'inline-block' }}>Happy Gardeners.</span>
+            <span className="animate-slide-right delay-200" style={{ color: '#E8612C', fontStyle: 'italic', display: 'inline-block' }}>10000+</span><br/>
+            <span className="animate-slide-right delay-300" style={{ display: 'inline-block' }}>happy customers</span>
           </h2>
         </div>
 

@@ -199,7 +199,7 @@ const LoginPage = () => {
             Grow your own<br/>urban jungle.
           </h2>
           <p style={{ fontSize: '1.1rem', opacity: 0.9, maxWidth: '400px', lineHeight: 1.5 }}>
-            Join Sunttekagro and discover a world of beautiful, healthy fertilizers delivered right to your doorstep.
+            Join Sunttek Agriculture products and discover a world of beautiful, healthy fertilizers delivered right to your doorstep.
           </p>
           <div style={{ marginTop: '32px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {[
@@ -243,7 +243,7 @@ const LoginPage = () => {
             <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
               <img
                 src="/logo.png"
-                alt="Sunttekagro Logo"
+                alt="Sunttek Agriculture products Logo"
                 style={{ height: 60, width: 'auto', objectFit: 'contain' }}
               />
             </Link>
@@ -251,7 +251,7 @@ const LoginPage = () => {
 
           <h1 className="auth-title" style={{ fontSize: '2rem', marginBottom: '8px' }}>{isLogin ? 'Welcome back! 🌿' : 'Join the family '}</h1>
           <p className="auth-subtitle" style={{ marginBottom: '32px', fontSize: '0.95rem' }}>
-            {isLogin ? 'Sign in to your account to continue gardening' : 'Create your Sunttekagro account to start your fertilizer journey'}
+            {isLogin ? 'Sign in to your account to continue gardening' : 'Create your Sunttek Agriculture products account to start your fertilizer journey'}
           </p>
 
           {errorMsg && (

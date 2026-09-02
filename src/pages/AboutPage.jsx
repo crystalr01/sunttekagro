@@ -21,7 +21,7 @@ const AboutPage = () => (
               "Result Oriented Products for Farmers"
             </h2>
             <p style={{ color: 'var(--text-medium)', lineHeight: 1.8, marginBottom: 16, fontSize: '0.95rem' }}>
-              Sunttek agriculture products is leading Sangli Based multinational agriculture company founded in 2019 by Subhash Patil. It develops, manufactures, and markets a diverse range of products including fertilizers, biostimilant and PGR products. We are importer and exporter of agriculture products. we have current work operation in Maharashtra and Karantaka.
+              Sunttek agriculture products is leading Sangli Based multinational agriculture company founded in 2019 by Mr.Subhash Patil. It develops, manufactures, and markets a diverse range of products including fertilizers, biostimilant and PGR products. We are importer and exporter of agriculture products. we have current work operation in Maharashtra and Karantaka.
             </p>
             <p style={{ color: 'var(--text-medium)', lineHeight: 1.8, marginBottom: 16, fontSize: '0.95rem' }}>
               We are pioneer in organic fertilizers. We have almost 150 + product license of irrespective area. We are leading manufaturer in fertilizer and PGR products. Sunttek agriculture products is always gives result oriented products to farmers.

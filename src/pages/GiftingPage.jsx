@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Gift, Briefcase, Leaf, Heart } from 'lucide-react';
 import ProductCard from '../components/ui/ProductCard';
@@ -40,7 +40,7 @@ const GiftingPage = () => {
           
           <div style={{ position: 'relative', zIndex: 2, textAlign: 'left', color: '#FFF', padding: '0 clamp(16px, 4vw, 120px)', maxWidth: 800 }}>
             <span style={{ display: 'inline-block', padding: '6px 16px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)', borderRadius: 100, fontSize: '0.85rem', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 24, border: '1px solid rgba(255,255,255,0.2)' }}>
-              Sunttekagro Gifting
+              Sunttek Agriculture products Gifting
             </span>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 6vw, 5rem)', margin: '0 0 24px 0', lineHeight: 1.1, letterSpacing: '-0.02em', textShadow: '0 4px 24px rgba(0,0,0,0.4)' }}>
               Give the Gift<br/><i style={{ color: '#E8612C', fontStyle: 'normal' }}>of Green.</i>

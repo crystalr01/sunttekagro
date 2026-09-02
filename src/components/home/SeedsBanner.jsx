@@ -69,10 +69,10 @@ const SeedsBanner = () => {
             Start Your Journey
           </span>
           <h2 className="seeds-title" style={{ fontFamily: 'var(--font-display)', color: '#FFFFFF', lineHeight: 1.1, marginBottom: 8, letterSpacing: '-0.02em' }}>
-            Feed your fertilizers the right nutrition.
+            Feed your plants the right nutrition.
           </h2>
           <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.9rem', lineHeight: 1.4, marginBottom: 12, maxWidth: 460 }}>
-            Explore our collection of premium fertilizers formulated to provide essential nutrients for vegetables, flowers, fruits, herbs, and other fertilizers. Choose the right nutrition for stronger growth, healthier roots, and better yields.
+            Explore our collection of premium fertilizers formulated to provide essential nutrients for vegetables, flowers, fruits, herbs, and other plants. Choose the right nutrition for stronger growth, healthier roots, and better yields.
           </p>
           <div className="seeds-btn-desktop">
             <Link 
@@ -103,13 +103,13 @@ const SeedsBanner = () => {
       >
         <div className="seeds-img-wrapper" style={{ width: '100%', height: '100%', maxHeight: '300px', borderRadius: '24px', overflow: 'hidden', position: 'relative' }}>
           <img
-            src="/images/fetilizers.png"
+            src="/images/fertilizers-banner.png"
             alt="Premium fertilizers collection"
             style={{
               width: '100%',
               height: '300px',
               objectFit: 'cover',
-              objectPosition: 'center bottom',
+              objectPosition: 'center center',
               display: 'block'
             }}
             className="seeds-img"

@@ -3,30 +3,30 @@ import { ArrowRight } from 'lucide-react';
 
 const rooms = [
   {
-    name: 'Organic Fertilizers',
+    name: 'Garden organic fertilizers',
     slug: 'organic',
-    image: '/images/2.png',
+    image: '/images/room1.png',
     subtitle: 'ORGANIC GOODNESS',
     desc: 'Natural fertilizers that enrich the soil and support healthy, sustainable growth.'
   },
   {
-    name: 'Root & Growth Boosters',
-    slug: 'root-boosters',
-    image: '/images/3.png',
-    subtitle: 'TARGETED GROWTH',
-    desc: 'Specialized formulas designed to strengthen roots and encourage vigorous fertilizer growth.'
+    name: 'Farming organic fertilizers',
+    slug: 'farming-fertilizers',
+    image: '/images/room2.png',
+    subtitle: 'FARMING SOLUTIONS',
+    desc: 'Premium organic solutions crafted for large-scale agricultural farming to enhance soil health and maximize crop yield naturally.'
   },
   {
     name: 'Micronutrients',
     slug: 'micronutrients',
-    image: '/images/4.png',
+    image: '/images/room3.png',
     subtitle: 'ESSENTIAL NUTRIENTS',
     desc: 'Give your fertilizers essential nutrients like calcium, zinc, boron, iron, and magnesium.'
   },
   {
     name: 'Biostimulant',
     slug: 'biostimulant',
-    image: '/images/5.png',
+    image: '/images/room4.png',
     subtitle: 'BALANCED NUTRITION',
     desc: 'Complete biostimulant nutrition for stronger roots, healthy growth, and better yields.'
   }
@@ -186,6 +186,12 @@ const RoomSection = () => (
     <style>{`
       .room-card-item:hover .room-bg-img {
         transform: scale(1.07);
+      }
+      #room-farming-fertilizers .room-bg-img {
+        transform: scale(1.2);
+      }
+      #room-farming-fertilizers:hover .room-bg-img {
+        transform: scale(1.27);
       }
       .room-card-item {
         transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s cubic-bezier(0.2, 0, 0, 1);

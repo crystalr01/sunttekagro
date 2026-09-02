@@ -7,6 +7,43 @@ import { useToast } from '../context/ToastContext';
 import { validateCoupon, incrementCouponUsage } from '../data/coupons';
 import OrderSuccessModal from '../components/ui/OrderSuccessModal';
 import { useAuth } from '../context/AuthContext';
+import { State, City } from 'country-state-city';
+import Select from 'react-select';
+
+const customSelectStyles = {
+  control: (provided, state) => ({
+    ...provided,
+    minHeight: '44px',
+    borderColor: state.isFocused ? 'var(--green-primary)' : 'var(--border)',
+    boxShadow: state.isFocused ? '0 0 0 2px rgba(44, 95, 45, 0.1)' : 'none',
+    '&:hover': {
+      borderColor: 'var(--green-primary)'
+    },
+    backgroundColor: 'var(--white)',
+    borderRadius: '8px',
+    fontSize: '0.9rem',
+    fontFamily: 'inherit'
+  }),
+  option: (provided, state) => ({
+    ...provided,
+    backgroundColor: state.isSelected ? 'var(--green-primary)' : state.isFocused ? 'var(--green-pale)' : 'white',
+    color: state.isSelected ? 'white' : 'var(--text-dark)',
+    fontSize: '0.9rem',
+    cursor: 'pointer',
+    '&:active': {
+      backgroundColor: 'var(--green-primary)',
+      color: 'white'
+    }
+  }),
+  menu: (provided) => ({
+    ...provided,
+    zIndex: 9999,
+    borderRadius: '8px',
+    overflow: 'hidden',
+    boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
+  }),
+  menuPortal: base => ({ ...base, zIndex: 9999 })
+};
 
 const CheckoutPage = () => {
   const [searchParams] = useSearchParams();
@@ -665,12 +702,31 @@ const CheckoutPage = () => {
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
                         <div className="form-group">
-                          <label className="form-label" htmlFor="chk-city">City *</label>
-                          <input id="chk-city" type="text" className="form-input" value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} required />
+                          <label className="form-label" htmlFor="chk-state">State *</label>
+                          <Select
+                            id="chk-state"
+                            styles={customSelectStyles}
+                            menuPortalTarget={document.body}
+                            options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
+                            value={address.state ? { label: address.state, value: address.state } : null}
+                            onChange={selectedOption => setAddress({ ...address, state: selectedOption ? selectedOption.value : '', city: '' })}
+                            placeholder="Select State"
+                            isClearable
+                          />
                         </div>
                         <div className="form-group">
-                          <label className="form-label" htmlFor="chk-state">State *</label>
-                          <input id="chk-state" type="text" className="form-input" value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} required />
+                          <label className="form-label" htmlFor="chk-city">City/District *</label>
+                          <Select
+                            id="chk-city"
+                            styles={customSelectStyles}
+                            menuPortalTarget={document.body}
+                            options={address.state ? City.getCitiesOfState('IN', State.getStatesOfCountry('IN').find(s => s.name === address.state)?.isoCode).map(c => ({ label: c.name, value: c.name })) : []}
+                            value={address.city ? { label: address.city, value: address.city } : null}
+                            onChange={selectedOption => setAddress({ ...address, city: selectedOption ? selectedOption.value : '' })}
+                            placeholder="Select City"
+                            isDisabled={!address.state}
+                            isClearable
+                          />
                         </div>
                         <div className="form-group">
                           <label className="form-label" htmlFor="chk-pin">PIN Code *</label>
@@ -1139,25 +1195,28 @@ const CheckoutPage = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
                   <div className="form-group">
-                    <label className="form-label">City *</label>
-                    <input
-                      type="text"
-                      className="form-input"
-                      value={addressFormData.city}
-                      onChange={e => setAddressFormData({ ...addressFormData, city: e.target.value })}
-                      placeholder="Sangli"
-                      required
+                    <label className="form-label">State *</label>
+                    <Select
+                      styles={customSelectStyles}
+                      menuPortalTarget={document.body}
+                      options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
+                      value={addressFormData.state ? { label: addressFormData.state, value: addressFormData.state } : null}
+                      onChange={selectedOption => setAddressFormData({ ...addressFormData, state: selectedOption ? selectedOption.value : '', city: '' })}
+                      placeholder="Select State"
+                      isClearable
                     />
                   </div>
                   <div className="form-group">
-                    <label className="form-label">State *</label>
-                    <input
-                      type="text"
-                      className="form-input"
-                      value={addressFormData.state}
-                      onChange={e => setAddressFormData({ ...addressFormData, state: e.target.value })}
-                      placeholder="Maharashtra"
-                      required
+                    <label className="form-label">City/District *</label>
+                    <Select
+                      styles={customSelectStyles}
+                      menuPortalTarget={document.body}
+                      options={addressFormData.state ? City.getCitiesOfState('IN', State.getStatesOfCountry('IN').find(s => s.name === addressFormData.state)?.isoCode).map(c => ({ label: c.name, value: c.name })) : []}
+                      value={addressFormData.city ? { label: addressFormData.city, value: addressFormData.city } : null}
+                      onChange={selectedOption => setAddressFormData({ ...addressFormData, city: selectedOption ? selectedOption.value : '' })}
+                      placeholder="Select City"
+                      isDisabled={!addressFormData.state}
+                      isClearable
                     />
                   </div>
                   <div className="form-group">

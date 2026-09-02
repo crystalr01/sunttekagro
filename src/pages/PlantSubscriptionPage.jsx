@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Check, Sparkles, Package, ShieldCheck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
@@ -51,7 +51,7 @@ const PlantSubscriptionPage = () => {
       <div style={{ background: 'linear-gradient(135deg, var(--green-primary) 0%, var(--green-dark) 100%)', padding: 'clamp(60px, 8vw, 100px) 0', color: '#fff', textAlign: 'center' }}>
         <div className="container">
           <span style={{ background: 'rgba(255,255,255,0.15)', color: '#fff', padding: '6px 18px', borderRadius: 'var(--radius-full)', fontSize: '0.8rem', fontWeight: 600, display: 'inline-block', marginBottom: 16 }}>
-            📦 Sunttekagro Monthly Fertilizer Subscription
+            📦 Sunttek Agriculture products Monthly Fertilizer Subscription
           </span>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: 700, marginBottom: 16 }}>
             Fresh Fertilizers Delivered to Your Door Every Month

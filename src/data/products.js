@@ -725,7 +725,7 @@ const initialProducts = [
   {
     id: 29,
     slug: 'Sunttekagro-perlite-potting-mix',
-    name: 'Sunttekagro Perlite Potting Mix',
+    name: 'Sunttek Agriculture products Perlite Potting Mix',
     subtitle: 'Premium well-draining potting medium',
     price: 249,
     mrp: 349,
@@ -735,7 +735,7 @@ const initialProducts = [
     category: 'plant-care',
     tags: ['soil', 'potting-mix', 'perlite', 'drainage'],
     badge: 'Bestseller',
-    description: 'Sunttekagro\'s premium perlite potting mix provides excellent drainage and aeration for all indoor plants. Prevents root rot and promotes healthy growth.',
+    description: 'Sunttek Agriculture products\'s premium perlite potting mix provides excellent drainage and aeration for all indoor plants. Prevents root rot and promotes healthy growth.',
     careGuide: null,
     inStock: true,
     variants: [

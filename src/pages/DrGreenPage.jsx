@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Calendar, Clock, Video, CheckCircle, ArrowRight } from 'lucide-react';
 
 const doctors = [
@@ -31,7 +31,7 @@ const DrGreenPage = () => {
             Free Video Consultation with Fertilizer Doctors
           </h1>
           <p style={{ fontSize: '1.05rem', color: 'rgba(255,255,255,0.85)', maxWidth: 580, margin: '0 auto' }}>
-            Yellowing leaves? Pest issues? Book a free 15-minute 1-on-1 video call with certified Sunttekagro horticulturists.
+            Yellowing leaves? Pest issues? Book a free 15-minute 1-on-1 video call with certified Sunttek Agriculture products horticulturists.
           </p>
         </div>
       </div>

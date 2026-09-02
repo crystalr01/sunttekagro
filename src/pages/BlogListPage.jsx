@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Search, Calendar, User, Clock, ChevronRight } from 'lucide-react';
 import { blogs as defaultBlogs } from '../data/blogs';
@@ -57,7 +57,7 @@ const BlogListPage = () => {
         
         <div style={{ position: 'relative', zIndex: 2, textAlign: 'left', color: '#FFF', padding: '0 24px 0 clamp(24px, 8vw, 120px)', maxWidth: 800, width: '100%' }}>
           <span style={{ display: 'inline-block', padding: '6px 18px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 24, border: '1px solid rgba(255,255,255,0.2)' }}>
-            Sunttekagro Journal
+            Sunttek Agriculture products Journal
           </span>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.5rem, 5vw, 4.2rem)', margin: '0 0 24px 0', lineHeight: 1.15, letterSpacing: '-0.02em', textShadow: '0 4px 24px rgba(0,0,0,0.4)' }}>
             Expert Gardening <br/><i style={{ color: '#E8612C', fontStyle: 'normal' }}>Tips & Advice.</i>

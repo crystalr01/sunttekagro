@@ -92,7 +92,7 @@ const ContactPage = () => {
               <div className="success-message">
                 <CheckCircle size={56} color="var(--green-primary)" style={{ margin: '0 auto 20px' }} />
                 <h3 style={{ fontSize: '1.5rem', color: '#0B3C2D', marginBottom: 12, fontWeight: 800 }}>Message Received!</h3>
-                <p style={{ color: '#475569', fontSize: '1rem', margin: '0 0 32px 0', lineHeight: 1.6 }}>Thank you for reaching out to Sunttekagro. Our team will review your inquiry and get back to you within 24 hours.</p>
+                <p style={{ color: '#475569', fontSize: '1rem', margin: '0 0 32px 0', lineHeight: 1.6 }}>Thank you for reaching out to Sunttek Agriculture products. Our team will review your inquiry and get back to you within 24 hours.</p>
                 <button onClick={() => setSubmitted(false)} className="reset-btn">
                   Send Another Message <ArrowRight size={14} />
                 </button>

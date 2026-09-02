@@ -238,7 +238,7 @@ const StorePage = () => {
           </div>
         </div>
         
-        <h3 className="store-card-title">Sunttekagro — {store.name}</h3>
+        <h3 className="store-card-title">{`Sunttek Agriculture products — ${store.name}`}</h3>
         <p className="store-card-address">{store.address}</p>
         
         <div className="store-card-meta">
@@ -307,7 +307,7 @@ const StorePage = () => {
               <MapPin size={16} /> Store Locator
             </div>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3.5rem)', fontWeight: 800, color: '#FFF', lineHeight: 1.1, marginBottom: 24, letterSpacing: '-0.02em', textShadow: '0 4px 24px rgba(0,0,0,0.4)' }}>
-              Find Your Nearest <span style={{ color: '#FF6A00' }}>Sunttekagro</span>
+              Find Your Nearest <span style={{ color: '#FF6A00' }}>Sunttek Agriculture products</span>
             </h1>
             
             <div className="store-search-box">
@@ -444,7 +444,7 @@ const StorePage = () => {
                 {(userLocation ? nearbyStores.map(n => n.store) : flatStores).map((store, i) => (
                   <Marker key={i} position={[store.lat, store.lng]} icon={storeIcon}>
                     <Popup>
-                      <strong style={{ fontSize: '1.1rem', color: '#0F172A' }}>Sunttekagro {store.name}</strong><br/>
+                      <strong style={{ fontSize: '1.1rem', color: '#0F172A' }}>Sunttek Agriculture products {store.name}</strong><br/>
                       <span style={{ color: '#64748B', fontSize: '0.85rem' }}>{store.address}</span><br/><br/>
                       <a href={`https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', background: '#10B981', color: '#fff', padding: '4px 12px', borderRadius: 4, textDecoration: 'none', fontWeight: 600, fontSize: '0.8rem' }}>
                         Get Directions
