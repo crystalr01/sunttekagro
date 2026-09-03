@@ -2,19 +2,19 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
 const OurStory = () => (
-  <section style={{ 
+  <section style={{
     width: '100vw',
     position: 'relative',
     left: '50%',
     right: '50%',
     marginLeft: '-50vw',
     marginRight: '-50vw',
-    padding: 'clamp(8px, 1.5vw, 16px) 0 0 0', 
-    background: '#FAFAFA', 
-    overflow: 'hidden' 
+    padding: 'clamp(8px, 1.5vw, 16px) 0 0 0',
+    background: '#FAFAFA',
+    overflow: 'hidden'
   }}>
     <div style={{ width: '100%', padding: '0 clamp(24px, 4vw, 64px)', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 'clamp(32px, 5vw, 64px)', alignItems: 'center' }} className="story-editorial-grid">
-      
+
       {/* Left Column: All Info */}
       <div className="story-left-column" style={{ display: 'flex', flexDirection: 'column', gap: 20, zIndex: 2, padding: '32px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -23,12 +23,12 @@ const OurStory = () => (
             Our Story
           </span>
         </div>
-        
+
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3rem)', color: '#1A1A1A', lineHeight: 1.1, letterSpacing: '-0.02em', margin: 0 }}>
-          Pioneers in<br/>
+          Pioneers in<br />
           <span style={{ fontStyle: 'italic', color: '#E8612C' }}>organic fertilizers.</span>
         </h2>
-        
+
         <p style={{ fontSize: '0.95rem', color: '#4A4A4A', lineHeight: 1.6, margin: 0 }}>
           Sunttek Agriculture Products is a leading Sangli-based multinational agriculture company founded in 2019 by Subhash Patil. We develop, manufacture, and market a diverse range of products including fertilizers, biostimulants, and PGR products.
         </p>
@@ -37,7 +37,7 @@ const OurStory = () => (
         </p>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
-          <span style={{ fontWeight: 800, color: '#1A1A1A', fontSize: '1.1rem' }}>— Subhash Patil, Founder</span>
+          <span style={{ fontWeight: 800, color: '#1A1A1A', fontSize: '1.1rem' }}>—Mr. Subhash Patil, Founder</span>
           <span style={{ fontSize: '1.2rem' }}>🌾</span>
         </div>
 
@@ -54,9 +54,9 @@ const OurStory = () => (
           </div>
         </div>
 
-        <Link to="/pages/about-us" style={{ 
-          display: 'inline-flex', alignItems: 'center', gap: 8, 
-          marginTop: 12, color: '#E8612C', fontWeight: 800, fontSize: '1.05rem', 
+        <Link to="/pages/about-us" style={{
+          display: 'inline-flex', alignItems: 'center', gap: 8,
+          marginTop: 12, color: '#E8612C', fontWeight: 800, fontSize: '1.05rem',
           textDecoration: 'none', width: 'fit-content', borderBottom: '2px solid transparent', transition: 'all 0.2s'
         }} className="story-editorial-link">
           Read Our Full Story <ArrowRight size={20} strokeWidth={2.5} />

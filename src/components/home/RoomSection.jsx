@@ -187,12 +187,6 @@ const RoomSection = () => (
       .room-card-item:hover .room-bg-img {
         transform: scale(1.07);
       }
-      #room-farming-fertilizers .room-bg-img {
-        transform: scale(1.2);
-      }
-      #room-farming-fertilizers:hover .room-bg-img {
-        transform: scale(1.27);
-      }
       .room-card-item {
         transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s cubic-bezier(0.2, 0, 0, 1);
       }

@@ -689,17 +689,6 @@ const CheckoutPage = () => {
                           <input id="chk-email" type="email" className="form-input" value={address.email} onChange={e => setAddress({ ...address, email: e.target.value })} required />
                         </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-flatNo">Flat/House No</label>
-                          <input id="chk-flatNo" type="text" className="form-input" value={address.flatNo} onChange={e => setAddress({ ...address, flatNo: e.target.value })} />
-                        </div>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-street">Building, Street *</label>
-                          <input id="chk-street" type="text" className="form-input" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} required />
-                        </div>
-                      </div>
-
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
                         <div className="form-group">
                           <label className="form-label" htmlFor="chk-state">State *</label>
@@ -731,6 +720,17 @@ const CheckoutPage = () => {
                         <div className="form-group">
                           <label className="form-label" htmlFor="chk-pin">PIN Code *</label>
                           <input id="chk-pin" type="text" maxLength={6} className="form-input" value={address.pincode} onChange={e => setAddress({ ...address, pincode: e.target.value })} required />
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-flatNo">Flat/House No</label>
+                          <input id="chk-flatNo" type="text" className="form-input" value={address.flatNo} onChange={e => setAddress({ ...address, flatNo: e.target.value })} />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="chk-street">Building, Street *</label>
+                          <input id="chk-street" type="text" className="form-input" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} required />
                         </div>
                       </div>
 
@@ -1169,30 +1169,6 @@ const CheckoutPage = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                  <div className="form-group">
-                    <label className="form-label">Flat / House / Building No.</label>
-                    <input
-                      type="text"
-                      className="form-input"
-                      value={addressFormData.flatNo}
-                      onChange={e => setAddressFormData({ ...addressFormData, flatNo: e.target.value })}
-                      placeholder="Flat 102, Building A"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Street / Area / Colony *</label>
-                    <input
-                      type="text"
-                      className="form-input"
-                      value={addressFormData.street}
-                      onChange={e => setAddressFormData({ ...addressFormData, street: e.target.value })}
-                      placeholder="M.G. Road, Vishrambag"
-                      required
-                    />
-                  </div>
-                </div>
-
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
                   <div className="form-group">
                     <label className="form-label">State *</label>
@@ -1228,6 +1204,30 @@ const CheckoutPage = () => {
                       value={addressFormData.zip}
                       onChange={e => setAddressFormData({ ...addressFormData, zip: e.target.value })}
                       placeholder="416416"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                  <div className="form-group">
+                    <label className="form-label">Flat / House / Building No.</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={addressFormData.flatNo}
+                      onChange={e => setAddressFormData({ ...addressFormData, flatNo: e.target.value })}
+                      placeholder="Flat 102, Building A"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Street / Area / Colony *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={addressFormData.street}
+                      onChange={e => setAddressFormData({ ...addressFormData, street: e.target.value })}
+                      placeholder="M.G. Road, Vishrambag"
                       required
                     />
                   </div>

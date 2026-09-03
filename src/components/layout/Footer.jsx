@@ -146,14 +146,14 @@ const Footer = () => {
 
           {/* Links Columns */}
           <div>
-            <h3 className="premium-footer-title">QUICK LINKS</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <h3 className="premium-footer-title"> </h3>
+            {/* <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {footerShop.map((l, i) => (
                 <Link key={i} to={l.href} className="premium-footer-link">
                   {l.name}
                 </Link>
               ))}
-            </div>
+            </div> */}
           </div>
 
           <div>
