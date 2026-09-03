@@ -48,18 +48,20 @@ const CorporateGifting = () => {
     >
         
       <div 
-        style={{ flex: 1, position: 'relative', minHeight: 320, opacity: 0 }} 
+        style={{ flex: 1.45, position: 'relative', minHeight: 420, opacity: 0 }} 
         className={`corp-img-container ${isVisible ? 'corp-slide-left-animate' : ''}`}
       >
-        <div style={{ width: '100%', height: '100%', overflow: 'hidden', borderTopRightRadius: '200px', borderBottomRightRadius: '200px' }} className="corp-img-mask">
+        <div style={{ width: '100%', height: '100%', overflow: 'hidden', borderRadius: '0 24px 24px 0' }} className="corp-img-mask">
           <img
             src="/images/fetilizers1.png"
             alt="Premium fertilizer collection"
             style={{
               width: '100%',
               height: '100%',
+              minHeight: '420px',
               objectFit: 'cover',
-              objectPosition: 'left center',
+              objectPosition: 'center center',
+              display: 'block'
             }}
             className="corp-img"
             loading="lazy"
@@ -72,7 +74,7 @@ const CorporateGifting = () => {
           className={`corp-text-container ${isVisible ? 'corp-slide-left-animate-delayed' : ''}`} 
           style={{ 
             width: '100%', 
-            padding: 'clamp(32px, 5vw, 48px) clamp(24px, 5vw, 48px)', 
+            padding: 'clamp(28px, 4vw, 44px) clamp(20px, 4vw, 40px)', 
             display: 'flex', 
             flexDirection: 'column', 
             justifyContent: 'center',
@@ -204,11 +206,14 @@ const CorporateGifting = () => {
           }
           .corp-img-container {
             width: 100%;
-            min-height: 240px !important;
+            min-height: 280px !important;
           }
           .corp-img-mask {
-            border-top-right-radius: 0 !important;
-            border-bottom-right-radius: 0 !important;
+            border-radius: 0 !important;
+          }
+          .corp-img {
+            min-height: 280px !important;
+            object-position: center center !important;
           }
         }
       `}</style>

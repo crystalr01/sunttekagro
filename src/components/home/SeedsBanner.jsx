@@ -98,18 +98,18 @@ const SeedsBanner = () => {
       </div>
 
       <div 
-        style={{ flex: 1.2, padding: '24px clamp(16px, 3vw, 32px)', display: 'flex', alignItems: 'center', minHeight: 180, overflow: 'hidden', opacity: 0 }} 
+        style={{ flex: 1.3, padding: '24px clamp(16px, 3vw, 32px)', display: 'flex', alignItems: 'center', minHeight: 280, overflow: 'hidden', opacity: 0 }} 
         className={`seeds-img-container ${isVisible ? 'seeds-slide-right-animate-delayed' : ''}`}
       >
-        <div className="seeds-img-wrapper" style={{ width: '100%', height: '100%', maxHeight: '300px', borderRadius: '24px', overflow: 'hidden', position: 'relative' }}>
+        <div className="seeds-img-wrapper" style={{ width: '100%', height: '100%', maxHeight: '440px', borderRadius: '24px', overflow: 'hidden', position: 'relative' }}>
           <img
             src="/images/fertilizers-banner.png"
             alt="Premium fertilizers collection"
             style={{
               width: '100%',
-              height: '300px',
+              height: '380px',
               objectFit: 'cover',
-              objectPosition: 'center center',
+              objectPosition: 'center 45%',
               display: 'block'
             }}
             className="seeds-img"
@@ -214,7 +214,7 @@ const SeedsBanner = () => {
             box-sizing: border-box;
           }
           .seeds-img {
-            height: 240px !important;
+            height: 280px !important;
           }
           .seeds-btn-desktop {
             display: none !important;
