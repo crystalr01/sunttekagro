@@ -36,7 +36,7 @@ const HeroSection = () => {
       aria-label="Hero"
       style={{
         '--hero-bg-desktop': `url('${heroSettings.imageUrl || '/images/hero (1).png'}')`,
-        '--hero-bg-mobile': `url('/images/responsiveherobg.png')`,
+        '--hero-bg-mobile': `url('${heroSettings.mobileImageUrl || '/images/responsiveherobg.png?v=2'}')`,
         backgroundImage: 'var(--hero-bg-desktop)',
         position: 'relative',
         overflow: 'hidden',
@@ -288,7 +288,8 @@ const HeroSection = () => {
         @media (max-width: 860px) {
           .hero-section {
             background-image: var(--hero-bg-mobile) !important;
-            background-position: center center;
+            background-position: center bottom !important;
+            background-size: cover !important;
           }
           .hero-grid {
             grid-template-columns: 1fr !important;
