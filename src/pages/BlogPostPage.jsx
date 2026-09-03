@@ -1,10 +1,23 @@
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Clock, Calendar, Share2 } from 'lucide-react';
-import { blogs } from '../data/blogs';
+import { useState, useEffect } from 'react';
+import { ArrowLeft, Clock, Calendar } from 'lucide-react';
+import { blogs as defaultBlogs } from '../data/blogs';
 
 const BlogPostPage = () => {
   const { slug } = useParams();
-  const article = blogs.find(b => b.slug === slug) || blogs[0];
+  const [allBlogs, setAllBlogs] = useState(defaultBlogs);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    try {
+      const saved = localStorage.getItem('Sunttekagro_admin_blogs');
+      if (saved) setAllBlogs(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  const article = allBlogs.find(b => b.slug === slug) || allBlogs[0];
+
+  if (!article) return null;
 
   return (
     <div style={{ background: 'var(--white)', minHeight: '80vh', paddingBottom: '60px' }}>
@@ -26,50 +39,50 @@ const BlogPostPage = () => {
         
         {/* Left Side: Image */}
         <div style={{ position: 'relative', minHeight: 400 }}>
-            <img
-              src={article.image}
-              alt={article.title}
-              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-              onError={e => { e.target.src = 'https://images.unsplash.com/photo-1585664811087-47f65abbad64?w=800&h=450&fit=crop'; }}
-            />
+          <img
+            src={article.image}
+            alt={article.title}
+            style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+            onError={e => { e.target.src = 'https://images.unsplash.com/photo-1585664811087-47f65abbad64?w=800&h=450&fit=crop'; }}
+          />
+        </div>
+
+        {/* Right Side: Info */}
+        <div style={{ padding: 'clamp(32px, 5vw, 56px)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <Link to="/pages/blogs" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--green-primary)', fontWeight: 700, fontSize: '0.9rem', marginBottom: 24, textDecoration: 'none' }} className="hover-opacity">
+            <ArrowLeft size={16} /> Back to Blog
+          </Link>
+          
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FFF', color: '#10523C', padding: '4px 12px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+              🌿 {article.category || 'Fertilizer Care'}
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#666', fontSize: '0.85rem', fontWeight: 600 }}>
+              <Clock size={14} /> {article.readTime}
+            </span>
           </div>
 
-          {/* Right Side: Info */}
-          <div style={{ padding: 'clamp(32px, 5vw, 56px)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <Link to="/pages/blogs" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--green-primary)', fontWeight: 700, fontSize: '0.9rem', marginBottom: 24, textDecoration: 'none' }} className="hover-opacity">
-              <ArrowLeft size={16} /> Back to Blog
-            </Link>
-            
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FFF', color: '#10523C', padding: '4px 12px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                🌿 Fertilizer Care
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#666', fontSize: '0.85rem', fontWeight: 600 }}>
-                <Clock size={14} /> {article.readTime}
-              </span>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 700, color: '#1A1A1A', marginBottom: 20, lineHeight: 1.15, letterSpacing: '-0.02em' }}>
+            {article.title}
+          </h1>
+          
+          <p style={{ fontSize: '1.05rem', color: '#4A5568', marginBottom: 32, lineHeight: 1.6, fontWeight: 400 }}>
+            {article.excerpt}
+          </p>
+          
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: 24 }}>
+            <div style={{ width: 44, height: 44, borderRadius: '50%', background: '#10523C', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '1.1rem' }}>
+              GN
             </div>
-
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 700, color: '#1A1A1A', marginBottom: 20, lineHeight: 1.15, letterSpacing: '-0.02em' }}>
-              {article.title}
-            </h1>
-            
-            <p style={{ fontSize: '1.05rem', color: '#4A5568', marginBottom: 32, lineHeight: 1.6, fontWeight: 400 }}>
-              {article.excerpt}
-            </p>
-            
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: 24 }}>
-              <div style={{ width: 44, height: 44, borderRadius: '50%', background: '#10523C', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '1.1rem' }}>
-                GN
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, color: '#1A1A1A', fontSize: '0.95rem', marginBottom: 2 }}>Sunttek Agriculture products Team</div>
-                <div style={{ color: '#666', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Calendar size={14} /> {article.date}
-                </div>
+            <div>
+              <div style={{ fontWeight: 700, color: '#1A1A1A', fontSize: '0.95rem', marginBottom: 2 }}>Sunttek Agriculture products Team</div>
+              <div style={{ color: '#666', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Calendar size={14} /> {article.date}
               </div>
             </div>
           </div>
         </div>
+      </div>
 
       <div className="container" style={{ padding: '0 var(--container-padding)' }}>
         {/* Article Content */}

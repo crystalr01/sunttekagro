@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Search, Calendar, User, Clock, ChevronRight } from 'lucide-react';
 import { blogs as defaultBlogs } from '../data/blogs';
 
-const categories = ['All', 'Fertilizer Care', 'Gardening Tips', 'Green Lifestyle', 'Trending'];
-
 const BlogListPage = () => {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -19,9 +17,12 @@ const BlogListPage = () => {
     } catch {}
   }, []);
 
+  // Derive categories dynamically from actual blog data
+  const categories = ['All', ...Array.from(new Set(displayBlogs.map(b => b.category).filter(Boolean)))];
+
   const filtered = displayBlogs.filter(b => {
     const matchesSearch = !searchQuery || b.title.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = activeCategory === 'All' || b.category.toLowerCase().replace('-', ' ') === activeCategory.toLowerCase();
+    const matchesCategory = activeCategory === 'All' || b.category?.toLowerCase() === activeCategory.toLowerCase();
     return matchesSearch && matchesCategory;
   });
 

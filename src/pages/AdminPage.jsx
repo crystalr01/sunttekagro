@@ -2527,6 +2527,10 @@ const AdminPage = () => {
                     <option value="Gardening Tips">Gardening Tips</option>
                     <option value="Green Lifestyle">Green Lifestyle</option>
                     <option value="Trending">Trending</option>
+                    <option value="Guides">Guides</option>
+                    <option value="Soil Health">Soil Health</option>
+                    <option value="Crop Nutrition">Crop Nutrition</option>
+                    <option value="Farming Tips">Farming Tips</option>
                   </select>
                 </div>
                 <div className="form-group" style={{ margin: 0 }}>
@@ -2537,6 +2541,17 @@ const AdminPage = () => {
               <div className="form-group" style={{ marginBottom: 10 }}>
                 <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Image URL</label>
                 <ImageUploader value={newBlog.image} onChange={val => setNewBlog({ ...newBlog, image: val })} placeholder="https://images.unsplash.com/..." />
+                {newBlog.image && (
+                  <div style={{ marginTop: 8, borderRadius: 8, overflow: 'hidden', height: 140, background: '#f1f5f9', position: 'relative' }}>
+                    <img
+                      src={newBlog.image}
+                      alt="Preview"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={e => { e.target.style.display = 'none'; }}
+                    />
+                    <span style={{ position: 'absolute', top: 6, left: 8, background: 'rgba(0,0,0,0.55)', color: '#fff', fontSize: '0.65rem', fontWeight: 700, padding: '2px 8px', borderRadius: 100, letterSpacing: '0.05em' }}>PREVIEW</span>
+                  </div>
+                )}
               </div>
               <div className="form-group" style={{ marginBottom: 14 }}>
                 <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Excerpt / Summary</label>
