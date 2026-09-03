@@ -33,6 +33,12 @@ import PolicyPage from './pages/PolicyPage';
 import ContactPage from './pages/ContactPage';
 import AccountSecurityPage from './pages/AccountSecurityPage';
 import AccountAddressesPage from './pages/AccountAddressesPage';
+import ShippingPolicyPage from './pages/ShippingPolicyPage';
+import RefundPolicyPage from './pages/RefundPolicyPage';
+import CancellationPolicyPage from './pages/CancellationPolicyPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsPage from './pages/TermsPage';
+import DisclaimerPage from './pages/DisclaimerPage';
 
  
 const App = () => (
@@ -77,6 +83,12 @@ const App = () => (
               <Route path="/pages/corporate-gifting" element={<CorporateGiftingPage />} />
               <Route path="/pages/care-guide" element={<CareGuidePage />} />
               <Route path="/pages/policies" element={<PolicyPage />} />
+              <Route path="/pages/shipping-policy" element={<ShippingPolicyPage />} />
+              <Route path="/pages/refund-policy" element={<RefundPolicyPage />} />
+              <Route path="/pages/cancellation-policy" element={<CancellationPolicyPage />} />
+              <Route path="/pages/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route path="/pages/terms" element={<TermsPage />} />
+              <Route path="/pages/disclaimer" element={<DisclaimerPage />} />
               <Route path="/pages/contacts" element={<ContactPage />} />
 
               {/* Account */}

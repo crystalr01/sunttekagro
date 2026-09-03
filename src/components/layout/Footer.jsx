@@ -57,11 +57,18 @@ const footerAbout = [
 ];
 
 const footerHelp = [
-  // { name: '🌿 30-Day Fertilizer Guarantee', href: 'https://plantfix.Sunttekagro.com' },
   { name: 'Store Policies', href: '/pages/policies' },
-  // { name: 'Care Guides', href: '/pages/care-guide' },
   { name: 'FAQ', href: '/#faq' },
   { name: 'Contact', href: '/pages/contacts' }
+];
+
+const footerLegal = [
+  { name: 'Privacy Policy', href: '/pages/privacy-policy' },
+  { name: 'Terms & Conditions', href: '/pages/terms' },
+  { name: 'Shipping Policy', href: '/pages/shipping-policy' },
+  { name: 'Refund Policy', href: '/pages/refund-policy' },
+  { name: 'Cancellation Policy', href: '/pages/cancellation-policy' },
+  { name: 'Disclaimer', href: '/pages/disclaimer' },
 ];
 
 const Footer = () => {
@@ -194,6 +201,15 @@ const Footer = () => {
             </div>
           </div>
 
+          <div>
+            <h3 className="premium-footer-title">LEGAL</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {footerLegal.map((l, i) => (
+                <Link key={i} to={l.href} className="premium-footer-link">{l.name}</Link>
+              ))}
+            </div>
+          </div>
+
           {/* New Contact Cards Column */}
           <div className="footer-contact-column">
             <div className="contact-cards-container">
@@ -221,12 +237,16 @@ const Footer = () => {
           <p style={{ color: '#A0B3A8', fontSize: '0.85rem', margin: 0 }}>
             © 2026 <span style={{ color: '#FF6A00' }}>Sunttekagro</span>. All rights reserved.
           </p>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Link to="/pages/policies" className="premium-legal-link">Privacy Policy</Link>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Link to="/pages/privacy-policy" className="premium-legal-link">Privacy Policy</Link>
             <span style={{ color: '#6A7D72', fontSize: '0.6rem' }}>●</span>
-            <Link to="/pages/policies" className="premium-legal-link">Terms & Conditions</Link>
+            <Link to="/pages/terms" className="premium-legal-link">Terms & Conditions</Link>
             <span style={{ color: '#6A7D72', fontSize: '0.6rem' }}>●</span>
-            <Link to="/pages/policies" className="premium-legal-link">Refund Policy</Link>
+            <Link to="/pages/refund-policy" className="premium-legal-link">Refund Policy</Link>
+            <span style={{ color: '#6A7D72', fontSize: '0.6rem' }}>●</span>
+            <Link to="/pages/shipping-policy" className="premium-legal-link">Shipping</Link>
+            <span style={{ color: '#6A7D72', fontSize: '0.6rem' }}>●</span>
+            <Link to="/pages/cancellation-policy" className="premium-legal-link">Cancellation</Link>
           </div>
         </div>
       </div>
@@ -234,8 +254,8 @@ const Footer = () => {
       <style>{`
       .premium-footer-grid {
         display: grid;
-        grid-template-columns: 2.5fr 1fr 1fr 1fr 1fr;
-        gap: 16px clamp(32px, 4vw, 48px);
+        grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr;
+        gap: 16px clamp(24px, 3vw, 40px);
       }
       .premium-footer-title {
         color: #FFF;
@@ -301,6 +321,11 @@ const Footer = () => {
       }
       .premium-legal-link:hover {
         color: #FFF;
+      }
+      @media (max-width: 1100px) {
+        .premium-footer-grid {
+          grid-template-columns: 1fr 1fr 1fr 1fr;
+        }
       }
       @media (max-width: 992px) {
         .premium-footer-grid {
