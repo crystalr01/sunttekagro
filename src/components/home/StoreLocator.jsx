@@ -1,83 +1,89 @@
 import { useState, useEffect } from 'react';
-import { MapPin, ArrowUpRight, Clock } from 'lucide-react';
-import { stores as initialStoresData } from '../../data/stores';
+import { Link } from 'react-router-dom';
+import { MapPin, ArrowUpRight, Clock, Phone, Navigation } from 'lucide-react';
 import { apiFetch } from '../../api/axios';
+import 'leaflet/dist/leaflet.css';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import L from 'leaflet';
 
-const storeImages = [
-  "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?q=80&w=600&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?q=80&w=600&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1585320806297-9794b3e4ce85?q=80&w=600&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=600&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=600&auto=format&fit=crop"
-];
+// Fix Leaflet icon issue
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+
+const storeIcon = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+  iconSize: [28, 46],
+  iconAnchor: [14, 46],
+  popupAnchor: [1, -38],
+  shadowSize: [41, 41]
+});
+
+const MapUpdater = ({ center }) => {
+  const map = useMap();
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      map.invalidateSize();
+    }, 250);
+    if (center) {
+      map.setView(center, 13, { animate: true });
+    }
+    return () => clearTimeout(timeout);
+  }, [center, map]);
+  return null;
+};
+
+const defaultStoreData = {
+  id: 'store-1',
+  name: 'Sunttekagro HQ & Flagship Store',
+  city: 'Sangli',
+  address: 'SUNTTEK AGRICULTURE PRODUCTS, Sankalp Enclave, Shop No-7, 100 footi Road, Visharambhag Sangli',
+  mapsUrl: 'https://maps.google.com/?q=Sankalp+Enclave+Vishrambag+Sangli',
+  phone: '+91 9372219396',
+  hours: '10:00 AM - 9:00 PM',
+  lat: 16.8524,
+  lng: 74.5815,
+  image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?q=80&w=600&auto=format&fit=crop'
+};
 
 const StoreLocator = () => {
-  const [storesList, setStoresList] = useState([]);
-  const [activeCity, setActiveCity] = useState('sangli');
+  const [store, setStore] = useState(defaultStoreData);
 
   useEffect(() => {
-    // Fetch dynamic stores from API / Database
     apiFetch('/stores')
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
-          setStoresList(data);
-          setActiveCity(data[0].city?.toLowerCase() || 'sangli');
-        } else {
-          fallbackLocalStores();
+          const firstStore = data[0];
+          setStore({
+            ...defaultStoreData,
+            ...firstStore,
+            lat: firstStore.lat || 16.8524,
+            lng: firstStore.lng || 74.5815,
+            phone: firstStore.phone || '+91 9372219396',
+            hours: firstStore.hours || '10:00 AM - 9:00 PM',
+            mapsUrl: firstStore.mapsUrl || firstStore.mapUrl || defaultStoreData.mapsUrl
+          });
         }
       })
       .catch(() => {
-        fallbackLocalStores();
+        // Fallback to local storage or defaults
+        try {
+          const stored = localStorage.getItem('Sunttekagro_admin_stores');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setStore({ ...defaultStoreData, ...parsed[0] });
+            }
+          }
+        } catch (e) {}
       });
   }, []);
 
-  const fallbackLocalStores = () => {
-    try {
-      const stored = localStorage.getItem('Sunttekagro_admin_stores');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setStoresList(parsed);
-          setActiveCity(parsed[0].city?.toLowerCase() || 'sangli');
-          return;
-        }
-      }
-    } catch (e) {}
-
-    // Fallback to default Sangli store
-    const defaultStores = [
-      {
-        id: 'store-1',
-        name: 'Sunttekagro HQ & Flagship Store',
-        city: 'Sangli',
-        address: 'SUNTTEK AGRICULTURE PRODUCTS, Sankalp Enclave, Shop No-7, 100 footi Road, Visharambhag Sangli',
-        mapsUrl: 'https://maps.google.com/?q=Sankalp+Enclave+Vishrambag+Sangli',
-        phone: '+91 9372219396',
-        hours: '10:00 AM - 9:00 PM'
-      }
-    ];
-    setStoresList(defaultStores);
-    setActiveCity('sangli');
-  };
-
-  // Derive unique cities dynamically from existing stores
-  const citiesMap = new Map();
-  storesList.forEach(s => {
-    if (s.city) {
-      const key = s.city.toLowerCase().trim();
-      if (!citiesMap.has(key)) {
-        citiesMap.set(key, s.city);
-      }
-    }
-  });
-
-  const availableCities = Array.from(citiesMap.entries()).map(([id, label]) => ({ id, label }));
-
-  const activeStores = storesList.filter(
-    s => s.city && s.city.toLowerCase().trim() === activeCity.toLowerCase().trim()
-  );
-
-  const displayStores = activeStores.length > 0 ? activeStores : storesList;
+  const storePosition = [store.lat || 16.8524, store.lng || 74.5815];
 
   return (
     <section 
@@ -89,169 +95,287 @@ const StoreLocator = () => {
         marginLeft: '-50vw',
         marginRight: '-50vw',
         background: '#FAF7F2',
-        padding: 'clamp(32px, 5vw, 48px) 0',
+        padding: 'clamp(40px, 6vw, 64px) 0',
         overflow: 'hidden'
       }} 
       aria-label="Find a store"
     >
-      <div style={{ padding: '0' }}>
+      <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 clamp(20px, 4vw, 48px)', boxSizing: 'border-box' }}>
         
         {/* Header Text Section */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: '24px', padding: '0 clamp(24px, 4vw, 64px)', boxSizing: 'border-box' }}>
-          <span style={{ color: '#0B4736', fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase', fontSize: '0.85rem', marginBottom: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: '36px' }}>
+          <span style={{ color: '#0B4736', fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase', fontSize: '0.85rem', marginBottom: 8 }}>
             Our Physical Store
           </span>
           <h2 style={{ 
             fontFamily: 'var(--font-display)', 
-            fontSize: 'clamp(2.5rem, 5vw, 3.5rem)', 
+            fontSize: 'clamp(2.2rem, 4.5vw, 3.2rem)', 
             color: '#12241E', 
-            margin: '0 0 16px 0', 
+            margin: '0 0 12px 0', 
             lineHeight: 1.1,
             letterSpacing: '-0.02em'
           }}>
             Visit Our Store
           </h2>
-          <p style={{ fontSize: '1.05rem', color: '#4A5D54', margin: '0 0 24px', lineHeight: 1.6, maxWidth: 600 }}>
+          <p style={{ fontSize: '1rem', color: '#4A5D54', margin: '0', lineHeight: 1.6, maxWidth: 620 }}>
             Visit our flagship fertilizer & agriculture store in Sangli for expert farming advice, genuine products, and specialized guidance.
           </p>
         </div>
 
-        {/* Dynamic City Tabs - Only shown if there are multiple cities */}
-        {availableCities.length > 1 && (
-          <div className="store-tabs-container" style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
-            {availableCities.map((city) => (
-              <button
-                key={city.id}
-                onClick={() => setActiveCity(city.id)}
-                className="store-pill-btn"
-                style={{
-                  background: activeCity === city.id ? '#12241E' : 'transparent',
-                  border: activeCity === city.id ? '1px solid #12241E' : '1px solid rgba(18, 36, 30, 0.2)',
-                  color: activeCity === city.id ? '#FFFFFF' : '#12241E',
-                  padding: '12px 28px',
-                  borderRadius: '100px',
-                  fontSize: '0.95rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  letterSpacing: '0.05em',
-                  textTransform: 'uppercase'
-                }}
-              >
-                {city.label}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* 2-Column Split: Details Card (Left) + Interactive Map (Right) */}
+        <div className="store-layout-grid">
+          
+          {/* Left Column: Store Details Card */}
+          <div className="store-info-card">
+            {/* Store Image */}
+            <div className="store-img-container">
+              <img 
+                src={store.image || defaultStoreData.image} 
+                alt={store.name} 
+                className="store-card-image"
+                loading="lazy"
+              />
+              <span className="store-badge">Flagship Store</span>
+            </div>
 
-        {/* Stores Grid */}
-        <div className="stores-grid-container" style={{ 
-          display: 'flex', 
-          justifyContent: 'center',
-          gap: '20px',
-          width: '100%',
-          marginTop: 24,
-          flexWrap: 'wrap'
-        }}>
-          {displayStores.map((store, i) => (
-            <div key={store.id || i} className="store-card-light" style={{ 
-              background: '#FFFFFF',
-              borderRadius: '24px',
-              overflow: 'hidden',
-              boxShadow: '0 12px 32px rgba(0,0,0,0.04)',
-              transition: 'all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1)',
-              animation: 'slideUp 0.5s ease forwards',
-              opacity: 0,
-              animationDelay: `${i * 0.1}s`,
-              display: 'flex',
-              flexDirection: 'column',
-              width: '100%',
-              maxWidth: '480px'
-            }}>
-              {/* Store Image */}
-              <div style={{ width: '100%', height: '180px', overflow: 'hidden' }}>
-                <img 
-                  src={store.image || storeImages[i % storeImages.length]} 
-                  alt={store.name} 
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }}
-                  className="store-card-img"
-                  loading="lazy"
-                />
-              </div>
+            <div style={{ padding: '28px 24px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+              <h3 style={{ fontSize: '1.4rem', fontFamily: 'var(--font-display)', color: '#12241E', margin: '0 0 16px 0', fontWeight: 800 }}>
+                {store.name}
+              </h3>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 28 }}>
+                <p style={{ fontSize: '0.95rem', color: '#4A5D54', margin: 0, display: 'flex', alignItems: 'flex-start', gap: 10, lineHeight: 1.6 }}>
+                  <MapPin size={20} style={{ flexShrink: 0, marginTop: 2, color: '#FF6A00' }} /> 
+                  <span>{store.address}</span>
+                </p>
 
-              <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                <h4 style={{ fontSize: '1.35rem', fontFamily: 'var(--font-display)', color: '#12241E', margin: '0 0 10px 0', fontWeight: 800 }}>
-                  {store.name}
-                </h4>
-                
-                <p style={{ fontSize: '0.95rem', color: '#4A5D54', margin: '0 0 16px 0', display: 'flex', alignItems: 'flex-start', gap: 8, lineHeight: 1.6 }}>
-                  <MapPin size={18} style={{ flexShrink: 0, marginTop: 3, color: '#FF6A00' }} /> 
-                  {store.address}
-                </p>
-                
-                <p style={{ fontSize: '0.9rem', color: '#0B4736', margin: '0 0 24px 0', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-                  <Clock size={16} /> {store.hours || '10:00 AM — 9:00 PM'}
-                </p>
-                
-                <div style={{ marginTop: 'auto' }}>
-                  <a
-                    href={store.mapsUrl || store.mapUrl || `https://maps.google.com/?q=${encodeURIComponent(store.name + ' ' + store.address)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="store-link-light"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      fontSize: '0.9rem',
-                      fontWeight: 800,
-                      color: '#FFFFFF',
-                      background: '#FF6A00',
-                      padding: '10px 24px',
-                      borderRadius: '50px',
-                      textDecoration: 'none',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                      transition: 'all 0.2s ease',
-                      boxShadow: '0 4px 12px rgba(255,106,0,0.25)'
-                    }}
-                  >
-                    Get Directions <ArrowUpRight size={18} strokeWidth={2.5} />
+                <p style={{ fontSize: '0.92rem', color: '#12241E', margin: 0, display: 'flex', alignItems: 'center', gap: 10, fontWeight: 600 }}>
+                  <Phone size={18} style={{ flexShrink: 0, color: '#0B4736' }} />
+                  <a href={`tel:${store.phone?.replace(/\s+/g, '')}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                    {store.phone || '+91 9372219396'}
                   </a>
-                </div>
+                </p>
+                
+                <p style={{ fontSize: '0.92rem', color: '#0B4736', margin: 0, display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700 }}>
+                  <Clock size={18} style={{ flexShrink: 0, color: '#0B4736' }} /> 
+                  <span>{store.hours || '10:00 AM — 9:00 PM'}</span>
+                </p>
+              </div>
+              
+              <div style={{ marginTop: 'auto', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <a
+                  href={store.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(store.name + ' ' + store.address)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="store-action-btn store-btn-primary"
+                >
+                  <Navigation size={17} /> Get Directions <ArrowUpRight size={16} />
+                </a>
+
+                <Link
+                  to="/stores"
+                  className="store-action-btn store-btn-secondary"
+                >
+                  View All Stores
+                </Link>
               </div>
             </div>
-          ))}
+          </div>
+
+          {/* Right Column: Interactive Leaflet Map */}
+          <div className="store-map-wrapper">
+            <MapContainer
+              center={storePosition}
+              zoom={13}
+              scrollWheelZoom={false}
+              style={{ width: '100%', height: '100%', minHeight: '380px' }}
+            >
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <MapUpdater center={storePosition} />
+              <Marker position={storePosition} icon={storeIcon}>
+                <Popup>
+                  <div style={{ padding: '6px', maxWidth: 220 }}>
+                    <h5 style={{ margin: '0 0 6px 0', fontSize: '0.95rem', color: '#12241E', fontWeight: 700 }}>{store.name}</h5>
+                    <p style={{ margin: '0 0 8px 0', fontSize: '0.8rem', color: '#4A5D54', lineHeight: 1.4 }}>{store.address}</p>
+                    <a
+                      href={store.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(store.name + ' ' + store.address)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#FF6A00', fontWeight: 700, fontSize: '0.8rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    >
+                      Open Google Maps &rarr;
+                    </a>
+                  </div>
+                </Popup>
+              </Marker>
+            </MapContainer>
+            
+            {/* Map Floating Indicator */}
+            <div className="map-floating-pill">
+              <span className="live-dot"></span> Sangli Flagship Store
+            </div>
+          </div>
+
         </div>
 
       </div>
 
       <style>{`
-        .store-tabs-container {
-          padding: 0 clamp(24px, 4vw, 64px);
+        .store-layout-grid {
+          display: grid;
+          grid-template-columns: 1fr 1.15fr;
+          gap: 28px;
+          align-items: stretch;
+          width: 100%;
         }
-        .stores-grid-container {
-          padding: 0 clamp(24px, 4vw, 64px);
-          box-sizing: border-box;
+
+        .store-info-card {
+          background: #FFFFFF;
+          border-radius: 24px;
+          overflow: hidden;
+          box-shadow: 0 16px 36px rgba(18, 36, 30, 0.06);
+          border: 1px solid rgba(18, 36, 30, 0.06);
+          display: flex;
+          flex-direction: column;
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
-        .store-pill-btn:hover {
-          background: #12241E !important;
-          color: #FFFFFF !important;
+
+        .store-info-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 20px 44px rgba(18, 36, 30, 0.1);
         }
-        .store-card-light:hover {
-          transform: translateY(-6px);
-          box-shadow: 0 24px 48px rgba(0,0,0,0.08) !important;
+
+        .store-img-container {
+          width: 100%;
+          height: 190px;
+          position: relative;
+          overflow: hidden;
         }
-        .store-card-light:hover .store-card-img {
+
+        .store-card-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+
+        .store-info-card:hover .store-card-image {
           transform: scale(1.05);
         }
-        .store-link-light:hover {
-          background: #E85D00 !important;
+
+        .store-badge {
+          position: absolute;
+          top: 14px;
+          left: 14px;
+          background: rgba(18, 36, 30, 0.85);
+          backdrop-filter: blur(8px);
+          color: #FFFFFF;
+          font-size: 0.72rem;
+          font-weight: 800;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          padding: 6px 14px;
+          border-radius: 100px;
+        }
+
+        .store-action-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 0.88rem;
+          font-weight: 700;
+          padding: 12px 22px;
+          border-radius: 100px;
+          text-decoration: none;
+          letter-spacing: 0.03em;
+          transition: all 0.25s ease;
+        }
+
+        .store-btn-primary {
+          background: #FF6A00;
+          color: #FFFFFF;
+          box-shadow: 0 4px 14px rgba(255, 106, 0, 0.3);
+        }
+
+        .store-btn-primary:hover {
+          background: #E85D00;
+          transform: translateY(-2px);
+          box-shadow: 0 8px 20px rgba(255, 106, 0, 0.4);
+        }
+
+        .store-btn-secondary {
+          background: transparent;
+          color: #12241E;
+          border: 1px solid rgba(18, 36, 30, 0.2);
+        }
+
+        .store-btn-secondary:hover {
+          background: #12241E;
+          color: #FFFFFF;
+          border-color: #12241E;
           transform: translateY(-2px);
         }
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
+
+        .store-map-wrapper {
+          border-radius: 24px;
+          overflow: hidden;
+          box-shadow: 0 16px 36px rgba(18, 36, 30, 0.06);
+          border: 1px solid rgba(18, 36, 30, 0.06);
+          min-height: 420px;
+          position: relative;
+        }
+
+        .store-map-wrapper .leaflet-container {
+          width: 100%;
+          height: 100%;
+          min-height: 420px;
+          border-radius: 24px;
+        }
+
+        .map-floating-pill {
+          position: absolute;
+          bottom: 16px;
+          left: 16px;
+          z-index: 1000;
+          background: rgba(18, 36, 30, 0.9);
+          backdrop-filter: blur(8px);
+          color: #FFFFFF;
+          font-size: 0.8rem;
+          font-weight: 700;
+          padding: 8px 16px;
+          border-radius: 100px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+          pointer-events: none;
+        }
+
+        .live-dot {
+          width: 8px;
+          height: 8px;
+          background: #22C55E;
+          border-radius: 50%;
+          box-shadow: 0 0 8px #22C55E;
+          animation: pulseDot 2s infinite;
+        }
+
+        @keyframes pulseDot {
+          0%, 100% { transform: scale(1); opacity: 1; }
+          50% { transform: scale(1.3); opacity: 0.7; }
+        }
+
+        @media (max-width: 960px) {
+          .store-layout-grid {
+            grid-template-columns: 1fr;
+            gap: 24px;
+          }
+          .store-map-wrapper, .store-map-wrapper .leaflet-container {
+            min-height: 320px;
+          }
         }
       `}</style>
     </section>
