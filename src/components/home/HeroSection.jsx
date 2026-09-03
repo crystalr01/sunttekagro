@@ -4,9 +4,9 @@ import { ChevronRight, RefreshCw, Leaf, Package, Truck } from 'lucide-react';
 
 const HeroSection = () => {
   const [heroSettings, setHeroSettings] = useState({
-    smallTitle: 'Bringing',
-    mainTitle: 'NATURE\nTO YOUR HOME',
-    description: 'Explore a wide range of organic fertilizers.\nPerfect for your home, office and garden.',
+    smallTitle: 'Nourishing',
+    mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
+    description: 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.',
     buttonText: 'SHOP NOW',
     imageUrl: '/images/hero (1).png'
   });
@@ -19,6 +19,11 @@ const HeroSection = () => {
           const parsed = JSON.parse(saved);
           if (!parsed.imageUrl || parsed.imageUrl === '/images/potted_plants_hero.png') {
             parsed.imageUrl = '/images/hero (1).png';
+          }
+          if (!parsed.mainTitle || parsed.mainTitle === 'NATURE\nTO YOUR HOME') {
+            parsed.smallTitle = 'Nourishing';
+            parsed.mainTitle = 'SOIL HEALTH\nFOR HIGHER YIELDS';
+            parsed.description = 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.';
           }
           setHeroSettings(parsed);
         }

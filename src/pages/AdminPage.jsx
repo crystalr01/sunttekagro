@@ -413,20 +413,25 @@ const AdminPage = () => {
         if (!parsed.imageUrl || parsed.imageUrl === '/images/potted_plants_hero.png') {
           parsed.imageUrl = '/images/hero (1).png';
         }
+        if (!parsed.mainTitle || parsed.mainTitle === 'NATURE\nTO YOUR HOME') {
+          parsed.smallTitle = 'Nourishing';
+          parsed.mainTitle = 'SOIL HEALTH\nFOR HIGHER YIELDS';
+          parsed.description = 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.';
+        }
         return parsed;
       }
       return {
-        smallTitle: 'Bringing',
-        mainTitle: 'NATURE\nTO YOUR HOME',
-        description: 'Explore a wide range of indoor and outdoor fertilizers.\nPerfect for your home, office and garden.',
+        smallTitle: 'Nourishing',
+        mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
+        description: 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.',
         buttonText: 'SHOP NOW',
         imageUrl: '/images/hero (1).png'
       };
     } catch {
       return {
-        smallTitle: 'Bringing',
-        mainTitle: 'NATURE\nTO YOUR HOME',
-        description: 'Explore a wide range of indoor and outdoor fertilizers.\nPerfect for your home, office and garden.',
+        smallTitle: 'Nourishing',
+        mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
+        description: 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.',
         buttonText: 'SHOP NOW',
         imageUrl: '/images/hero (1).png'
       };
