@@ -8,7 +8,7 @@ const HeroSection = () => {
     mainTitle: 'NATURE\nTO YOUR HOME',
     description: 'Explore a wide range of organic fertilizers.\nPerfect for your home, office and garden.',
     buttonText: 'SHOP NOW',
-    imageUrl: '/images/potted_plants_hero.png'
+    imageUrl: '/images/hero (1).png'
   });
 
   useEffect(() => {
@@ -16,7 +16,11 @@ const HeroSection = () => {
       try {
         const saved = localStorage.getItem('Sunttekagro_admin_hero');
         if (saved) {
-          setHeroSettings(JSON.parse(saved));
+          const parsed = JSON.parse(saved);
+          if (!parsed.imageUrl || parsed.imageUrl === '/images/potted_plants_hero.png') {
+            parsed.imageUrl = '/images/hero (1).png';
+          }
+          setHeroSettings(parsed);
         }
       } catch { }
     };
@@ -31,7 +35,7 @@ const HeroSection = () => {
       className="hero-section"
       aria-label="Hero"
       style={{
-        '--hero-bg-desktop': `url('${heroSettings.imageUrl || '/images/potted_plants_hero.png'}')`,
+        '--hero-bg-desktop': `url('${heroSettings.imageUrl || '/images/hero (1).png'}')`,
         '--hero-bg-mobile': `url('/images/responsiveherobg.png')`,
         backgroundImage: 'var(--hero-bg-desktop)',
         position: 'relative',
@@ -74,12 +78,13 @@ const HeroSection = () => {
           <span
             style={{
               fontFamily: '"Dancing Script", "Alex Brush", cursive, serif',
-              fontSize: 'clamp(1.9rem, 2.8vw, 2.6rem)',
+              fontSize: 'clamp(2rem, 3vw, 2.8rem)',
               fontWeight: 700,
-              color: '#E8612C',
+              color: '#154a3a',
               display: 'block',
               lineHeight: 1.1,
               marginBottom: 2,
+              textShadow: '0 1px 2px rgba(255,255,255,0.8)'
             }}
           >
             {heroSettings.smallTitle}
@@ -90,14 +95,14 @@ const HeroSection = () => {
             style={{
               fontFamily: '"Playfair Display", Georgia, serif',
               fontSize: 'clamp(2.2rem, 8vw, 3.4rem)',
-              fontWeight: 500,
+              fontWeight: 600,
               color: '#0B3C2D',
               letterSpacing: '-0.02em',
               lineHeight: 1.15,
               margin: '4px 0 0',
               textTransform: 'uppercase',
               whiteSpace: 'pre-wrap',
-              textShadow: '0 2px 4px rgba(255,255,255,0.9), 0 0 20px rgba(255,255,255,0.8)'
+              textShadow: '0 2px 8px rgba(255,255,255,0.9), 0 0 20px rgba(255,255,255,0.7)'
             }}
           >
             {heroSettings.mainTitle}
@@ -105,21 +110,23 @@ const HeroSection = () => {
 
           {/* Butterfly divider */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 16px', maxWidth: 280 }}>
-            <div style={{ flex: 1, height: 1.5, background: 'rgba(232,97,44,0.3)' }} />
-            <span style={{ fontSize: '1rem', color: '#E8612C' }}>🦋</span>
-            <div style={{ flex: 1, height: 1.5, background: 'rgba(232,97,44,0.3)' }} />
+            <div style={{ flex: 1, height: 1.5, background: 'rgba(11,60,45,0.25)' }} />
+            <span style={{ fontSize: '1.1rem' }}>🦋</span>
+            <div style={{ flex: 1, height: 1.5, background: 'rgba(11,60,45,0.25)' }} />
           </div>
 
           {/* Description */}
           <p
             className="hero-description"
             style={{
-              fontSize: 'clamp(0.82rem, 1vw, 0.95rem)',
-              color: '#555',
+              fontSize: 'clamp(0.85rem, 1.05vw, 1rem)',
+              color: '#24332c',
+              fontWeight: 500,
               lineHeight: 1.65,
               marginBottom: 22,
-              maxWidth: 380,
-              whiteSpace: 'pre-wrap'
+              maxWidth: 400,
+              whiteSpace: 'pre-wrap',
+              textShadow: '0 1px 2px rgba(255,255,255,0.6)'
             }}
           >
             {heroSettings.description}
@@ -128,7 +135,7 @@ const HeroSection = () => {
           {/* Feature Badges */}
           <div
             className="hero-badge-row"
-            style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', marginBottom: 28 }}
+            style={{ display: 'flex', gap: 10, flexWrap: 'nowrap', marginBottom: 28 }}
           >
             {[
               { icon: <Leaf size={20} />, l1: 'Organic', l2: 'Fertilizers' },
@@ -141,20 +148,21 @@ const HeroSection = () => {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 12,
-                  background: 'rgba(255,255,255,0.15)',
-                  backdropFilter: 'blur(8px)',
+                  gap: 10,
+                  background: 'rgba(255,255,255,0.45)',
+                  backdropFilter: 'blur(10px)',
                   borderRadius: 12,
-                  padding: '12px 16px',
-                  border: '1px solid rgba(255,255,255,0.3)',
+                  padding: '10px 14px',
+                  border: '1px solid rgba(255,255,255,0.65)',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
                   flexShrink: 0,
                   animationDelay: `${2.6 + (index * 0.15)}s`
                 }}
               >
                 <div
                   style={{
-                    width: 42,
-                    height: 42,
+                    width: 38,
+                    height: 38,
                     borderRadius: '50%',
                     background: '#E8612C',
                     color: '#FFF',
@@ -162,13 +170,14 @@ const HeroSection = () => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
+                    boxShadow: '0 2px 8px rgba(232,97,44,0.35)'
                   }}
                 >
                   {icon}
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#111', lineHeight: 1.3 }}>{l1}</div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#111', lineHeight: 1.3 }}>{l2}</div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0B3C2D', lineHeight: 1.25 }}>{l1}</div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0B3C2D', lineHeight: 1.25 }}>{l2}</div>
                 </div>
               </div>
             ))}

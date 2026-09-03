@@ -408,12 +408,19 @@ const AdminPage = () => {
   const [heroSettings, setHeroSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('Sunttekagro_admin_hero');
-      return saved ? JSON.parse(saved) : {
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (!parsed.imageUrl || parsed.imageUrl === '/images/potted_plants_hero.png') {
+          parsed.imageUrl = '/images/hero (1).png';
+        }
+        return parsed;
+      }
+      return {
         smallTitle: 'Bringing',
         mainTitle: 'NATURE\nTO YOUR HOME',
         description: 'Explore a wide range of indoor and outdoor fertilizers.\nPerfect for your home, office and garden.',
         buttonText: 'SHOP NOW',
-        imageUrl: '/images/potted_plants_hero.png'
+        imageUrl: '/images/hero (1).png'
       };
     } catch {
       return {
@@ -421,7 +428,7 @@ const AdminPage = () => {
         mainTitle: 'NATURE\nTO YOUR HOME',
         description: 'Explore a wide range of indoor and outdoor fertilizers.\nPerfect for your home, office and garden.',
         buttonText: 'SHOP NOW',
-        imageUrl: '/images/potted_plants_hero.png'
+        imageUrl: '/images/hero (1).png'
       };
     }
   });
@@ -1870,7 +1877,7 @@ const AdminPage = () => {
             
             <div style={{ marginBottom: 12 }}>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 4 }}>Background Image URL</label>
-              <ImageUploader value={heroSettings.imageUrl || ''} onChange={val => setHeroSettings({...heroSettings, imageUrl: val})} placeholder="/images/potted_plants_hero.png" />
+              <ImageUploader value={heroSettings.imageUrl || ''} onChange={val => setHeroSettings({...heroSettings, imageUrl: val})} placeholder="/images/hero (1).png" />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
