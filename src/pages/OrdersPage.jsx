@@ -60,44 +60,73 @@ const OrdersPage = () => {
     fetchOrders();
   }, [user, token, navigate, showToast]);
 
-  const handleCancelOrder = async () => {
-    if (!refundMethod) {
-      showToast('Please select a refund method', 'error');
-      return;
+  const isPaidOrder = (order) => {
+    if (!order) return false;
+    const method = (order.paymentMethod || '').toLowerCase();
+    const status = (order.paymentStatus || '').toUpperCase();
+    
+    // Explicit COD or Cash On Delivery is not paid
+    if (method === 'cod' || method === 'cash on delivery' || method.includes('cash')) {
+      return false;
     }
-    if (refundMethod === 'Bank Transfer') {
-      if (!refundDetails.accountName || !refundDetails.accountNumber || !refundDetails.ifsc) {
-        showToast('Please fill all bank details', 'error');
+    
+    // Explicit paid status or online prepaid methods
+    if (status === 'PAID' || status === 'SUCCESS') {
+      return true;
+    }
+    
+    return method === 'online' || method === 'cashfree' || method === 'card' || method === 'upi' || method === 'prepaid';
+  };
+
+  const handleCancelOrder = async () => {
+    const isPaid = isPaidOrder(cancellingOrder);
+
+    if (isPaid) {
+      if (!refundMethod) {
+        showToast('Please select a refund method', 'error');
         return;
       }
-    } else if (refundMethod === 'UPI') {
-      if (!refundDetails.upiId) {
-        showToast('Please enter your UPI ID', 'error');
-        return;
+      if (refundMethod === 'Bank Transfer') {
+        if (!refundDetails.accountName || !refundDetails.accountNumber || !refundDetails.ifsc) {
+          showToast('Please fill all bank details', 'error');
+          return;
+        }
+      } else if (refundMethod === 'UPI') {
+        if (!refundDetails.upiId) {
+          showToast('Please enter your UPI ID', 'error');
+          return;
+        }
       }
     }
 
     try {
+      const payload = isPaid
+        ? {
+            refundMethod,
+            refundDetails: refundMethod === 'UPI' ? { upiId: refundDetails.upiId } : {
+              accountName: refundDetails.accountName,
+              accountNumber: refundDetails.accountNumber,
+              ifsc: refundDetails.ifsc
+            }
+          }
+        : {
+            refundMethod: null,
+            refundDetails: null
+          };
+
       const response = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders/${cancellingOrder.id}/cancel`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          refundMethod,
-          refundDetails: refundMethod === 'UPI' ? { upiId: refundDetails.upiId } : {
-            accountName: refundDetails.accountName,
-            accountNumber: refundDetails.accountNumber,
-            ifsc: refundDetails.ifsc
-          }
-        })
+        body: JSON.stringify(payload)
       });
       const data = await response.json();
       
       if (response.ok) {
-        showToast('Order cancelled and refund requested successfully', 'cart');
-        setOrders(orders.map(o => o.id === cancellingOrder.id ? { ...o, status: 'CANCELLED' } : o));
+        showToast(isPaid ? 'Order cancelled and refund requested successfully' : 'Order cancelled successfully', 'cart');
+        setOrders(orders.map(o => o.id === cancellingOrder.id ? { ...o, status: 'CANCELLED', refundStatus: isPaid ? 'PENDING' : null } : o));
         setCancellingOrder(null);
         setRefundMethod('');
       } else {
@@ -404,53 +433,61 @@ const OrdersPage = () => {
               <button onClick={() => setCancellingOrder(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><XCircle size={24} color="var(--text-light)" /></button>
             </div>
             
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-medium)', marginBottom: 20 }}>
-              Are you sure you want to cancel order <strong>{cancellingOrder.orderId}</strong>? Please provide your refund details below.
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-medium)', marginBottom: 20, lineHeight: 1.5 }}>
+              {isPaidOrder(cancellingOrder) ? (
+                <>Are you sure you want to cancel order <strong>{cancellingOrder.orderId}</strong>? Please provide your refund details below.</>
+              ) : (
+                <>Are you sure you want to cancel order <strong>{cancellingOrder.orderId}</strong>? Since this is a <strong>Cash on Delivery (COD)</strong> order, no payment was deducted.</>
+              )}
             </p>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Select Refund Method <span style={{ color: 'red' }}>*</span></label>
-              <select 
-                className="form-input" 
-                value={refundMethod} 
-                onChange={(e) => setRefundMethod(e.target.value)}
-                style={{ width: '100%' }}
-              >
-                <option value="">-- Select --</option>
-                <option value="UPI">UPI</option>
-                <option value="Bank Transfer">Bank Transfer</option>
-              </select>
-            </div>
+            {isPaidOrder(cancellingOrder) && (
+              <>
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Select Refund Method <span style={{ color: 'red' }}>*</span></label>
+                  <select 
+                    className="form-input" 
+                    value={refundMethod} 
+                    onChange={(e) => setRefundMethod(e.target.value)}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="">-- Select --</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                  </select>
+                </div>
 
-            {refundMethod === 'UPI' && (
-              <div style={{ marginBottom: 20 }}>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>UPI ID <span style={{ color: 'red' }}>*</span></label>
-                <input 
-                  type="text" 
-                  className="form-input" 
-                  placeholder="e.g. name@okhdfcbank" 
-                  value={refundDetails.upiId}
-                  onChange={(e) => setRefundDetails({...refundDetails, upiId: e.target.value})}
-                  style={{ width: '100%' }}
-                />
-              </div>
-            )}
+                {refundMethod === 'UPI' && (
+                  <div style={{ marginBottom: 20 }}>
+                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>UPI ID <span style={{ color: 'red' }}>*</span></label>
+                    <input 
+                      type="text" 
+                      className="form-input" 
+                      placeholder="e.g. name@okhdfcbank" 
+                      value={refundDetails.upiId}
+                      onChange={(e) => setRefundDetails({...refundDetails, upiId: e.target.value})}
+                      style={{ width: '100%' }}
+                    />
+                  </div>
+                )}
 
-            {refundMethod === 'Bank Transfer' && (
-              <div style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Account Holder Name <span style={{ color: 'red' }}>*</span></label>
-                  <input type="text" className="form-input" value={refundDetails.accountName} onChange={(e) => setRefundDetails({...refundDetails, accountName: e.target.value})} style={{ width: '100%' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Account Number <span style={{ color: 'red' }}>*</span></label>
-                  <input type="text" className="form-input" value={refundDetails.accountNumber} onChange={(e) => setRefundDetails({...refundDetails, accountNumber: e.target.value})} style={{ width: '100%' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>IFSC Code <span style={{ color: 'red' }}>*</span></label>
-                  <input type="text" className="form-input" value={refundDetails.ifsc} onChange={(e) => setRefundDetails({...refundDetails, ifsc: e.target.value})} style={{ width: '100%' }} />
-                </div>
-              </div>
+                {refundMethod === 'Bank Transfer' && (
+                  <div style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Account Holder Name <span style={{ color: 'red' }}>*</span></label>
+                      <input type="text" className="form-input" value={refundDetails.accountName} onChange={(e) => setRefundDetails({...refundDetails, accountName: e.target.value})} style={{ width: '100%' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Account Number <span style={{ color: 'red' }}>*</span></label>
+                      <input type="text" className="form-input" value={refundDetails.accountNumber} onChange={(e) => setRefundDetails({...refundDetails, accountNumber: e.target.value})} style={{ width: '100%' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>IFSC Code <span style={{ color: 'red' }}>*</span></label>
+                      <input type="text" className="form-input" value={refundDetails.ifsc} onChange={(e) => setRefundDetails({...refundDetails, ifsc: e.target.value})} style={{ width: '100%' }} />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             <div style={{ display: 'flex', gap: 12 }}>
