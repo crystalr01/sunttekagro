@@ -16,7 +16,8 @@ import {
   Sparkles,
   Award,
   Truck,
-  HelpCircle
+  HelpCircle,
+  Check
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -95,7 +96,7 @@ const LoginPage = () => {
 
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]).{8,}$/;
     if (!passwordRegex.test(resetForm.newPassword)) {
-      setResetError('Password must be at least 8 characters long and include an uppercase letter, lowercase letter, number, and special character.');
+      setResetError('Password must be at least 8 characters long and include uppercase, lowercase, number, and special character.');
       showToast('Password strength validation failed', 'error');
       return;
     }
@@ -178,14 +179,14 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="auth-root">
+    <div className="auth-viewport">
       
-      {/* LEFT PANE - Premium Agriculture Visual & Highlights */}
+      {/* LEFT PANE - Scenic Agriculture Atmosphere */}
       <div className="auth-left-pane">
         <div className="auth-hero-img-wrap">
           <img 
-            src="/images/fertilizers-banner.png" 
-            alt="Sunttek Agriculture Premium Fertilizers" 
+            src="/images/auth-hero.jpg" 
+            alt="Sunttek Agriculture Fertile Fields" 
             className="auth-hero-img"
           />
           <div className="auth-hero-gradient" />
@@ -193,73 +194,64 @@ const LoginPage = () => {
         
         {/* Floating Back Button */}
         <Link to="/" className="auth-back-btn">
-          <ArrowLeft size={16} />
+          <ArrowLeft size={15} />
           <span>Back to Store</span>
         </Link>
 
-        {/* Hero Content */}
+        {/* Hero Copy Content */}
         <div className="auth-hero-content">
           <div className="auth-brand-tag">
-            <Sparkles size={14} /> SUNTTEK AGRICULTURE PRODUCTS
+            <Sparkles size={13} /> SUNTTEK AGRICULTURE PRODUCTS
           </div>
           
           <h2 className="auth-hero-headline">
-            Empower Your Soil.<br />
-            <span>Multiply Your Harvest.</span>
+            Empower Your Harvest.<br />
+            <span>Nurture Pure Growth.</span>
           </h2>
           
           <p className="auth-hero-desc">
-            Discover India's trusted organic manures, high-efficiency NPK formulations, micronutrients, and bio-growth boosters delivered directly from factory to farm.
+            Access India's trusted organic fertilizers, micronutrients, bio-growth boosters, and soil enhancers with specialized agricultural guidance.
           </p>
           
           <div className="auth-perks-list">
             <div className="auth-perk-item">
-              <div className="auth-perk-icon"><Award size={18} /></div>
-              <div>
-                <strong>100% Lab-Certified Formulations</strong>
-                <span>Pure quality micronutrients, bio-organic manure & soil enhancers</span>
-              </div>
+              <div className="auth-perk-icon"><Award size={15} /></div>
+              <span><strong>100% Lab-Tested</strong> Pure micronutrients & organic formulations</span>
             </div>
 
             <div className="auth-perk-item">
-              <div className="auth-perk-icon"><Truck size={18} /></div>
-              <div>
-                <strong>Fast & Secure Direct Delivery</strong>
-                <span>Safe doorstep shipping with live order tracking</span>
-              </div>
+              <div className="auth-perk-icon"><Truck size={15} /></div>
+              <span><strong>Fast & Secure Delivery</strong> Doorstep delivery across all agricultural zones</span>
             </div>
 
             <div className="auth-perk-item">
-              <div className="auth-perk-icon"><HelpCircle size={18} /></div>
-              <div>
-                <strong>Expert Agronomist Advice</strong>
-                <span>Dedicated crop nutrition guidance for maximum yield</span>
-              </div>
+              <div className="auth-perk-icon"><HelpCircle size={15} /></div>
+              <span><strong>Agronomist Support</strong> Expert crop consultation & soil care guidance</span>
             </div>
           </div>
 
           <div className="auth-trust-pill">
             <span className="auth-trust-stars">★★★★★</span>
-            <span>Trusted by <strong>10,000+</strong> Farmers & Gardeners across India</span>
+            <span>Trusted by <strong>10,000+</strong> Farmers & Gardeners</span>
           </div>
         </div>
       </div>
 
-      {/* RIGHT PANE - Clean Elevated Form */}
+      {/* RIGHT PANE - Compact & Refined Auth Card */}
       <div className="auth-right-pane">
         
         {/* Mobile Header Link */}
         <div className="auth-mobile-header">
           <Link to="/" className="auth-mobile-back">
-            <ArrowLeft size={16} /> Back to Store
+            <ArrowLeft size={15} /> Back to Store
           </Link>
         </div>
 
-        <div className="auth-form-card">
+        <div className="auth-card-container">
           
-          {/* Brand Logo */}
-          <div className="auth-logo-center">
-            <Link to="/" style={{ display: 'inline-block' }}>
+          {/* Logo */}
+          <div className="auth-logo-box">
+            <Link to="/">
               <img
                 src="/logo.png"
                 alt="Sunttek Agriculture Products"
@@ -299,42 +291,41 @@ const LoginPage = () => {
           {/* Error Notice */}
           {errorMsg && (
             <div className="auth-error-banner">
-              <X size={16} style={{ flexShrink: 0 }} />
+              <X size={14} style={{ flexShrink: 0 }} />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          {/* Authentication Form */}
-          <form onSubmit={handleSubmit} className="auth-form-elements">
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="auth-form-grid">
             
+            {/* Create Account Fields */}
             {!isLogin && (
-              <div className="auth-field-group">
-                <label className="auth-label" htmlFor="auth-name">
-                  Full Name <span className="req">*</span>
-                </label>
-                <div className="auth-input-wrapper">
-                  <User size={18} className="auth-input-icon" />
-                  <input
-                    id="auth-name"
-                    type="text"
-                    className="auth-input"
-                    placeholder="e.g. Rameshwar Shinde"
-                    value={form.name}
-                    onChange={e => setForm({ ...form, name: e.target.value })}
-                    required={!isLogin}
-                  />
-                </div>
-              </div>
-            )}
-
-            {!isLogin ? (
-              <div className="auth-grid-fields">
-                <div className="auth-field-group">
-                  <label className="auth-label" htmlFor="auth-phone">
-                    Mobile Number <span className="req">*</span>
+              <div className="auth-row-2col">
+                <div className="auth-field">
+                  <label className="auth-label" htmlFor="auth-name">
+                    Full Name <span className="req">*</span>
                   </label>
-                  <div className="auth-input-wrapper">
-                    <Phone size={18} className="auth-input-icon" />
+                  <div className="auth-input-box">
+                    <User size={15} className="auth-icon" />
+                    <input
+                      id="auth-name"
+                      type="text"
+                      className="auth-input"
+                      placeholder="e.g. Rameshwar"
+                      value={form.name}
+                      onChange={e => setForm({ ...form, name: e.target.value })}
+                      required={!isLogin}
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-field">
+                  <label className="auth-label" htmlFor="auth-phone">
+                    Mobile <span className="req">*</span>
+                  </label>
+                  <div className="auth-input-box">
+                    <Phone size={15} className="auth-icon" />
                     <input
                       id="auth-phone"
                       type="tel"
@@ -346,53 +337,92 @@ const LoginPage = () => {
                     />
                   </div>
                 </div>
+              </div>
+            )}
 
-                <div className="auth-field-group">
-                  <label className="auth-label" htmlFor="auth-email">
-                    Email Address <span className="req">*</span>
+            {/* Email Field */}
+            <div className="auth-field">
+              <label className="auth-label" htmlFor="auth-email">
+                Email Address <span className="req">*</span>
+              </label>
+              <div className="auth-input-box">
+                <Mail size={15} className="auth-icon" />
+                <input
+                  id="auth-email"
+                  type="email"
+                  className="auth-input"
+                  placeholder="farmer@example.com"
+                  value={form.email}
+                  onChange={e => setForm({ ...form, email: e.target.value })}
+                  required
+                  autoComplete="email"
+                />
+              </div>
+            </div>
+
+            {/* Password Fields */}
+            {!isLogin ? (
+              <div className="auth-row-2col">
+                <div className="auth-field">
+                  <label className="auth-label" htmlFor="auth-password">
+                    Password <span className="req">*</span>
                   </label>
-                  <div className="auth-input-wrapper">
-                    <Mail size={18} className="auth-input-icon" />
+                  <div className="auth-input-box">
+                    <Lock size={15} className="auth-icon" />
                     <input
-                      id="auth-email"
-                      type="email"
-                      className="auth-input"
-                      placeholder="farmer@example.com"
-                      value={form.email}
-                      onChange={e => setForm({ ...form, email: e.target.value })}
+                      id="auth-password"
+                      type={showPass ? 'text' : 'password'}
+                      className="auth-input pr-eye"
+                      placeholder="Password"
+                      value={form.password}
+                      onChange={e => setForm({ ...form, password: e.target.value })}
                       required
-                      autoComplete="email"
+                      autoComplete="new-password"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass(!showPass)}
+                      className="auth-eye"
+                      aria-label={showPass ? 'Hide password' : 'Show password'}
+                    >
+                      {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="auth-field">
+                  <label className="auth-label" htmlFor="auth-confirm-password">
+                    Confirm <span className="req">*</span>
+                  </label>
+                  <div className="auth-input-box">
+                    <ShieldCheck size={15} className="auth-icon" />
+                    <input
+                      id="auth-confirm-password"
+                      type={showConfirmPass ? 'text' : 'password'}
+                      className="auth-input pr-eye"
+                      placeholder="Confirm"
+                      value={form.confirmPassword}
+                      onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
+                      required
+                      autoComplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPass(!showConfirmPass)}
+                      className="auth-eye"
+                      aria-label={showConfirmPass ? 'Hide password' : 'Show password'}
+                    >
+                      {showConfirmPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="auth-field-group">
-                <label className="auth-label" htmlFor="auth-email">
-                  Email Address <span className="req">*</span>
-                </label>
-                <div className="auth-input-wrapper">
-                  <Mail size={18} className="auth-input-icon" />
-                  <input
-                    id="auth-email"
-                    type="email"
-                    className="auth-input"
-                    placeholder="you@example.com"
-                    value={form.email}
-                    onChange={e => setForm({ ...form, email: e.target.value })}
-                    required
-                    autoComplete="email"
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="auth-field-group">
-              <div className="auth-label-row">
-                <label className="auth-label" htmlFor="auth-password">
-                  Password <span className="req">*</span>
-                </label>
-                {isLogin && (
+              <div className="auth-field">
+                <div className="auth-label-flex">
+                  <label className="auth-label" htmlFor="auth-password">
+                    Password <span className="req">*</span>
+                  </label>
                   <button
                     type="button"
                     onClick={() => {
@@ -402,87 +432,58 @@ const LoginPage = () => {
                       setResetError('');
                       setResetMsg('');
                     }}
-                    className="auth-forgot-link"
+                    className="auth-forgot-btn"
                   >
                     Forgot Password?
                   </button>
-                )}
-              </div>
-              <div className="auth-input-wrapper">
-                <Lock size={18} className="auth-input-icon" />
-                <input
-                  id="auth-password"
-                  type={showPass ? 'text' : 'password'}
-                  className="auth-input"
-                  placeholder="Enter your password"
-                  value={form.password}
-                  onChange={e => setForm({ ...form, password: e.target.value })}
-                  required
-                  autoComplete={isLogin ? 'current-password' : 'new-password'}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass(!showPass)}
-                  className="auth-eye-btn"
-                  aria-label={showPass ? 'Hide password' : 'Show password'}
-                >
-                  {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
-            {!isLogin && (
-              <div className="auth-field-group">
-                <label className="auth-label" htmlFor="auth-confirm-password">
-                  Confirm Password <span className="req">*</span>
-                </label>
-                <div className="auth-input-wrapper">
-                  <ShieldCheck size={18} className="auth-input-icon" />
+                </div>
+                <div className="auth-input-box">
+                  <Lock size={15} className="auth-icon" />
                   <input
-                    id="auth-confirm-password"
-                    type={showConfirmPass ? 'text' : 'password'}
-                    className="auth-input"
-                    placeholder="Repeat your password"
-                    value={form.confirmPassword}
-                    onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
+                    id="auth-password"
+                    type={showPass ? 'text' : 'password'}
+                    className="auth-input pr-eye"
+                    placeholder="Enter password"
+                    value={form.password}
+                    onChange={e => setForm({ ...form, password: e.target.value })}
                     required
-                    autoComplete="new-password"
+                    autoComplete="current-password"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowConfirmPass(!showConfirmPass)}
-                    className="auth-eye-btn"
-                    aria-label={showConfirmPass ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPass(!showPass)}
+                    className="auth-eye"
+                    aria-label={showPass ? 'Hide password' : 'Show password'}
                   >
-                    {showConfirmPass ? <EyeOff size={18} /> : <Eye size={18} />}
+                    {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
                   </button>
                 </div>
               </div>
             )}
 
             {isLogin && (
-              <div className="auth-remember-row">
-                <label className="auth-checkbox-label">
+              <div className="auth-remember-box">
+                <label className="auth-check-label">
                   <input 
                     type="checkbox" 
                     checked={rememberMe} 
                     onChange={e => setRememberMe(e.target.checked)} 
-                    className="auth-checkbox"
+                    className="auth-check-input"
                   />
                   <span>Keep me signed in</span>
                 </label>
               </div>
             )}
 
-            {/* Primary Action Button */}
+            {/* Submit CTA */}
             <button 
               type="submit" 
-              className="auth-submit-btn" 
+              className="auth-submit-action" 
               disabled={authLoading}
             >
               {authLoading ? (
                 <>
-                  <Loader2 size={18} className="spin-icon" />
+                  <Loader2 size={16} className="spin-fast" />
                   <span>Please wait...</span>
                 </>
               ) : isLogin ? (
@@ -493,15 +494,15 @@ const LoginPage = () => {
             </button>
           </form>
 
-          {/* Bottom Switch Link */}
-          <div className="auth-switch-footer">
+          {/* Switch Link */}
+          <div className="auth-bottom-switch">
             {isLogin ? (
               <p>
-                New to Sunttek Agriculture?{' '}
+                New to Sunttek?{' '}
                 <button 
                   type="button" 
                   onClick={() => { setIsLogin(false); setErrorMsg(''); }}
-                  className="auth-inline-switch"
+                  className="auth-switch-link"
                 >
                   Create an account
                 </button>
@@ -512,7 +513,7 @@ const LoginPage = () => {
                 <button 
                   type="button" 
                   onClick={() => { setIsLogin(true); setErrorMsg(''); }}
-                  className="auth-inline-switch"
+                  className="auth-switch-link"
                 >
                   Sign in here
                 </button>
@@ -520,10 +521,10 @@ const LoginPage = () => {
             )}
           </div>
 
-          {/* Security Badge */}
-          <div className="auth-security-badge">
-            <ShieldCheck size={16} color="#0B4736" />
-            <span>256-Bit SSL Encrypted & Secure Authentication</span>
+          {/* Trust Badge */}
+          <div className="auth-trust-footer">
+            <ShieldCheck size={14} color="#0B4736" />
+            <span>256-Bit SSL Encrypted & Certified Secure</span>
           </div>
 
         </div>
@@ -545,19 +546,19 @@ const LoginPage = () => {
               className="auth-modal-close"
               aria-label="Close modal"
             >
-              <X size={18} />
+              <X size={16} />
             </button>
 
-            <div style={{ textAlign: 'center', marginBottom: 20 }}>
+            <div style={{ textAlign: 'center', marginBottom: 16 }}>
               <div className="auth-modal-icon-circle">
-                <KeyRound size={26} />
+                <KeyRound size={22} />
               </div>
               <h3 className="auth-modal-title">
-                Reset Your Password
+                Reset Password
               </h3>
               <p className="auth-modal-desc">
                 {resetStep === 1
-                  ? 'Enter your registered email address to receive a secure 6-digit verification code.'
+                  ? 'Enter your registered email address to receive an OTP code.'
                   : `Enter the 6-digit verification code sent to ${resetForm.email} and set your new password.`}
               </p>
             </div>
@@ -575,11 +576,11 @@ const LoginPage = () => {
             )}
 
             {resetStep === 1 ? (
-              <form onSubmit={handleSendResetCode}>
-                <div className="auth-field-group" style={{ marginBottom: 20 }}>
-                  <label className="auth-label">Registered Email Address <span className="req">*</span></label>
-                  <div className="auth-input-wrapper">
-                    <Mail size={18} className="auth-input-icon" />
+              <form onSubmit={handleSendResetCode} className="auth-form-grid">
+                <div className="auth-field">
+                  <label className="auth-label">Registered Email <span className="req">*</span></label>
+                  <div className="auth-input-box">
+                    <Mail size={15} className="auth-icon" />
                     <input
                       type="email"
                       className="auth-input"
@@ -593,12 +594,13 @@ const LoginPage = () => {
 
                 <button
                   type="submit"
-                  className="auth-submit-btn"
+                  className="auth-submit-action"
                   disabled={resetLoading}
+                  style={{ marginTop: 8 }}
                 >
                   {resetLoading ? (
                     <>
-                      <Loader2 size={18} className="spin-icon" />
+                      <Loader2 size={16} className="spin-fast" />
                       <span>Sending Code...</span>
                     </>
                   ) : (
@@ -607,29 +609,29 @@ const LoginPage = () => {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleResetPasswordSubmit}>
-                <div className="auth-field-group" style={{ marginBottom: 14 }}>
-                  <label className="auth-label">6-Digit Verification Code (OTP) <span className="req">*</span></label>
+              <form onSubmit={handleResetPasswordSubmit} className="auth-form-grid">
+                <div className="auth-field">
+                  <label className="auth-label">6-Digit OTP Code <span className="req">*</span></label>
                   <input
                     type="text"
                     maxLength={6}
-                    className="auth-input text-center font-mono"
+                    className="auth-input text-center"
                     placeholder="••••••"
                     value={resetForm.otp}
                     onChange={e => setResetForm({ ...resetForm, otp: e.target.value })}
                     required
-                    style={{ letterSpacing: '0.3em', fontWeight: 800, textAlign: 'center', fontSize: '1.2rem' }}
+                    style={{ letterSpacing: '0.3em', fontWeight: 800, textAlign: 'center', fontSize: '1.1rem' }}
                   />
                 </div>
 
-                <div className="auth-field-group" style={{ marginBottom: 14 }}>
+                <div className="auth-field">
                   <label className="auth-label">New Password <span className="req">*</span></label>
-                  <div className="auth-input-wrapper">
-                    <Lock size={18} className="auth-input-icon" />
+                  <div className="auth-input-box">
+                    <Lock size={15} className="auth-icon" />
                     <input
                       type="password"
                       className="auth-input"
-                      placeholder="At least 8 characters"
+                      placeholder="Min 8 characters"
                       value={resetForm.newPassword}
                       onChange={e => setResetForm({ ...resetForm, newPassword: e.target.value })}
                       required
@@ -637,14 +639,14 @@ const LoginPage = () => {
                   </div>
                 </div>
 
-                <div className="auth-field-group" style={{ marginBottom: 20 }}>
+                <div className="auth-field">
                   <label className="auth-label">Confirm New Password <span className="req">*</span></label>
-                  <div className="auth-input-wrapper">
-                    <ShieldCheck size={18} className="auth-input-icon" />
+                  <div className="auth-input-box">
+                    <ShieldCheck size={15} className="auth-icon" />
                     <input
                       type="password"
                       className="auth-input"
-                      placeholder="Repeat new password"
+                      placeholder="Repeat password"
                       value={resetForm.confirmNewPassword}
                       onChange={e => setResetForm({ ...resetForm, confirmNewPassword: e.target.value })}
                       required
@@ -652,17 +654,17 @@ const LoginPage = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
                   <button
                     type="button"
-                    className="auth-secondary-btn"
+                    className="auth-modal-back-btn"
                     onClick={() => setResetStep(1)}
                   >
                     Back
                   </button>
                   <button
                     type="submit"
-                    className="auth-submit-btn"
+                    className="auth-submit-action"
                     disabled={resetLoading}
                     style={{ flex: 1.5 }}
                   >
@@ -675,23 +677,26 @@ const LoginPage = () => {
         </div>
       )}
 
-      {/* Styled JSX */}
+      {/* Embedded High Performance Styles */}
       <style>{`
-        .auth-root {
+        .auth-viewport {
           display: flex;
-          min-height: 100vh;
+          height: 100vh;
+          max-height: 100vh;
+          width: 100vw;
+          overflow: hidden;
           background: #FAF7F2;
           font-family: inherit;
         }
 
-        /* --- Left Hero Pane --- */
+        /* --- Left Pane --- */
         .auth-left-pane {
-          flex: 1.1;
+          flex: 1.15;
           position: relative;
           display: flex;
           flex-direction: column;
           justify-content: flex-end;
-          padding: clamp(32px, 5vw, 64px);
+          padding: clamp(24px, 4vw, 48px);
           overflow: hidden;
           color: #FFFFFF;
         }
@@ -707,7 +712,6 @@ const LoginPage = () => {
           height: 100%;
           object-fit: cover;
           object-position: center center;
-          transform: scale(1.03);
           filter: brightness(0.92);
         }
 
@@ -715,42 +719,42 @@ const LoginPage = () => {
           position: absolute;
           inset: 0;
           background: linear-gradient(
-            170deg, 
-            rgba(7, 22, 16, 0.75) 0%, 
-            rgba(11, 40, 28, 0.85) 50%, 
-            rgba(6, 17, 12, 0.95) 100%
+            175deg, 
+            rgba(5, 20, 14, 0.65) 0%, 
+            rgba(8, 32, 22, 0.8) 45%, 
+            rgba(3, 12, 8, 0.94) 100%
           );
         }
 
         .auth-back-btn {
           position: absolute;
-          top: 36px;
-          left: 36px;
+          top: 24px;
+          left: 24px;
           z-index: 10;
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
           color: #FFFFFF;
           text-decoration: none;
-          font-size: 0.88rem;
+          font-size: 0.82rem;
           font-weight: 700;
           background: rgba(255, 255, 255, 0.12);
-          backdrop-filter: blur(12px);
+          backdrop-filter: blur(10px);
           border: 1px solid rgba(255, 255, 255, 0.22);
-          padding: 8px 18px;
-          borderRadius: 100px;
-          transition: all 0.25s ease;
+          padding: 6px 14px;
+          border-radius: 100px;
+          transition: all 0.2s ease;
         }
 
         .auth-back-btn:hover {
           background: rgba(255, 255, 255, 0.25);
-          transform: translateX(-3px);
+          transform: translateX(-2px);
         }
 
         .auth-hero-content {
           position: relative;
           z-index: 10;
-          max-width: 540px;
+          max-width: 480px;
         }
 
         .auth-brand-tag {
@@ -758,23 +762,23 @@ const LoginPage = () => {
           align-items: center;
           gap: 6px;
           color: #FF7B1A;
-          font-size: 0.75rem;
+          font-size: 0.7rem;
           font-weight: 800;
-          letter-spacing: 0.14em;
+          letter-spacing: 0.12em;
           text-transform: uppercase;
-          background: rgba(255, 123, 26, 0.12);
-          border: 1px solid rgba(255, 123, 26, 0.3);
-          padding: 6px 14px;
+          background: rgba(255, 123, 26, 0.14);
+          border: 1px solid rgba(255, 123, 26, 0.35);
+          padding: 4px 12px;
           border-radius: 100px;
-          margin-bottom: 20px;
+          margin-bottom: 12px;
         }
 
         .auth-hero-headline {
           font-family: var(--font-display);
-          font-size: clamp(2rem, 3.8vw, 3.2rem);
+          font-size: clamp(1.8rem, 3.2vw, 2.6rem);
           line-height: 1.1;
           font-weight: 800;
-          margin: 0 0 16px 0;
+          margin: 0 0 10px 0;
           letter-spacing: -0.02em;
         }
 
@@ -783,89 +787,81 @@ const LoginPage = () => {
         }
 
         .auth-hero-desc {
-          font-size: 1rem;
-          line-height: 1.6;
+          font-size: 0.88rem;
+          line-height: 1.5;
           color: rgba(255, 255, 255, 0.85);
-          margin: 0 0 28px 0;
+          margin: 0 0 18px 0;
         }
 
         .auth-perks-list {
           display: flex;
           flex-direction: column;
-          gap: 16px;
-          margin-bottom: 32px;
+          gap: 8px;
+          margin-bottom: 20px;
         }
 
         .auth-perk-item {
           display: flex;
-          align-items: flex-start;
-          gap: 14px;
-          background: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(255, 255, 255, 0.1);
+          align-items: center;
+          gap: 10px;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.12);
           backdrop-filter: blur(8px);
-          padding: 12px 18px;
-          border-radius: 16px;
+          padding: 8px 14px;
+          border-radius: 12px;
+          font-size: 0.8rem;
+          color: rgba(255, 255, 255, 0.9);
         }
 
         .auth-perk-icon {
           background: #FF6A00;
           color: #FFFFFF;
-          width: 32px;
-          height: 32px;
-          border-radius: 10px;
+          width: 24px;
+          height: 24px;
+          border-radius: 6px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          box-shadow: 0 4px 12px rgba(255, 106, 0, 0.3);
-        }
-
-        .auth-perk-item strong {
-          display: block;
-          font-size: 0.92rem;
-          color: #FFFFFF;
-          margin-bottom: 2px;
-        }
-
-        .auth-perk-item span {
-          display: block;
-          font-size: 0.8rem;
-          color: rgba(255, 255, 255, 0.7);
         }
 
         .auth-trust-pill {
           display: inline-flex;
           align-items: center;
-          gap: 10px;
-          font-size: 0.82rem;
+          gap: 8px;
+          font-size: 0.78rem;
           color: rgba(255, 255, 255, 0.9);
-          background: rgba(0, 0, 0, 0.3);
+          background: rgba(0, 0, 0, 0.35);
           border: 1px solid rgba(255, 255, 255, 0.15);
-          padding: 8px 16px;
+          padding: 6px 14px;
           border-radius: 100px;
         }
 
         .auth-trust-stars {
           color: #FFB800;
-          letter-spacing: 2px;
+          letter-spacing: 1px;
         }
 
-        /* --- Right Form Pane --- */
+        /* --- Right Pane (Compact & Fitted) --- */
         .auth-right-pane {
           flex: 1;
+          height: 100vh;
+          max-height: 100vh;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: clamp(28px, 4vw, 56px);
+          padding: 16px 24px;
           background: #FAF7F2;
+          overflow-y: auto;
+          box-sizing: border-box;
         }
 
         .auth-mobile-header {
           display: none;
           width: 100%;
-          max-width: 480px;
-          margin-bottom: 20px;
+          max-width: 440px;
+          margin-bottom: 12px;
         }
 
         .auth-mobile-back {
@@ -873,29 +869,30 @@ const LoginPage = () => {
           align-items: center;
           gap: 6px;
           color: #4A5D54;
-          font-size: 0.88rem;
+          font-size: 0.82rem;
           font-weight: 700;
           text-decoration: none;
         }
 
-        .auth-form-card {
+        .auth-card-container {
           width: 100%;
-          max-width: 460px;
+          max-width: 440px;
           background: #FFFFFF;
-          border-radius: 28px;
-          padding: clamp(28px, 4vw, 40px);
-          box-shadow: 0 20px 50px rgba(18, 36, 30, 0.07);
-          border: 1px solid rgba(18, 36, 30, 0.06);
+          border-radius: 20px;
+          padding: clamp(20px, 3vh, 28px) clamp(20px, 3vw, 28px);
+          box-shadow: 0 12px 36px rgba(18, 36, 30, 0.06);
+          border: 1px solid rgba(18, 36, 30, 0.08);
           box-sizing: border-box;
+          margin: auto 0;
         }
 
-        .auth-logo-center {
+        .auth-logo-box {
           text-align: center;
-          margin-bottom: 24px;
+          margin-bottom: 12px;
         }
 
         .auth-logo-img {
-          height: 52px;
+          height: 40px;
           width: auto;
           object-fit: contain;
         }
@@ -904,9 +901,9 @@ const LoginPage = () => {
           display: flex;
           background: #F1EFE9;
           border-radius: 100px;
-          padding: 4px;
-          margin-bottom: 24px;
-          gap: 4px;
+          padding: 3px;
+          margin-bottom: 12px;
+          gap: 3px;
         }
 
         .auth-tab-btn {
@@ -914,77 +911,77 @@ const LoginPage = () => {
           border: none;
           background: transparent;
           color: #4A5D54;
-          font-size: 0.88rem;
+          font-size: 0.82rem;
           font-weight: 700;
-          padding: 10px 16px;
+          padding: 7px 14px;
           border-radius: 100px;
           cursor: pointer;
-          transition: all 0.25s ease;
+          transition: all 0.2s ease;
         }
 
         .auth-tab-btn.active {
           background: #12241E;
           color: #FFFFFF;
-          box-shadow: 0 4px 12px rgba(18, 36, 30, 0.15);
+          box-shadow: 0 2px 8px rgba(18, 36, 30, 0.15);
         }
 
         .auth-header-text {
-          margin-bottom: 24px;
+          margin-bottom: 12px;
           text-align: center;
         }
 
         .auth-header-text h2 {
           font-family: var(--font-display);
-          font-size: 1.65rem;
+          font-size: 1.35rem;
           font-weight: 800;
           color: #12241E;
-          margin: 0 0 6px 0;
+          margin: 0 0 3px 0;
           letter-spacing: -0.01em;
         }
 
         .auth-header-text p {
-          font-size: 0.88rem;
-          color: #63776D;
+          font-size: 0.78rem;
+          color: #64748B;
           margin: 0;
-          line-height: 1.5;
+          line-height: 1.35;
         }
 
         .auth-error-banner {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
           background: #FEF2F2;
           color: #991B1B;
           border: 1px solid #FCA5A5;
-          padding: 12px 16px;
-          border-radius: 14px;
-          font-size: 0.84rem;
+          padding: 8px 12px;
+          border-radius: 10px;
+          font-size: 0.78rem;
           font-weight: 600;
-          margin-bottom: 20px;
+          margin-bottom: 10px;
         }
 
-        .auth-form-elements {
+        .auth-form-grid {
           display: flex;
           flex-direction: column;
-          gap: 16px;
+          gap: 8px;
         }
 
-        .auth-field-group {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-
-        .auth-grid-fields {
+        .auth-row-2col {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 12px;
+          gap: 8px;
+        }
+
+        .auth-field {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
         }
 
         .auth-label {
-          font-size: 0.82rem;
+          font-size: 0.74rem;
           font-weight: 700;
-          color: #12241E;
+          color: #1E293B;
           letter-spacing: 0.02em;
         }
 
@@ -992,16 +989,16 @@ const LoginPage = () => {
           color: #EF4444;
         }
 
-        .auth-label-row {
+        .auth-label-flex {
           display: flex;
           justify-content: space-between;
           align-items: center;
         }
 
-        .auth-forgot-link {
+        .auth-forgot-btn {
           background: none;
           border: none;
-          font-size: 0.8rem;
+          font-size: 0.74rem;
           font-weight: 700;
           color: #0B4736;
           cursor: pointer;
@@ -1009,32 +1006,32 @@ const LoginPage = () => {
           transition: color 0.2s;
         }
 
-        .auth-forgot-link:hover {
+        .auth-forgot-btn:hover {
           color: #FF6A00;
           text-decoration: underline;
         }
 
-        .auth-input-wrapper {
+        .auth-input-box {
           position: relative;
           display: flex;
           align-items: center;
         }
 
-        .auth-input-icon {
+        .auth-icon {
           position: absolute;
-          left: 14px;
+          left: 12px;
           color: #94A3B8;
           pointer-events: none;
         }
 
         .auth-input {
           width: 100%;
-          height: 44px;
+          height: 38px;
           background: #F8FAFC;
           border: 1.5px solid #E2E8F0;
-          border-radius: 12px;
-          padding: 0 14px 0 42px;
-          font-size: 0.92rem;
+          border-radius: 10px;
+          padding: 0 12px 0 34px;
+          font-size: 0.84rem;
           color: #12241E;
           outline: none;
           transition: all 0.2s ease;
@@ -1042,101 +1039,109 @@ const LoginPage = () => {
           font-family: inherit;
         }
 
+        .auth-input.pr-eye {
+          padding-right: 32px;
+        }
+
         .auth-input:focus {
           background: #FFFFFF;
           border-color: #0B4736;
-          box-shadow: 0 0 0 3px rgba(11, 71, 54, 0.12);
+          box-shadow: 0 0 0 3px rgba(11, 71, 54, 0.1);
         }
 
-        .auth-eye-btn {
+        .auth-eye {
           position: absolute;
-          right: 12px;
+          right: 10px;
           background: none;
           border: none;
           color: #94A3B8;
           cursor: pointer;
-          padding: 4px;
+          padding: 3px;
           display: flex;
           align-items: center;
           justify-content: center;
           transition: color 0.2s;
         }
 
-        .auth-eye-btn:hover {
+        .auth-eye:hover {
           color: #12241E;
         }
 
-        .auth-remember-row {
+        .auth-remember-box {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-top: -4px;
+          margin-top: 1px;
         }
 
-        .auth-checkbox-label {
+        .auth-check-label {
           display: flex;
           align-items: center;
-          gap: 8px;
-          font-size: 0.84rem;
-          color: #4A5D54;
+          gap: 6px;
+          font-size: 0.78rem;
+          color: #475569;
           cursor: pointer;
           user-select: none;
         }
 
-        .auth-checkbox {
+        .auth-check-input {
           accent-color: #0B4736;
-          width: 16px;
-          height: 16px;
+          width: 14px;
+          height: 14px;
           cursor: pointer;
         }
 
-        .auth-submit-btn {
+        .auth-submit-action {
           width: 100%;
-          height: 48px;
+          height: 40px;
           background: linear-gradient(135deg, #FF6A00 0%, #E85D00 100%);
           color: #FFFFFF;
           border: none;
           border-radius: 100px;
-          font-size: 0.95rem;
+          font-size: 0.88rem;
           font-weight: 800;
-          letter-spacing: 0.03em;
+          letter-spacing: 0.02em;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 8px;
-          box-shadow: 0 8px 20px rgba(255, 106, 0, 0.3);
-          transition: all 0.25s ease;
+          gap: 6px;
+          box-shadow: 0 6px 16px rgba(255, 106, 0, 0.25);
+          transition: all 0.2s ease;
           margin-top: 4px;
         }
 
-        .auth-submit-btn:hover:not(:disabled) {
+        .auth-submit-action:hover:not(:disabled) {
           background: linear-gradient(135deg, #FF7B1A 0%, #F06500 100%);
-          transform: translateY(-2px);
-          box-shadow: 0 12px 28px rgba(255, 106, 0, 0.4);
+          transform: translateY(-1px);
+          box-shadow: 0 8px 20px rgba(255, 106, 0, 0.35);
         }
 
-        .auth-submit-btn:disabled {
+        .auth-submit-action:disabled {
           opacity: 0.7;
           cursor: not-allowed;
         }
 
-        .spin-icon {
-          animation: spin 1s linear infinite;
+        .spin-fast {
+          animation: spin 0.8s linear infinite;
         }
 
         @keyframes spin {
           100% { transform: rotate(360deg); }
         }
 
-        .auth-switch-footer {
+        .auth-bottom-switch {
           text-align: center;
-          margin-top: 20px;
-          font-size: 0.88rem;
-          color: #63776D;
+          margin-top: 10px;
+          font-size: 0.78rem;
+          color: #64748B;
         }
 
-        .auth-inline-switch {
+        .auth-bottom-switch p {
+          margin: 0;
+        }
+
+        .auth-switch-link {
           background: none;
           border: none;
           color: #FF6A00;
@@ -1146,16 +1151,16 @@ const LoginPage = () => {
           text-decoration: underline;
         }
 
-        .auth-security-badge {
+        .auth-trust-footer {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 8px;
-          font-size: 0.75rem;
-          color: #63776D;
+          gap: 6px;
+          font-size: 0.7rem;
+          color: #64748B;
           font-weight: 600;
-          margin-top: 24px;
-          padding-top: 16px;
+          margin-top: 10px;
+          padding-top: 8px;
           border-top: 1px solid rgba(18, 36, 30, 0.06);
         }
 
@@ -1174,24 +1179,24 @@ const LoginPage = () => {
 
         .auth-modal-box {
           background: #FFFFFF;
-          border-radius: 28px;
-          padding: 36px 32px;
-          max-width: 440px;
+          border-radius: 24px;
+          padding: 28px 26px;
+          max-width: 400px;
           width: 100%;
-          box-shadow: 0 28px 60px rgba(0, 0, 0, 0.25);
+          box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
           border: 1px solid rgba(18, 36, 30, 0.08);
           position: relative;
         }
 
         .auth-modal-close {
           position: absolute;
-          top: 18px;
-          right: 18px;
+          top: 14px;
+          right: 14px;
           background: #F1EFE9;
           border: none;
           border-radius: 50%;
-          width: 32px;
-          height: 32px;
+          width: 28px;
+          height: 28px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -1206,81 +1211,90 @@ const LoginPage = () => {
         }
 
         .auth-modal-icon-circle {
-          width: 56px;
-          height: 56px;
+          width: 46px;
+          height: 46px;
           border-radius: 50%;
           background: rgba(11, 71, 54, 0.1);
           color: #0B4736;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin: 0 auto 14px;
+          margin: 0 auto 10px;
         }
 
         .auth-modal-title {
           font-family: var(--font-display);
-          font-size: 1.4rem;
+          font-size: 1.25rem;
           font-weight: 800;
           color: #12241E;
-          margin: 0 0 6px 0;
+          margin: 0 0 4px 0;
         }
 
         .auth-modal-desc {
-          font-size: 0.85rem;
+          font-size: 0.8rem;
           color: #4A5D54;
           margin: 0;
-          line-height: 1.5;
+          line-height: 1.4;
         }
 
         .auth-modal-alert-error {
           background: #FEE2E2;
           color: #991B1B;
-          padding: 10px 14px;
-          border-radius: 12px;
-          font-size: 0.82rem;
+          padding: 8px 12px;
+          border-radius: 10px;
+          font-size: 0.78rem;
           font-weight: 600;
-          margin-bottom: 16px;
+          margin-bottom: 12px;
         }
 
         .auth-modal-alert-success {
           background: #DCFCE7;
           color: #166534;
-          padding: 10px 14px;
-          border-radius: 12px;
-          font-size: 0.82rem;
+          padding: 8px 12px;
+          border-radius: 10px;
+          font-size: 0.78rem;
           font-weight: 700;
-          margin-bottom: 16px;
+          margin-bottom: 12px;
         }
 
-        .auth-secondary-btn {
+        .auth-modal-back-btn {
           flex: 1;
-          height: 44px;
+          height: 38px;
           background: #F1EFE9;
           color: #12241E;
           border: 1px solid rgba(18, 36, 30, 0.15);
           border-radius: 100px;
           font-weight: 700;
-          font-size: 0.88rem;
+          font-size: 0.82rem;
           cursor: pointer;
           transition: all 0.2s;
         }
 
-        .auth-secondary-btn:hover {
+        .auth-modal-back-btn:hover {
           background: #E5E2D9;
         }
 
-        /* --- Responsive Media Queries --- */
+        /* --- Mobile Responsive Media Queries --- */
         @media (max-width: 960px) {
+          .auth-viewport {
+            height: auto;
+            max-height: none;
+            overflow-y: auto;
+            flex-direction: column;
+          }
           .auth-left-pane {
             display: none;
           }
           .auth-right-pane {
-            padding: 32px 20px;
+            height: auto;
+            max-height: none;
+            min-height: 100vh;
+            padding: 24px 16px;
           }
           .auth-mobile-header {
             display: block;
           }
-          .auth-grid-fields {
+          .auth-row-2col {
             grid-template-columns: 1fr;
           }
         }
