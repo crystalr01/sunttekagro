@@ -7,12 +7,19 @@ const BlogPostPage = () => {
   const { slug } = useParams();
   const [allBlogs, setAllBlogs] = useState(defaultBlogs);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  const loadBlogs = () => {
     try {
       const saved = localStorage.getItem('Sunttekagro_admin_blogs');
       if (saved) setAllBlogs(JSON.parse(saved));
-    } catch {}
+      else setAllBlogs(defaultBlogs);
+    } catch { setAllBlogs(defaultBlogs); }
+  };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    loadBlogs();
+    window.addEventListener('blogs_updated', loadBlogs);
+    return () => window.removeEventListener('blogs_updated', loadBlogs);
   }, []);
 
   const article = allBlogs.find(b => b.slug === slug) || allBlogs[0];

@@ -8,13 +8,20 @@ const BlogListPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [displayBlogs, setDisplayBlogs] = useState(defaultBlogs);
 
-  // Scroll to top on mount
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  // Load blogs from localStorage — refresh on admin save
+  const loadBlogs = () => {
     try {
       const saved = localStorage.getItem('Sunttekagro_admin_blogs');
       if (saved) setDisplayBlogs(JSON.parse(saved));
-    } catch {}
+      else setDisplayBlogs(defaultBlogs);
+    } catch { setDisplayBlogs(defaultBlogs); }
+  };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    loadBlogs();
+    window.addEventListener('blogs_updated', loadBlogs);
+    return () => window.removeEventListener('blogs_updated', loadBlogs);
   }, []);
 
   // Derive categories dynamically from actual blog data

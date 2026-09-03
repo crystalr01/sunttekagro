@@ -790,7 +790,7 @@ const AdminPage = () => {
     }
     
     setBlogsList(updated);
-    try { localStorage.setItem('Sunttekagro_admin_blogs', JSON.stringify(updated)); } catch {}
+    try { localStorage.setItem('Sunttekagro_admin_blogs', JSON.stringify(updated)); window.dispatchEvent(new CustomEvent('blogs_updated')); } catch {}
     setAddBlogOpen(false);
     setEditingBlogId(null);
     setNewBlog({ title: '', category: 'Fertilizer Care', excerpt: '', image: '', readTime: '5 min read' });
@@ -806,7 +806,7 @@ const AdminPage = () => {
     if (window.confirm('Delete blog article?')) {
       const updated = blogsList.filter(b => b.id !== id);
       setBlogsList(updated);
-      try { localStorage.setItem('Sunttekagro_admin_blogs', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('Sunttekagro_admin_blogs', JSON.stringify(updated)); window.dispatchEvent(new CustomEvent('blogs_updated')); } catch {}
       showToast('🗑️ Blog deleted!', 'cart');
     }
   };
