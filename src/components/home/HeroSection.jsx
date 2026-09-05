@@ -42,7 +42,7 @@ const HeroSection = () => {
       style={{
         '--hero-bg-desktop': `url('${heroSettings.imageUrl || '/images/hero (1).png'}')`,
         '--hero-bg-mobile': `url('${heroSettings.mobileImageUrl || '/images/responsiveherobg.png?v=2'}')`,
-        backgroundImage: 'var(--hero-bg-desktop)',
+        backgroundImage: `linear-gradient(90deg, rgba(255, 248, 240, 0.97) 0%, rgba(255, 248, 240, 0.92) 28%, rgba(255, 248, 240, 0.65) 44%, rgba(255, 248, 240, 0.15) 56%, transparent 68%), var(--hero-bg-desktop)`,
         position: 'relative',
         overflow: 'hidden',
         minHeight: 'calc(100vh - 138px)',
@@ -68,7 +68,7 @@ const HeroSection = () => {
         className="container hero-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: '1fr 1.05fr',
+          gridTemplateColumns: 'minmax(320px, 460px) 1fr',
           alignItems: 'center',
           gap: 'clamp(16px, 3vw, 40px)',
           position: 'relative',
@@ -77,19 +77,19 @@ const HeroSection = () => {
         }}
       >
         {/* ═══ LEFT: Text content ═══ */}
-        <div className="hero-text-container" style={{ paddingBottom: 'clamp(28px, 3.5vw, 44px)' }}>
+        <div className="hero-text-container" style={{ maxWidth: 460, paddingBottom: 'clamp(20px, 3vw, 36px)', position: 'relative', zIndex: 3 }}>
 
           {/* Cursive eyebrow */}
           <span
             style={{
               fontFamily: '"Dancing Script", "Alex Brush", cursive, serif',
-              fontSize: 'clamp(2rem, 3vw, 2.8rem)',
+              fontSize: 'clamp(1.9rem, 2.6vw, 2.5rem)',
               fontWeight: 700,
-              color: '#154a3a',
+              color: '#0D533C',
               display: 'block',
-              lineHeight: 1.1,
-              marginBottom: 2,
-              textShadow: '0 1px 2px rgba(255,255,255,0.8)'
+              lineHeight: 1.15,
+              marginBottom: 4,
+              textShadow: '0 1px 3px rgba(255,255,255,0.9)'
             }}
           >
             {heroSettings.smallTitle}
@@ -99,39 +99,39 @@ const HeroSection = () => {
           <h1
             style={{
               fontFamily: '"Playfair Display", Georgia, serif',
-              fontSize: 'clamp(2.2rem, 8vw, 3.4rem)',
-              fontWeight: 600,
-              color: '#0B3C2D',
-              letterSpacing: '-0.02em',
+              fontSize: 'clamp(1.95rem, 2.7vw, 2.75rem)',
+              fontWeight: 700,
+              color: '#073324',
+              letterSpacing: '-0.015em',
               lineHeight: 1.15,
               margin: '4px 0 0',
               textTransform: 'uppercase',
               whiteSpace: 'pre-wrap',
-              textShadow: '0 2px 8px rgba(255,255,255,0.9), 0 0 20px rgba(255,255,255,0.7)'
+              textShadow: '0 2px 10px rgba(255,255,255,0.95), 0 0 24px rgba(255,255,255,0.85)'
             }}
           >
             {heroSettings.mainTitle}
           </h1>
 
           {/* Butterfly divider */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 16px', maxWidth: 280 }}>
-            <div style={{ flex: 1, height: 1.5, background: 'rgba(11,60,45,0.25)' }} />
-            <span style={{ fontSize: '1.1rem' }}>🦋</span>
-            <div style={{ flex: 1, height: 1.5, background: 'rgba(11,60,45,0.25)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 16px', maxWidth: 260 }}>
+            <div style={{ flex: 1, height: 1.5, background: 'linear-gradient(90deg, transparent, rgba(13,83,60,0.4), transparent)' }} />
+            <span style={{ fontSize: '1.2rem', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))' }}>🦋</span>
+            <div style={{ flex: 1, height: 1.5, background: 'linear-gradient(90deg, transparent, rgba(13,83,60,0.4), transparent)' }} />
           </div>
 
           {/* Description */}
           <p
             className="hero-description"
             style={{
-              fontSize: 'clamp(0.85rem, 1.05vw, 1rem)',
-              color: '#24332c',
+              fontSize: 'clamp(0.88rem, 1.05vw, 0.98rem)',
+              color: '#1A382C',
               fontWeight: 500,
               lineHeight: 1.65,
-              marginBottom: 22,
-              maxWidth: 400,
+              marginBottom: 24,
+              maxWidth: 440,
               whiteSpace: 'pre-wrap',
-              textShadow: '0 1px 2px rgba(255,255,255,0.6)'
+              textShadow: '0 1px 4px rgba(255,255,255,0.9)'
             }}
           >
             {heroSettings.description}
@@ -140,12 +140,12 @@ const HeroSection = () => {
           {/* Feature Badges */}
           <div
             className="hero-badge-row"
-            style={{ display: 'flex', gap: 10, flexWrap: 'nowrap', marginBottom: 28 }}
+            style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 28, maxWidth: 460 }}
           >
             {[
-              { icon: <Leaf size={20} />, l1: 'Organic', l2: 'Fertilizers' },
-              { icon: <Package size={20} />, l1: 'Secure', l2: 'Packaging' },
-              { icon: <Truck size={20} />, l1: 'Fast', l2: 'Delivery' },
+              { icon: <Leaf size={18} />, l1: 'Organic', l2: 'Fertilizers' },
+              { icon: <Package size={18} />, l1: 'Secure', l2: 'Packaging' },
+              { icon: <Truck size={18} />, l1: 'Fast', l2: 'Delivery' },
             ].map(({ icon, l1, l2 }, index) => (
               <div
                 key={l1}
@@ -153,21 +153,21 @@ const HeroSection = () => {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 10,
-                  background: 'rgba(255,255,255,0.45)',
+                  gap: 9,
+                  background: 'rgba(255, 255, 255, 0.90)',
                   backdropFilter: 'blur(10px)',
                   borderRadius: 12,
-                  padding: '10px 14px',
-                  border: '1px solid rgba(255,255,255,0.65)',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
+                  padding: '9px 13px',
+                  border: '1.5px solid rgba(255, 255, 255, 0.95)',
+                  boxShadow: '0 4px 16px rgba(11, 60, 45, 0.08), 0 1px 3px rgba(0,0,0,0.05)',
                   flexShrink: 0,
                   animationDelay: `${2.6 + (index * 0.15)}s`
                 }}
               >
                 <div
                   style={{
-                    width: 38,
-                    height: 38,
+                    width: 34,
+                    height: 34,
                     borderRadius: '50%',
                     background: '#E8612C',
                     color: '#FFF',
@@ -181,8 +181,8 @@ const HeroSection = () => {
                   {icon}
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0B3C2D', lineHeight: 1.25 }}>{l1}</div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0B3C2D', lineHeight: 1.25 }}>{l2}</div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#0B3C2D', lineHeight: 1.2 }}>{l1}</div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#0B3C2D', lineHeight: 1.2 }}>{l2}</div>
                 </div>
               </div>
             ))}
@@ -198,13 +198,13 @@ const HeroSection = () => {
               gap: 10,
               background: '#E8612C',
               color: '#FFFFFF',
-              padding: '12px 28px',
+              padding: '13px 30px',
               borderRadius: '999px',
-              fontSize: '0.86rem',
+              fontSize: '0.88rem',
               fontWeight: 800,
               textDecoration: 'none',
               letterSpacing: '0.07em',
-              boxShadow: '0 8px 24px rgba(232,97,44,0.38)',
+              boxShadow: '0 10px 26px rgba(232,97,44,0.42)',
               transition: 'transform 0.2s, box-shadow 0.2s',
               position: 'relative',
               overflow: 'hidden'
@@ -256,7 +256,7 @@ const HeroSection = () => {
 
         .hero-section {
           background-repeat: no-repeat;
-          background-position: center right;
+          background-position: right center !important;
           background-size: cover;
         }
 
@@ -267,10 +267,10 @@ const HeroSection = () => {
           cursor: pointer;
         }
         .hero-badge:hover {
-          transform: translateY(-5px) scale(1.03) !important;
-          background: rgba(255, 255, 255, 0.4) !important;
-          box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-          border-color: rgba(255,255,255,0.8) !important;
+          transform: translateY(-4px) scale(1.02) !important;
+          background: #FFFFFF !important;
+          box-shadow: 0 10px 24px rgba(11, 60, 45, 0.12);
+          border-color: #0B3C2D !important;
         }
         .hero-badge:hover > div:first-child {
           transform: rotate(10deg) scale(1.1);
@@ -282,7 +282,7 @@ const HeroSection = () => {
         @keyframes badgeFadeIn {
           from {
             opacity: 0;
-            transform: translateY(25px);
+            transform: translateY(20px);
           }
           to {
             opacity: 1;
@@ -292,7 +292,7 @@ const HeroSection = () => {
 
         @media (max-width: 860px) {
           .hero-section {
-            background-image: var(--hero-bg-mobile) !important;
+            background-image: linear-gradient(180deg, rgba(255, 248, 240, 0.98) 0%, rgba(255, 248, 240, 0.93) 44%, rgba(255, 248, 240, 0.5) 54%, rgba(255, 248, 240, 0.05) 64%, transparent 72%), var(--hero-bg-mobile) !important;
             background-position: center bottom !important;
             background-size: cover !important;
           }
@@ -301,12 +301,19 @@ const HeroSection = () => {
           }
           .hero-badge-row {
             flex-wrap: wrap !important;
+            gap: 8px !important;
+            margin-bottom: 22px !important;
+          }
+          .hero-badge {
+            background: rgba(255, 255, 255, 0.95) !important;
+            padding: 8px 12px !important;
           }
           .hero-text-container {
+            max-width: 100% !important;
             padding-bottom: 24px !important;
           }
           .hero-description {
-            color: #0B3C2D !important;
+            color: #17382B !important;
             font-weight: 600;
           }
         }
@@ -314,11 +321,13 @@ const HeroSection = () => {
           .hero-badge-row {
             display: grid !important;
             grid-template-columns: 1fr 1fr;
-            gap: 12px !important;
+            gap: 10px !important;
           }
-          .hero-badge-row > div {
+          .hero-badge {
             padding: 8px 10px !important;
-            gap: 8px !important;
+          }
+          .hero-badge:last-child {
+            grid-column: span 2;
           }
         }
 
