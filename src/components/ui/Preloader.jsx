@@ -5,10 +5,9 @@ const Preloader = () => {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    // Start fading out after the full animation completes (around 2.2 seconds)
-    const timer1 = setTimeout(() => setFading(true), 2200);
-    // Unmount completely after fade out completes
-    const timer2 = setTimeout(() => setHidden(true), 2800);
+    // Ultra-fast smooth fade out so page is immediately visible
+    const timer1 = setTimeout(() => setFading(true), 200);
+    const timer2 = setTimeout(() => setHidden(true), 450);
     
     return () => { 
       clearTimeout(timer1); 

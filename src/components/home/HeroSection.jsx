@@ -2,13 +2,16 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, RefreshCw, Leaf, Package, Truck } from 'lucide-react';
 
+const defaultDesktopHero = '/images/hero-optimized.webp';
+const defaultMobileHero = '/images/responsiveherobg.webp';
+
 const HeroSection = () => {
   const [heroSettings, setHeroSettings] = useState({
     smallTitle: 'Nourishing',
     mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
     description: 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.',
     buttonText: 'SHOP NOW',
-    imageUrl: '/images/hero (1).png'
+    imageUrl: defaultDesktopHero
   });
 
   useEffect(() => {
@@ -17,8 +20,11 @@ const HeroSection = () => {
         const saved = localStorage.getItem('Sunttekagro_admin_hero');
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (!parsed.imageUrl || parsed.imageUrl === '/images/potted_plants_hero.png') {
-            parsed.imageUrl = '/images/hero (1).png';
+          if (!parsed.imageUrl || parsed.imageUrl === '/images/potted_plants_hero.png' || parsed.imageUrl === '/images/hero (1).png') {
+            parsed.imageUrl = defaultDesktopHero;
+          }
+          if (!parsed.mobileImageUrl || parsed.mobileImageUrl === '/images/responsiveherobg.png?v=2') {
+            parsed.mobileImageUrl = defaultMobileHero;
           }
           if (!parsed.mainTitle || parsed.mainTitle === 'NATURE\nTO YOUR HOME') {
             parsed.smallTitle = 'Nourishing';
@@ -35,13 +41,16 @@ const HeroSection = () => {
     return () => window.removeEventListener('settings_updated', loadSettings);
   }, []);
 
+  const desktopBg = (heroSettings.imageUrl && heroSettings.imageUrl !== '/images/hero (1).png') ? heroSettings.imageUrl : defaultDesktopHero;
+  const mobileBg = (heroSettings.mobileImageUrl && heroSettings.mobileImageUrl !== '/images/responsiveherobg.png?v=2') ? heroSettings.mobileImageUrl : defaultMobileHero;
+
   return (
     <section
       className="hero-section"
       aria-label="Hero"
       style={{
-        '--hero-bg-desktop': `url('${heroSettings.imageUrl || '/images/hero (1).png'}')`,
-        '--hero-bg-mobile': `url('${heroSettings.mobileImageUrl || '/images/responsiveherobg.png?v=2'}')`,
+        '--hero-bg-desktop': `url('${desktopBg}')`,
+        '--hero-bg-mobile': `url('${mobileBg}')`,
         backgroundImage: `linear-gradient(90deg, rgba(255, 248, 240, 0.97) 0%, rgba(255, 248, 240, 0.92) 28%, rgba(255, 248, 240, 0.65) 44%, rgba(255, 248, 240, 0.15) 56%, transparent 68%), var(--hero-bg-desktop)`,
         position: 'relative',
         overflow: 'hidden',
