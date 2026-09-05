@@ -577,8 +577,10 @@ const AdminPage = () => {
 
     const priceNum = parseFloat(newProduct.price);
     const mrpNum = parseFloat(newProduct.mrp) || Math.round(priceNum * 1.3);
-    const priorityNum = parseInt(newProduct.priority, 10) || 0;
-    const cleanSlug = newProduct.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
+    let cleanSlug = newProduct.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
+    if (productsList.some(p => p.slug === cleanSlug && p.id !== editingProductId)) {
+      cleanSlug = `${cleanSlug}-${Date.now().toString().slice(-4)}`;
+    }
     const defaultImage = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600&h=600&fit=crop';
     const imageUrl = newProduct.image.trim() || defaultImage;
 

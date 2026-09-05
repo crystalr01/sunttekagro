@@ -56,9 +56,9 @@ const HomePage = () => {
     ? mostLovedProducts
     : deduplicate([...mostLovedProducts, ...beginnerProducts]).slice(0, 8);
 
-  const newArrivals = newArrivalsProducts.length >= 4
-    ? newArrivalsProducts
-    : deduplicate([...newArrivalsProducts, ...products]).slice(0, 8);
+  const newArrivals = products.length > 0
+    ? products
+    : (newArrivalsProducts.length > 0 ? newArrivalsProducts : deduplicate([...newArrivalsProducts, ...products]));
 
   return (
     <>
@@ -74,7 +74,7 @@ const HomePage = () => {
       {/* 4. Beginner-Friendly Products */}
       <ProductSectionFull
         title="Beginner-Friendly Fertilizers"
-        products={beginnerProducts.length > 0 ? beginnerProducts : products.slice(0, 8)}
+        products={beginnerProducts.length > 0 ? beginnerProducts : products}
         viewAllHref="/collections/beginner-friendly-fertilizers"
         bg="#FAF7F2"
       />

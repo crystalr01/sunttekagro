@@ -125,7 +125,7 @@ export const ProductSectionFull = ({ title, subtitle, products = [], viewAllHref
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}
           className="products-grid-full">
-          {products.slice(0, 8).map(p => (
+          {products.map(p => (
             <ProductCard key={p.id} product={p} />
           ))}
         </div>

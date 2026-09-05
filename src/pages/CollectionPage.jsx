@@ -70,7 +70,7 @@ const CollectionPage = () => {
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(48);
 
   const toggleTag = (tag) => {
     setSelectedTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]);
@@ -100,7 +100,15 @@ const CollectionPage = () => {
         if (slug === 'most-loved') {
           list = list.filter(p => p.badge === 'Bestseller');
         } else if (slug === 'new-arrivals') {
-          list = list.filter(p => p.badge === 'New');
+          const newItems = list.filter(p => p.badge === 'New');
+          list = newItems.length > 0 ? newItems : list;
+        } else if (slug === 'beginner-friendly-fertilizers') {
+          const beginner = list.filter(p => 
+            p.category === 'beginner-friendly' || 
+            p.category === 'beginner-friendly-fertilizers' ||
+            (Array.isArray(p.tags) && p.tags.some(t => t && t.toLowerCase().includes('beginner')))
+          );
+          list = beginner.length > 0 ? beginner : list;
         } else {
           const normalizedSlug = slug.toLowerCase().trim().replace(/-/g, ' ');
           
@@ -113,7 +121,7 @@ const CollectionPage = () => {
           if (cat.includes('soil') && normalizedSlug.includes('soil')) return true;
           
           // Strict category enforcement: If assigned to non-fertilizer categories, don't let loose tags show them in fertilizer collections
-          if (['fertilizer-care', 'fertilizers', 'seeds'].includes(cat)) {
+          if (['fertilizer-care', 'seeds'].includes(cat)) {
             return false;
           }
           
@@ -129,7 +137,7 @@ const CollectionPage = () => {
           return false;
         });
       }
-      } // Do not reset to all products if empty, so the user sees "No fertilizers found"
+      }
       afterCategory = list.length;
 
     // price filter

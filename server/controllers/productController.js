@@ -104,7 +104,11 @@ export const createProduct = async (req, res, next) => {
   try {
     const { name, slug, subtitle, price, mrp, priority, rewardPoints, category, image, description, badge, careGuide, variants, tags, gallery } = req.body;
 
-    const cleanSlug = (slug || name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
+    let cleanSlug = (slug || name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
+    const existingSlug = await prisma.product.findUnique({ where: { slug: cleanSlug } });
+    if (existingSlug) {
+      cleanSlug = `${cleanSlug}-${Date.now().toString().slice(-4)}`;
+    }
     const priceNum = parseFloat(price) || 0;
     const mrpNum = mrp ? parseFloat(mrp) : Math.round(priceNum * 1.3);
     const priorityNum = parseInt(priority, 10) || 0;
