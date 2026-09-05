@@ -165,8 +165,24 @@ export const updateProduct = async (req, res, next) => {
     
     const data = {};
     if (name !== undefined) data.name = name;
-    if (slug !== undefined) data.slug = slug;
-    if (subtitle !== undefined) data.subtitle = subtitle;
+    if (slug !== undefined) {
+      let cleanSlug = slug.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+      if (cleanSlug) {
+        const existing = await prisma.product.findFirst({
+          where: {
+            slug: cleanSlug,
+            NOT: { id: req.params.id }
+          }
+        });
+        if (existing) {
+          cleanSlug = `${cleanSlug}-${Date.now().toString().slice(-4)}`;
+        }
+        data.slug = cleanSlug;
+      }
+    }
+    if (subtitle !== undefined) {
+      data.subtitle = (typeof subtitle === 'string' && subtitle.trim()) ? subtitle.trim() : null;
+    }
     if (price !== undefined) data.price = parseFloat(price);
     if (mrp !== undefined) data.mrp = parseFloat(mrp);
     if (priority !== undefined) data.priority = parseInt(priority, 10) || 0;
@@ -189,6 +205,10 @@ export const updateProduct = async (req, res, next) => {
     });
     res.json(product);
   } catch (error) {
+    if (error.code === 'P2002') {
+      res.status(400);
+      return next(new Error('A product with this slug already exists.'));
+    }
     next(error);
   }
 };

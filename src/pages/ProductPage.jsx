@@ -201,6 +201,10 @@ const ProductPage = () => {
   const mrp = (hasMultipleVariants && selectedVariant?.mrp) ? selectedVariant.mrp : (product.mrp || product.price);
   const discount = (mrp && mrp > price) ? Math.round(((mrp - price) / mrp) * 100) : 0;
 
+  const courierType = product.courierType || product.careGuide?.courierType || 'included';
+  const courierCharge = parseFloat(product.courierCharge !== undefined ? product.courierCharge : (product.careGuide?.courierCharge || 0)) || 0;
+  const isExtraCourier = courierType === 'extra' && courierCharge > 0;
+
   const activeVariant = hasMultipleVariants ? selectedVariant : { ...selectedVariant, price: product.price, mrp: product.mrp };
 
   const handleAddToCart = () => {
@@ -325,10 +329,46 @@ const ProductPage = () => {
             )}
 
             {/* Price */}
-            <div className="product-detail-price">
+            <div className="product-detail-price" style={{ marginBottom: 12 }}>
               <span className="price-main">₹{price}</span>
               {mrp && <span className="price-mrp">₹{mrp}</span>}
               {discount > 0 && <span className="price-discount">{discount}% OFF</span>}
+            </div>
+
+            {/* Courier / Delivery Charges Badge */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '10px 14px',
+              borderRadius: 10,
+              marginBottom: 18,
+              background: isExtraCourier ? '#FFF7ED' : '#F0FDF4',
+              border: `1.5px solid ${isExtraCourier ? '#FED7AA' : '#BBF7D0'}`
+            }}>
+              <div style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                background: isExtraCourier ? '#EA580C' : '#16A34A',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#FFFFFF',
+                flexShrink: 0
+              }}>
+                <Truck size={17} />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: isExtraCourier ? '#9A3412' : '#15803D' }}>
+                  {isExtraCourier ? `+ ₹${courierCharge} Courier Charges Extra` : 'Free Delivery (Included in Price)'}
+                </div>
+                <div style={{ fontSize: '0.76rem', color: isExtraCourier ? '#C2410C' : '#166534' }}>
+                  {isExtraCourier 
+                    ? `Additional courier charge of ₹${courierCharge} applies to this product.` 
+                    : 'Standard courier delivery charges are included in the price.'}
+                </div>
+              </div>
             </div>
 
             {/* Reward Points Widget */}
@@ -484,7 +524,10 @@ const ProductPage = () => {
               {/* Perks */}
               <div className="product-perks">
                 {[
-                  { icon: <Truck size={16} />, text: 'Free delivery on orders above ₹499' },
+                  { 
+                    icon: <Truck size={16} />, 
+                    text: isExtraCourier ? `Courier charges: ₹${courierCharge} extra` : 'Free delivery included in price' 
+                  },
                   { icon: <Shield size={16} />, text: 'Trusted by Farmers' },
                   { icon: <RotateCcw size={16} />, text: 'Quality Assured' },
                   { icon: <MessageCircle size={16} />, text: 'WhatsApp fertilizer support' },
@@ -525,7 +568,9 @@ const ProductPage = () => {
                 )}
                 {activeTab === 'Care Guide' && product.careGuide && (
                   <div className="care-guide-grid">
-                    {Object.entries(product.careGuide).map(([key, val]) => {
+                    {Object.entries(product.careGuide)
+                      .filter(([key]) => !['courierType', 'courierCharge'].includes(key))
+                      .map(([key, val]) => {
                       const icons = { water: '💧', light: '☀️', temperature: '🌡️', humidity: '💦' };
                       return (
                         <div key={key} className="care-item">

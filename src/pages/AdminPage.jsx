@@ -500,6 +500,8 @@ const AdminPage = () => {
     mrp: '',
     priority: 0,
     rewardPoints: 0,
+    courierType: 'included',
+    courierCharge: '',
     image: '',
     gallery: [],
     badge: 'New',
@@ -588,14 +590,21 @@ const AdminPage = () => {
     const finalGallery = [imageUrl, ...additionalGallery];
     const isComingSoonFlag = newProduct.isComingSoon || newProduct.badge === 'Coming Soon';
 
+    const courierType = newProduct.courierType === 'extra' ? 'extra' : 'included';
+    const courierCharge = courierType === 'extra' ? (parseFloat(newProduct.courierCharge) || 0) : 0;
+
+    const cleanSubtitle = (typeof newProduct.subtitle === 'string' && newProduct.subtitle.trim()) ? newProduct.subtitle.trim() : '';
+
     const created = {
       slug: cleanSlug,
       name: newProduct.name.trim(),
-      subtitle: newProduct.subtitle ? newProduct.subtitle.trim() : '',
+      subtitle: cleanSubtitle,
       price: priceNum,
       mrp: mrpNum,
       priority: priorityNum,
       rewardPoints: parseInt(newProduct.rewardPoints, 10) || 0,
+      courierType: courierType,
+      courierCharge: courierCharge,
       category: newProduct.category || 'fertilizers',
       badge: isComingSoonFlag ? 'Coming Soon' : (newProduct.badge === 'None' ? '' : newProduct.badge),
       isComingSoon: isComingSoonFlag,
@@ -610,7 +619,9 @@ const AdminPage = () => {
         water: newProduct.careWater || 'Water weekly',
         light: newProduct.careLight || 'Bright indirect light',
         temperature: newProduct.careTemp || '18-30°C',
-        humidity: newProduct.careHumidity || 'Moderate'
+        humidity: newProduct.careHumidity || 'Moderate',
+        courierType: courierType,
+        courierCharge: courierCharge
       },
       variants: newProduct.customVariants?.filter(v => v.size.trim() !== '').length > 0 
         ? (() => {
@@ -630,23 +641,35 @@ const AdminPage = () => {
     };
 
     // Save to Database via Express API Server (PostgreSQL + Prisma)
-    try {
-      if (editingProductId) {
+    if (editingProductId) {
+      const existingItem = productsList.find(p => p.id === editingProductId);
+      try {
         const dbProduct = await apiFetch(`/products/${editingProductId}`, {
           method: 'PUT',
           body: JSON.stringify(created)
         });
-        if (dbProduct && dbProduct.id) created.id = dbProduct.id;
-      } else {
+        const updated = { ...existingItem, ...created, ...(dbProduct || {}), id: editingProductId };
+        saveProductsList(productsList.map(p => p.id === editingProductId ? updated : p));
+        showToast(`Product "${created.name}" updated successfully!`, 'cart');
+      } catch (err) {
+        console.error('Update error:', err);
+        showToast(`Failed to update product: ${err.message}`, 'error');
+        return;
+      }
+    } else {
+      try {
         const dbProduct = await apiFetch('/products', {
           method: 'POST',
           body: JSON.stringify(created)
         });
-        if (dbProduct && dbProduct.id) created.id = dbProduct.id;
+        const newItem = { ...created, ...(dbProduct || {}), id: dbProduct?.id || created.id };
+        saveProductsList([newItem, ...productsList]);
+        showToast(`Product "${created.name}" saved to Database & Catalog!`, 'cart');
+      } catch (err) {
+        console.error('Create error:', err);
+        showToast(`Failed to create product: ${err.message}`, 'error');
+        return;
       }
-    } catch (err) {
-      console.warn('Saved locally (Database fallback):', err.message);
-      created.id = editingProductId || String(Date.now());
     }
 
     // Automatically add new category to navigation
@@ -666,13 +689,6 @@ const AdminPage = () => {
       }
     }
 
-    if (editingProductId) {
-      saveProductsList(productsList.map(p => p.id === editingProductId ? created : p));
-      showToast(`Product "${created.name}" updated!`, 'cart');
-    } else {
-      saveProductsList([created, ...productsList]);
-      showToast(`Product "${created.name}" saved to Database & Catalog!`, 'cart');
-    }
     setAddProductOpen(false);
     setEditingProductId(null);
     setNewProduct(emptyProductState);
@@ -1345,7 +1361,14 @@ const AdminPage = () => {
                           ⭐ {p.priority ?? 0}
                         </span>
                       </td>
-                      <td style={{ padding: '6px 10px', fontWeight: 700, color: 'var(--green-primary)' }}>₹{p.price}</td>
+                      <td style={{ padding: '6px 10px', fontWeight: 700, color: 'var(--green-primary)' }}>
+                        <div>₹{p.price}</div>
+                        <span style={{ display: 'inline-block', fontSize: '0.68rem', fontWeight: 600, color: (p.courierType === 'extra' || p.careGuide?.courierType === 'extra') ? '#C2410C' : '#059669' }}>
+                          {(p.courierType === 'extra' || p.careGuide?.courierType === 'extra') 
+                            ? `+₹${p.courierCharge ?? p.careGuide?.courierCharge ?? 0} courier` 
+                            : 'Free courier'}
+                        </span>
+                      </td>
                       <td style={{ padding: '6px 10px' }}>
                         <button
                           onClick={() => handleToggleStock(p.id)}
@@ -1374,6 +1397,8 @@ const AdminPage = () => {
                             mrp: p.mrp || '',
                             priority: p.priority !== undefined && p.priority !== null ? p.priority : 0,
                             rewardPoints: p.rewardPoints || 0,
+                            courierType: p.courierType || p.careGuide?.courierType || 'included',
+                            courierCharge: p.courierCharge !== undefined ? p.courierCharge : (p.careGuide?.courierCharge !== undefined ? p.careGuide.courierCharge : ''),
                             image: p.image || '',
                             gallery: p.gallery && p.gallery.length > 1 ? p.gallery.slice(1) : [],
                             badge: p.badge || 'None',
@@ -2180,8 +2205,16 @@ const AdminPage = () => {
                       <input type="text" placeholder="e.g. Fiddle Leaf Fig" value={newProduct.name} onChange={e => setNewProduct({ ...newProduct, name: e.target.value })} required style={{ width: '100%', height: 38, padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', transition: 'border-color 0.2s' }} />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Subtitle / Tagline</label>
-                      <input type="text" placeholder="e.g. Air-purifying indoor tree" value={newProduct.subtitle} onChange={e => setNewProduct({ ...newProduct, subtitle: e.target.value })} style={{ width: '100%', height: 38, padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', transition: 'border-color 0.2s' }} />
+                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>
+                        Subtitle / Tagline <span style={{ color: '#94a3b8', fontWeight: 400 }}>(Optional)</span>
+                      </label>
+                      <input 
+                        type="text" 
+                        placeholder="Leave blank if not needed" 
+                        value={newProduct.subtitle || ''} 
+                        onChange={e => setNewProduct({ ...newProduct, subtitle: e.target.value })} 
+                        style={{ width: '100%', height: 38, padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', transition: 'border-color 0.2s' }} 
+                      />
                     </div>
                   </div>
 
@@ -2326,6 +2359,68 @@ const AdminPage = () => {
                       </div>
                     ))}
                     <button type="button" onClick={() => setNewProduct({ ...newProduct, customVariants: [...(newProduct.customVariants || [{size:'', price:'', mrp:''}]), { size: '', price: '', mrp: '' }] })} style={{ background: '#f1f5f9', border: '1px dashed #cbd5e1', color: '#475569', borderRadius: '6px', padding: '8px 12px', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', justifyContent: 'center' }}>+ Add Size Variant</button>
+                  </div>
+
+                  {/* Courier / Shipping Charges */}
+                  <div style={{ background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderRadius: 8, padding: 14, marginBottom: 18 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                      <span style={{ fontSize: '1.1rem' }}>🚚</span>
+                      <label style={{ fontSize: '0.84rem', fontWeight: 700, color: '#1E293B', margin: 0 }}>
+                        Courier / Shipping Charges
+                      </label>
+                    </div>
+                    
+                    <div style={{ display: 'flex', gap: 20, marginBottom: 10, flexWrap: 'wrap' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.84rem', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
+                        <input 
+                          type="radio" 
+                          name="courierType" 
+                          value="included" 
+                          checked={newProduct.courierType !== 'extra'} 
+                          onChange={() => setNewProduct({ ...newProduct, courierType: 'included', courierCharge: '' })}
+                          style={{ accentColor: '#059669', width: 16, height: 16 }}
+                        />
+                        <span>Included in Price (Free Delivery)</span>
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.84rem', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
+                        <input 
+                          type="radio" 
+                          name="courierType" 
+                          value="extra" 
+                          checked={newProduct.courierType === 'extra'} 
+                          onChange={() => setNewProduct({ ...newProduct, courierType: 'extra' })}
+                          style={{ accentColor: '#059669', width: 16, height: 16 }}
+                        />
+                        <span>Extra Courier Charges</span>
+                      </label>
+                    </div>
+
+                    {newProduct.courierType === 'extra' ? (
+                      <div style={{ marginTop: 8, background: '#FFFFFF', padding: 12, borderRadius: 6, border: '1px solid #CBD5E1' }}>
+                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                          Extra Courier Charges Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
+                        </label>
+                        <div style={{ position: 'relative', maxWidth: 240 }}>
+                          <span style={{ position: 'absolute', left: 12, top: 10, fontSize: '0.85rem', color: '#64748b' }}>₹</span>
+                          <input 
+                            type="number" 
+                            min="0"
+                            placeholder="e.g. 50" 
+                            value={newProduct.courierCharge} 
+                            onChange={e => setNewProduct({ ...newProduct, courierCharge: e.target.value })} 
+                            required={newProduct.courierType === 'extra'}
+                            style={{ width: '100%', height: 38, padding: '0 12px 0 28px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none' }} 
+                          />
+                        </div>
+                        <span style={{ fontSize: '0.74rem', color: '#64748b', display: 'block', marginTop: 6 }}>
+                          This extra charge (+₹{newProduct.courierCharge || 0}) will be prominently shown on the product details page.
+                        </span>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '0.78rem', color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span>✓ Customer will see: <strong>Free Delivery (Included in Price)</strong></span>
+                      </div>
+                    )}
                   </div>
 
                   <div>
