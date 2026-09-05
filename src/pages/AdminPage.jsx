@@ -533,21 +533,32 @@ const AdminPage = () => {
   const [newCareGuide, setNewCareGuide] = useState({ title: '', description: '', fileUrl: '' });
   const [newPolicy, setNewPolicy] = useState({ title: '', description: '', fileUrl: '' });
 
-  // Load products from DB on component mount
+  const [saveProgress, setSaveProgress] = useState({
+    isOpen: false,
+    status: 'idle', // 'saving' | 'success' | 'error'
+    message: '',
+    error: ''
+  });
+
+  // Load products from DB on component mount and refetch after updates
+  const fetchProducts = async () => {
+    try {
+      const data = await apiFetch('/products');
+      if (Array.isArray(data)) {
+        const cleaned = data.map(p => ({
+          ...p,
+          subtitle: p.subtitle === 'Stunning fertilizer for your space' ? '' : (p.subtitle || '')
+        }));
+        saveProductsList(cleaned);
+        return cleaned;
+      }
+    } catch (err) {
+      console.warn('API sync fallback to local storage:', err.message);
+    }
+  };
+
   useEffect(() => {
-    apiFetch('/products')
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          const cleaned = data.map(p => ({
-            ...p,
-            subtitle: p.subtitle === 'Stunning fertilizer for your space' ? '' : (p.subtitle || '')
-          }));
-          saveProductsList(cleaned);
-        }
-      })
-      .catch(err => {
-        console.warn('API sync fallback to local storage:', err.message);
-      });
+    fetchProducts();
   }, []);
 
   // Actions
@@ -577,8 +588,16 @@ const AdminPage = () => {
     e.preventDefault();
     if (!newProduct.name || !newProduct.price) return;
 
+    setSaveProgress({
+      isOpen: true,
+      status: 'saving',
+      message: editingProductId ? `Updating "${newProduct.name}" in database...` : `Saving "${newProduct.name}" to database...`,
+      error: ''
+    });
+
     const priceNum = parseFloat(newProduct.price);
     const mrpNum = parseFloat(newProduct.mrp) || Math.round(priceNum * 1.3);
+    const priorityNum = parseInt(newProduct.priority, 10) || 0;
     let cleanSlug = newProduct.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `product-${Date.now()}`;
     if (productsList.some(p => p.slug === cleanSlug && p.id !== editingProductId)) {
       cleanSlug = `${cleanSlug}-${Date.now().toString().slice(-4)}`;
@@ -592,7 +611,6 @@ const AdminPage = () => {
 
     const courierType = newProduct.courierType === 'extra' ? 'extra' : 'included';
     const courierCharge = courierType === 'extra' ? (parseFloat(newProduct.courierCharge) || 0) : 0;
-
     const cleanSubtitle = (typeof newProduct.subtitle === 'string' && newProduct.subtitle.trim()) ? newProduct.subtitle.trim() : '';
 
     const created = {
@@ -640,58 +658,67 @@ const AdminPage = () => {
       frontendUrl: window.location.origin
     };
 
-    // Save to Database via Express API Server (PostgreSQL + Prisma)
-    if (editingProductId) {
-      const existingItem = productsList.find(p => p.id === editingProductId);
-      try {
-        const dbProduct = await apiFetch(`/products/${editingProductId}`, {
+    try {
+      if (editingProductId) {
+        await apiFetch(`/products/${editingProductId}`, {
           method: 'PUT',
           body: JSON.stringify(created)
         });
-        const updated = { ...existingItem, ...created, ...(dbProduct || {}), id: editingProductId };
-        saveProductsList(productsList.map(p => p.id === editingProductId ? updated : p));
-        showToast(`Product "${created.name}" updated successfully!`, 'cart');
-      } catch (err) {
-        console.error('Update error:', err);
-        showToast(`Failed to update product: ${err.message}`, 'error');
-        return;
-      }
-    } else {
-      try {
-        const dbProduct = await apiFetch('/products', {
+      } else {
+        await apiFetch('/products', {
           method: 'POST',
           body: JSON.stringify(created)
         });
-        const newItem = { ...created, ...(dbProduct || {}), id: dbProduct?.id || created.id };
-        saveProductsList([newItem, ...productsList]);
-        showToast(`Product "${created.name}" saved to Database & Catalog!`, 'cart');
-      } catch (err) {
-        console.error('Create error:', err);
-        showToast(`Failed to create product: ${err.message}`, 'error');
-        return;
       }
-    }
 
-    // Automatically add new category to navigation
-    const categoryName = newProduct.category.trim();
-    if (categoryName) {
-      const isExistingNav = navList[0]?.columns?.[0]?.links.some(l => l.name.toLowerCase() === categoryName.toLowerCase());
-      if (!isExistingNav) {
-        const updatedNav = [...navList];
-        if (updatedNav[0]?.columns?.[0]?.links) {
-           const slug = categoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-           updatedNav[0].columns[0].links.push({
-             name: categoryName,
-             href: `/collections/${slug}`
-           });
-           saveNavList(updatedNav);
+      // Automatically add new category to navigation if new
+      const categoryName = newProduct.category.trim();
+      if (categoryName) {
+        const isExistingNav = navList[0]?.columns?.[0]?.links.some(l => l.name.toLowerCase() === categoryName.toLowerCase());
+        if (!isExistingNav) {
+          const updatedNav = [...navList];
+          if (updatedNav[0]?.columns?.[0]?.links) {
+             const slug = categoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+             updatedNav[0].columns[0].links.push({
+               name: categoryName,
+               href: `/collections/${slug}`
+             });
+             saveNavList(updatedNav);
+          }
         }
       }
-    }
 
-    setAddProductOpen(false);
-    setEditingProductId(null);
-    setNewProduct(emptyProductState);
+      // Re-fetch fresh list directly from database API so state matches database 100%
+      await fetchProducts();
+
+      setSaveProgress({
+        isOpen: true,
+        status: 'success',
+        message: editingProductId 
+          ? `Product "${created.name}" updated successfully in database!` 
+          : `Product "${created.name}" created and saved to database!`,
+        error: ''
+      });
+
+      showToast(editingProductId ? `Product "${created.name}" updated!` : `Product "${created.name}" saved!`, 'cart');
+
+      setTimeout(() => {
+        setSaveProgress({ isOpen: false, status: 'idle', message: '', error: '' });
+        setAddProductOpen(false);
+        setEditingProductId(null);
+        setNewProduct(emptyProductState);
+      }, 1000);
+
+    } catch (err) {
+      console.error('Database update error:', err);
+      setSaveProgress({
+        isOpen: true,
+        status: 'error',
+        message: 'Database Update Error',
+        error: err.message || 'Failed to update database.'
+      });
+      showToast(`Error: ${err.message}`, 'error');
+    }
   };
 
   const handleCreateCoupon = (e) => {
@@ -2502,13 +2529,166 @@ const AdminPage = () => {
 
                 {/* Footer Buttons */}
                 <div style={{ display: 'flex', gap: 12, borderTop: '1px solid #e2e8f0', paddingTop: '20px' }}>
-                  <button type="button" onClick={() => { setAddProductOpen(false); setEditingProductId(null); setNewProduct(emptyProductState); }} style={{ flex: 1, padding: '10px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', color: '#475569', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s' }}>Cancel</button>
-                  <button type="submit" style={{ flex: 2, padding: '10px', background: 'var(--green-primary)', border: 'none', borderRadius: '6px', color: '#fff', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s' }}>
-                    {editingProductId ? 'Update Product' : 'Save Product'}
+                  <button 
+                    type="button" 
+                    disabled={saveProgress.isOpen && saveProgress.status === 'saving'}
+                    onClick={() => { setAddProductOpen(false); setEditingProductId(null); setNewProduct(emptyProductState); }} 
+                    style={{ flex: 1, padding: '10px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', color: '#475569', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s' }}
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    type="submit" 
+                    disabled={saveProgress.isOpen && saveProgress.status === 'saving'}
+                    style={{ 
+                      flex: 2, 
+                      padding: '10px', 
+                      background: 'var(--green-primary)', 
+                      border: 'none', 
+                      borderRadius: '6px', 
+                      color: '#fff', 
+                      fontWeight: 600, 
+                      cursor: (saveProgress.isOpen && saveProgress.status === 'saving') ? 'not-allowed' : 'pointer', 
+                      transition: 'all 0.2s',
+                      opacity: (saveProgress.isOpen && saveProgress.status === 'saving') ? 0.7 : 1,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8
+                    }}
+                  >
+                    {saveProgress.isOpen && saveProgress.status === 'saving' ? (
+                      <>
+                        <span className="spinner-small" style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.6s linear infinite' }}></span>
+                        <span>Saving to Database...</span>
+                      </>
+                    ) : (
+                      editingProductId ? 'Update Product' : 'Save Product'
+                    )}
                   </button>
                 </div>
               </form>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Database Save / Update Progress Dialog */}
+      {saveProgress.isOpen && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.7)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 9999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 16
+        }}>
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: 16,
+            padding: '32px 28px',
+            maxWidth: 440,
+            width: '100%',
+            textAlign: 'center',
+            boxShadow: '0 24px 48px rgba(0,0,0,0.25)',
+            border: '1px solid #E2E8F0',
+            animation: 'scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}>
+            {saveProgress.status === 'saving' && (
+              <div>
+                <div style={{
+                  width: 58,
+                  height: 58,
+                  margin: '0 auto 20px',
+                  borderRadius: '50%',
+                  border: '4px solid #E2E8F0',
+                  borderTopColor: '#059669',
+                  animation: 'spin 0.8s linear infinite'
+                }} />
+                <h3 style={{ margin: '0 0 10px', fontSize: '1.25rem', color: '#0F172A', fontWeight: 800 }}>
+                  Updating Database...
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.9rem', color: '#64748B', lineHeight: 1.5 }}>
+                  {saveProgress.message || 'Saving product name, tagline, and details to live database...'}
+                </p>
+                <div style={{ marginTop: 20, height: 4, background: '#F1F5F9', borderRadius: 4, overflow: 'hidden' }}>
+                  <div style={{ width: '100%', height: '100%', background: '#059669', animation: 'indeterminate 1.4s infinite linear' }} />
+                </div>
+              </div>
+            )}
+
+            {saveProgress.status === 'success' && (
+              <div>
+                <div style={{
+                  width: 60,
+                  height: 60,
+                  margin: '0 auto 18px',
+                  borderRadius: '50%',
+                  background: '#ECFDF5',
+                  border: '2.5px solid #10B981',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#059669',
+                  fontSize: '2rem',
+                  fontWeight: 900
+                }}>
+                  ✓
+                </div>
+                <h3 style={{ margin: '0 0 8px', fontSize: '1.25rem', color: '#065F46', fontWeight: 800 }}>
+                  Saved to Database!
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#047857', lineHeight: 1.5 }}>
+                  {saveProgress.message}
+                </p>
+              </div>
+            )}
+
+            {saveProgress.status === 'error' && (
+              <div>
+                <div style={{
+                  width: 60,
+                  height: 60,
+                  margin: '0 auto 18px',
+                  borderRadius: '50%',
+                  background: '#FEF2F2',
+                  border: '2.5px solid #EF4444',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#DC2626',
+                  fontSize: '2rem',
+                  fontWeight: 900
+                }}>
+                  ✕
+                </div>
+                <h3 style={{ margin: '0 0 8px', fontSize: '1.25rem', color: '#991B1B', fontWeight: 800 }}>
+                  Database Update Failed
+                </h3>
+                <p style={{ margin: '0 0 20px', fontSize: '0.88rem', color: '#B91C1C', lineHeight: 1.5 }}>
+                  {saveProgress.error || saveProgress.message}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSaveProgress({ isOpen: false, status: 'idle', message: '', error: '' })}
+                  style={{
+                    padding: '10px 24px',
+                    borderRadius: 8,
+                    background: '#DC2626',
+                    color: '#FFF',
+                    border: 'none',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontSize: '0.9rem'
+                  }}
+                >
+                  Close & Try Again
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -2918,6 +3098,22 @@ const AdminPage = () => {
         .mobile-menu-btn { display: none; }
         .mobile-close-btn { display: none; }
         .admin-sidebar-overlay { display: none; }
+
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+
+        @keyframes scaleIn {
+          from { opacity: 0; transform: scale(0.92); }
+          to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes indeterminate {
+          0% { transform: translateX(-100%); }
+          50% { transform: translateX(0%); }
+          100% { transform: translateX(100%); }
+        }
 
         @media (max-width: 900px) {
           /* Layout adjustments */
