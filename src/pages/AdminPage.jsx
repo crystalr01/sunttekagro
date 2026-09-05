@@ -610,7 +610,8 @@ const AdminPage = () => {
     const isComingSoonFlag = newProduct.isComingSoon || newProduct.badge === 'Coming Soon';
 
     const courierType = newProduct.courierType === 'extra' ? 'extra' : 'included';
-    const courierCharge = courierType === 'extra' ? (parseFloat(newProduct.courierCharge) || 0) : 0;
+    const parsedCharge = parseFloat(newProduct.courierCharge);
+    const courierCharge = (courierType === 'extra' && !isNaN(parsedCharge) && parsedCharge > 0) ? parsedCharge : 0;
     const cleanSubtitle = (typeof newProduct.subtitle === 'string' && newProduct.subtitle.trim()) ? newProduct.subtitle.trim() : '';
 
     const created = {
@@ -1392,7 +1393,7 @@ const AdminPage = () => {
                         <div>₹{p.price}</div>
                         <span style={{ display: 'inline-block', fontSize: '0.68rem', fontWeight: 600, color: (p.courierType === 'extra' || p.careGuide?.courierType === 'extra') ? '#C2410C' : '#059669' }}>
                           {(p.courierType === 'extra' || p.careGuide?.courierType === 'extra') 
-                            ? `+₹${p.courierCharge ?? p.careGuide?.courierCharge ?? 0} courier` 
+                            ? ((parseFloat(p.courierCharge ?? p.careGuide?.courierCharge) > 0) ? `+₹${p.courierCharge ?? p.careGuide?.courierCharge} courier` : 'Extra courier') 
                             : 'Free courier'}
                         </span>
                       </td>
@@ -1425,7 +1426,7 @@ const AdminPage = () => {
                             priority: p.priority !== undefined && p.priority !== null ? p.priority : 0,
                             rewardPoints: p.rewardPoints || 0,
                             courierType: p.courierType || p.careGuide?.courierType || 'included',
-                            courierCharge: p.courierCharge !== undefined ? p.courierCharge : (p.careGuide?.courierCharge !== undefined ? p.careGuide.courierCharge : ''),
+                            courierCharge: (p.courierCharge && parseFloat(p.courierCharge) > 0) ? p.courierCharge : (p.careGuide?.courierCharge && parseFloat(p.careGuide.courierCharge) > 0 ? p.careGuide.courierCharge : ''),
                             image: p.image || '',
                             gallery: p.gallery && p.gallery.length > 1 ? p.gallery.slice(1) : [],
                             badge: p.badge || 'None',
@@ -2204,7 +2205,7 @@ const AdminPage = () => {
 
       {/* Add Product Modal */}
       {addProductOpen && (
-        <div className="cart-overlay open" style={{ zIndex: 1600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={(e) => { if (e.target === e.currentTarget) { setAddProductOpen(false); setEditingProductId(null); setNewProduct(emptyProductState); } }}>
+        <div className="cart-overlay open" style={{ zIndex: 1600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
           <div style={{ background: '#ffffff', borderRadius: '12px', boxShadow: '0 20px 40px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.05)', maxWidth: 680, width: '100%', position: 'relative', maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             
             {/* Header */}
@@ -2425,22 +2426,23 @@ const AdminPage = () => {
                     {newProduct.courierType === 'extra' ? (
                       <div style={{ marginTop: 8, background: '#FFFFFF', padding: 12, borderRadius: 6, border: '1px solid #CBD5E1' }}>
                         <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                          Extra Courier Charges Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
+                          Extra Courier Charges Amount (₹) <span style={{ color: '#64748b', fontWeight: 400 }}>(Optional - leave blank if not fixed)</span>
                         </label>
                         <div style={{ position: 'relative', maxWidth: 240 }}>
                           <span style={{ position: 'absolute', left: 12, top: 10, fontSize: '0.85rem', color: '#64748b' }}>₹</span>
                           <input 
                             type="number" 
                             min="0"
-                            placeholder="e.g. 50" 
+                            placeholder="e.g. 50 (or leave blank)" 
                             value={newProduct.courierCharge} 
                             onChange={e => setNewProduct({ ...newProduct, courierCharge: e.target.value })} 
-                            required={newProduct.courierType === 'extra'}
                             style={{ width: '100%', height: 38, padding: '0 12px 0 28px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none' }} 
                           />
                         </div>
                         <span style={{ fontSize: '0.74rem', color: '#64748b', display: 'block', marginTop: 6 }}>
-                          This extra charge (+₹{newProduct.courierCharge || 0}) will be prominently shown on the product details page.
+                          {newProduct.courierCharge && parseFloat(newProduct.courierCharge) > 0 
+                            ? `Customer will see: "+ ₹${newProduct.courierCharge} Courier Charges Extra"` 
+                            : 'Amount not set: Customer will only see "Extra Courier Charges" without pricing.'}
                         </span>
                       </div>
                     ) : (

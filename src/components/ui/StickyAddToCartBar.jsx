@@ -37,8 +37,10 @@ const StickyAddToCartBar = ({ product, selectedVariant }) => {
   };
 
   const courierType = product.courierType || product.careGuide?.courierType || 'included';
-  const courierCharge = parseFloat(product.courierCharge !== undefined ? product.courierCharge : (product.careGuide?.courierCharge || 0)) || 0;
-  const isExtraCourier = courierType === 'extra' && courierCharge > 0;
+  const rawCourierCharge = product.courierCharge !== undefined ? product.courierCharge : product.careGuide?.courierCharge;
+  const courierCharge = (rawCourierCharge !== undefined && rawCourierCharge !== null && rawCourierCharge !== '') ? parseFloat(rawCourierCharge) : 0;
+  const isExtraCourier = courierType === 'extra';
+  const hasSpecificCourierCharge = isExtraCourier && courierCharge > 0;
 
   return (
     <div
@@ -76,7 +78,7 @@ const StickyAddToCartBar = ({ product, selectedVariant }) => {
         <div style={{ textAlign: 'right' }}>
           <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--green-primary)' }}>₹{price}</span>
           <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, color: isExtraCourier ? '#C2410C' : '#15803D' }}>
-            {isExtraCourier ? `+₹${courierCharge} courier` : 'Free delivery'}
+            {isExtraCourier ? (hasSpecificCourierCharge ? `+₹${courierCharge} courier` : 'Extra courier charges') : 'Free delivery'}
           </span>
         </div>
         <button

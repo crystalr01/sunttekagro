@@ -202,8 +202,10 @@ const ProductPage = () => {
   const discount = (mrp && mrp > price) ? Math.round(((mrp - price) / mrp) * 100) : 0;
 
   const courierType = product.courierType || product.careGuide?.courierType || 'included';
-  const courierCharge = parseFloat(product.courierCharge !== undefined ? product.courierCharge : (product.careGuide?.courierCharge || 0)) || 0;
-  const isExtraCourier = courierType === 'extra' && courierCharge > 0;
+  const rawCourierCharge = product.courierCharge !== undefined ? product.courierCharge : product.careGuide?.courierCharge;
+  const courierCharge = (rawCourierCharge !== undefined && rawCourierCharge !== null && rawCourierCharge !== '') ? parseFloat(rawCourierCharge) : 0;
+  const isExtraCourier = courierType === 'extra';
+  const hasSpecificCourierCharge = isExtraCourier && courierCharge > 0;
 
   const activeVariant = hasMultipleVariants ? selectedVariant : { ...selectedVariant, price: product.price, mrp: product.mrp };
 
@@ -361,11 +363,15 @@ const ProductPage = () => {
               </div>
               <div>
                 <div style={{ fontSize: '0.86rem', fontWeight: 800, color: isExtraCourier ? '#9A3412' : '#15803D' }}>
-                  {isExtraCourier ? `+ ₹${courierCharge} Courier Charges Extra` : 'Free Delivery (Included in Price)'}
+                  {isExtraCourier 
+                    ? (hasSpecificCourierCharge ? `+ ₹${courierCharge} Courier Charges Extra` : 'Extra Courier Charges') 
+                    : 'Free Delivery (Included in Price)'}
                 </div>
                 <div style={{ fontSize: '0.76rem', color: isExtraCourier ? '#C2410C' : '#166534' }}>
                   {isExtraCourier 
-                    ? `Additional courier charge of ₹${courierCharge} applies to this product.` 
+                    ? (hasSpecificCourierCharge 
+                        ? `Additional courier charge of ₹${courierCharge} applies to this product.` 
+                        : 'Extra courier delivery charges apply to this product.') 
                     : 'Standard courier delivery charges are included in the price.'}
                 </div>
               </div>
@@ -526,7 +532,9 @@ const ProductPage = () => {
                 {[
                   { 
                     icon: <Truck size={16} />, 
-                    text: isExtraCourier ? `Courier charges: ₹${courierCharge} extra` : 'Free delivery included in price' 
+                    text: isExtraCourier 
+                      ? (hasSpecificCourierCharge ? `Courier charges: ₹${courierCharge} extra` : 'Extra Courier Charges') 
+                      : 'Free delivery included in price' 
                   },
                   { icon: <Shield size={16} />, text: 'Trusted by Farmers' },
                   { icon: <RotateCcw size={16} />, text: 'Quality Assured' },
