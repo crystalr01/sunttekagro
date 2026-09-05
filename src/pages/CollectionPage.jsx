@@ -70,7 +70,6 @@ const CollectionPage = () => {
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(48);
 
   const toggleTag = (tag) => {
     setSelectedTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]);
@@ -272,7 +271,7 @@ const CollectionPage = () => {
               {/* Product Grid */}
             {isLoading ? (
               <div className="product-grid" style={{ gridTemplateColumns: viewMode === 'list' ? '1fr' : undefined }}>
-                {Array.from({ length: Math.min(8, visibleCount) }).map((_, i) => (
+                {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="skeleton-box" style={{ borderRadius: 16, height: 380, width: '100%' }} />
                 ))}
                 <style>{`
@@ -288,24 +287,11 @@ const CollectionPage = () => {
                 `}</style>
               </div>
             ) : filtered.length > 0 ? (
-              <>
-                <div className="product-grid" style={{ gridTemplateColumns: viewMode === 'list' ? '1fr' : undefined }}>
-                  {filtered.slice(0, visibleCount).map(p => (
-                    <ProductCard key={p.id} product={p} />
-                  ))}
-                </div>
-                {visibleCount < filtered.length && (
-                  <div style={{ textAlign: 'center', marginTop: 48 }}>
-                    <button 
-                      className="btn btn-outline" 
-                      onClick={() => setVisibleCount(prev => prev + 12)}
-                      style={{ padding: '12px 32px', borderRadius: 100, fontWeight: 600, fontSize: '0.9rem' }}
-                    >
-                      Load More
-                    </button>
-                  </div>
-                )}
-              </>
+              <div className="product-grid" style={{ gridTemplateColumns: viewMode === 'list' ? '1fr' : undefined }}>
+                {filtered.map(p => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
             ) : (
               <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-light)' }}>
                 <div style={{ fontSize: '4rem', marginBottom: 16 }}></div>
