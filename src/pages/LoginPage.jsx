@@ -17,7 +17,9 @@ import {
   Award,
   Truck,
   HelpCircle,
-  Check
+  Check,
+  MessageSquare,
+  Smartphone
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -39,9 +41,17 @@ const LoginPage = () => {
   const [resetMsg, setResetMsg] = useState('');
   const [resetError, setResetError] = useState('');
   
+  // WhatsApp Registration OTP Modal State
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [whatsappOtp, setWhatsappOtp] = useState('');
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [otpTimer, setOtpTimer] = useState(60);
+  const [canResend, setCanResend] = useState(false);
+
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { login, register, user } = useAuth();
+  const { login, register, sendRegistrationOtp, verifyRegistrationOtp, resendRegistrationOtp, user } = useAuth();
 
   useEffect(() => {
     // If user is already logged in, redirect them
@@ -50,6 +60,19 @@ const LoginPage = () => {
       else navigate('/');
     }
   }, [user, navigate]);
+
+  // Countdown timer for WhatsApp OTP resend
+  useEffect(() => {
+    let interval;
+    if (otpModalOpen && otpTimer > 0) {
+      interval = setInterval(() => {
+        setOtpTimer(prev => prev - 1);
+      }, 1000);
+    } else if (otpTimer === 0) {
+      setCanResend(true);
+    }
+    return () => clearInterval(interval);
+  }, [otpModalOpen, otpTimer]);
 
   const handleSendResetCode = async (e) => {
     e.preventDefault();
@@ -139,6 +162,13 @@ const LoginPage = () => {
     setErrorMsg('');
     
     if (!isLogin) {
+      if (!form.phone || form.phone.trim().replace(/\D/g, '').length < 10) {
+        setErrorMsg('Please enter a valid 10-digit WhatsApp phone number.');
+        showToast('Valid WhatsApp number required', 'error');
+        setAuthLoading(false);
+        return;
+      }
+
       if (form.password !== form.confirmPassword) {
         setErrorMsg('Passwords do not match.');
         showToast('Passwords do not match.', 'error');
@@ -153,15 +183,27 @@ const LoginPage = () => {
         setAuthLoading(false);
         return;
       }
+
+      // Dispatch WhatsApp OTP for verification before registration
+      const result = await sendRegistrationOtp(form.name, form.email, form.password, form.phone);
+      setAuthLoading(false);
+
+      if (result.success) {
+        setWhatsappOtp('');
+        setOtpError('');
+        setOtpTimer(60);
+        setCanResend(false);
+        setOtpModalOpen(true);
+        showToast(`📲 6-Digit code sent to your WhatsApp!`, 'cart');
+      } else {
+        setErrorMsg(result.error || 'Failed to send WhatsApp verification code');
+        showToast(result.error || 'Failed to send WhatsApp code', 'error');
+      }
+      return;
     }
 
-    let result;
-    if (isLogin) {
-      result = await login(form.email, form.password);
-    } else {
-      result = await register(form.name, form.email, form.password, form.phone);
-    }
-    
+    // Login flow
+    const result = await login(form.email, form.password);
     setAuthLoading(false);
     
     if (result.success) {
@@ -169,12 +211,57 @@ const LoginPage = () => {
         showToast('👑 Welcome Admin! Opening Control Panel...', 'cart');
         navigate('/admin');
       } else {
-        showToast(isLogin ? '🌿 Welcome back to Sunttek Agriculture!' : '🎉 Account created successfully! Welcome to Sunttek.', 'cart');
+        showToast('🌿 Welcome back to Sunttek Agriculture!', 'cart');
         navigate('/');
       }
     } else {
       setErrorMsg(result.error || 'Authentication failed');
       showToast(result.error || 'Authentication failed', 'error');
+    }
+  };
+
+  const handleVerifyOtpSubmit = async (e) => {
+    e.preventDefault();
+    if (!whatsappOtp || whatsappOtp.trim().length !== 6) {
+      setOtpError('Please enter the 6-digit OTP code received on WhatsApp');
+      return;
+    }
+
+    setOtpLoading(true);
+    setOtpError('');
+
+    const res = await verifyRegistrationOtp(form.phone, whatsappOtp.trim());
+    setOtpLoading(false);
+
+    if (res.success) {
+      setOtpModalOpen(false);
+      showToast('🎉 WhatsApp verified! Welcome to Sunttek Agro.', 'cart');
+      if (res.data?.role === 'ADMIN') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
+    } else {
+      setOtpError(res.error || 'Invalid verification code. Please check and try again.');
+      showToast(res.error || 'Invalid OTP code', 'error');
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!canResend) return;
+    setOtpLoading(true);
+    setOtpError('');
+
+    const res = await resendRegistrationOtp(form.phone);
+    setOtpLoading(false);
+
+    if (res.success) {
+      setOtpTimer(60);
+      setCanResend(false);
+      showToast('📲 New OTP code sent to your WhatsApp!', 'cart');
+    } else {
+      setOtpError(res.error || 'Failed to resend code');
+      showToast(res.error || 'Failed to resend code', 'error');
     }
   };
 
@@ -322,20 +409,23 @@ const LoginPage = () => {
 
                 <div className="auth-field">
                   <label className="auth-label" htmlFor="auth-phone">
-                    Mobile <span className="req">*</span>
+                    WhatsApp Number <span className="req">*</span>
                   </label>
                   <div className="auth-input-box">
-                    <Phone size={15} className="auth-icon" />
+                    <Phone size={15} className="auth-icon" style={{ color: '#16A34A' }} />
                     <input
                       id="auth-phone"
                       type="tel"
                       className="auth-input"
-                      placeholder="10-digit mobile"
+                      placeholder="10-digit WhatsApp number"
                       value={form.phone}
-                      onChange={e => setForm({ ...form, phone: e.target.value })}
+                      onChange={e => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                       required={!isLogin}
                     />
                   </div>
+                  <span style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 3 }}>
+                    <MessageSquare size={12} /> WhatsApp verification OTP will be sent to this number
+                  </span>
                 </div>
               </div>
             )}
@@ -489,7 +579,10 @@ const LoginPage = () => {
               ) : isLogin ? (
                 <span>Sign In to Account</span>
               ) : (
-                <span>Create Free Account</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <span>Verify WhatsApp & Register</span>
+                  <MessageSquare size={16} />
+                </span>
               )}
             </button>
           </form>
@@ -673,6 +766,152 @@ const LoginPage = () => {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* WhatsApp OTP Verification Modal */}
+      {otpModalOpen && (
+        <div
+          className="auth-modal-overlay"
+          onClick={() => setOtpModalOpen(false)}
+        >
+          <div
+            className="auth-modal-box"
+            style={{ maxWidth: 420 }}
+            onClick={e => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setOtpModalOpen(false)}
+              className="auth-modal-close"
+              aria-label="Close modal"
+            >
+              <X size={16} />
+            </button>
+
+            <div style={{ textAlign: 'center', marginBottom: 18 }}>
+              <div 
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: '50%',
+                  background: '#DCFCE7',
+                  color: '#16A34A',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 12,
+                  boxShadow: '0 4px 12px rgba(22, 163, 74, 0.2)'
+                }}
+              >
+                <MessageSquare size={26} />
+              </div>
+              <h3 className="auth-modal-title" style={{ fontSize: '1.25rem', marginBottom: 6 }}>
+                WhatsApp Verification
+              </h3>
+              <p className="auth-modal-desc" style={{ fontSize: '0.85rem', color: '#4B5563', lineHeight: 1.5 }}>
+                We've sent a 6-digit verification code via WhatsApp to <strong style={{ color: '#15803D' }}>+{form.phone}</strong>.
+              </p>
+            </div>
+
+            {otpError && (
+              <div className="auth-modal-alert-error" style={{ marginBottom: 16 }}>
+                {otpError}
+              </div>
+            )}
+
+            <form onSubmit={handleVerifyOtpSubmit} className="auth-form-grid">
+              <div className="auth-field">
+                <label className="auth-label" style={{ textAlign: 'center', display: 'block', marginBottom: 8 }}>
+                  Enter 6-Digit Verification Code <span className="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  className="auth-input text-center"
+                  placeholder="••••••"
+                  value={whatsappOtp}
+                  onChange={e => setWhatsappOtp(e.target.value.replace(/\D/g, ''))}
+                  autoFocus
+                  required
+                  style={{
+                    letterSpacing: '0.4em',
+                    fontWeight: 800,
+                    textAlign: 'center',
+                    fontSize: '1.4rem',
+                    height: 50,
+                    borderRadius: 12,
+                    border: '2px solid #86EFAC',
+                    background: '#F0FDF4',
+                    color: '#15803D'
+                  }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="auth-submit-action"
+                disabled={otpLoading || whatsappOtp.length !== 6}
+                style={{
+                  marginTop: 10,
+                  background: '#16A34A',
+                  color: '#FFFFFF',
+                  height: 46,
+                  fontSize: '0.95rem'
+                }}
+              >
+                {otpLoading ? (
+                  <>
+                    <Loader2 size={16} className="spin-fast" />
+                    <span>Verifying Code...</span>
+                  </>
+                ) : (
+                  <span>Verify & Complete Registration</span>
+                )}
+              </button>
+
+              {/* Resend OTP Section */}
+              <div style={{ textAlign: 'center', marginTop: 14, fontSize: '0.82rem', color: '#6B7280' }}>
+                {canResend ? (
+                  <button
+                    type="button"
+                    onClick={handleResendOtp}
+                    disabled={otpLoading}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#16A34A',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      textDecoration: 'underline'
+                    }}
+                  >
+                    Didn't receive code? Resend on WhatsApp 📲
+                  </button>
+                ) : (
+                  <span>Resend code in <strong>00:{otpTimer < 10 ? `0${otpTimer}` : otpTimer}</strong></span>
+                )}
+              </div>
+
+              <div style={{ textAlign: 'center', marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setOtpModalOpen(false)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#9CA3AF',
+                    fontSize: '0.78rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                  ← Edit mobile number or details
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -1,0 +1,86 @@
+import axios from 'axios';
+
+/**
+ * Normalizes phone number into international format (e.g. 919876543210)
+ */
+export const formatPhoneNumber = (phone) => {
+  if (!phone) return '';
+  const digits = String(phone).replace(/\D/g, '');
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits;
+  }
+  return digits;
+};
+
+/**
+ * Dispatches an approved WhatsApp authentication OTP template via Click2API
+ * @param {string} phone - Target phone number
+ * @param {string|number} otp - 6-digit OTP code
+ */
+export const sendWhatsAppOtp = async (phone, otp) => {
+  const formattedPhone = formatPhoneNumber(phone);
+  if (!formattedPhone || formattedPhone.length < 10) {
+    throw new Error('Invalid mobile phone number for WhatsApp delivery');
+  }
+
+  const apiUrl = process.env.CLICK2API_URL || 'https://crm.click2api.in/api/v1/messages';
+  const apiKey = process.env.CLICK2API_KEY || 'c3ViaGFzaHBhdGlsMjAwOUBnbWFpbC5jb20=';
+  const channelId = process.env.CLICK2API_CHANNEL_ID || '6a9fbc5e2bf1bac6247116b7';
+  const templateName = process.env.CLICK2API_TEMPLATE_NAME || 'login';
+
+  const payload = {
+    channel_id: channelId,
+    to: formattedPhone,
+    recipient_type: 'individual',
+    type: 'template',
+    template: {
+      language: {
+        policy: 'deterministic',
+        code: 'en'
+      },
+      name: templateName,
+      components: [
+        {
+          type: 'body',
+          parameters: [
+            {
+              type: 'text',
+              text: String(otp)
+            }
+          ]
+        },
+        {
+          type: 'button',
+          sub_type: 'url',
+          index: 0,
+          parameters: [
+            {
+              type: 'text',
+              text: String(otp)
+            }
+          ]
+        }
+      ]
+    }
+  };
+
+  try {
+    const response = await axios.post(apiUrl, payload, {
+      headers: {
+        'Content-Type': 'application/json',
+        'api-key': apiKey,
+        'Authorization': apiKey
+      },
+      timeout: 10000
+    });
+
+    console.log(`[WHATSAPP SUCCESS] OTP ${otp} dispatched via Click2API to +${formattedPhone}:`, response.data);
+    return { success: true, data: response.data };
+  } catch (error) {
+    console.error(`[WHATSAPP ERROR] Failed to dispatch OTP to +${formattedPhone}:`, error.response?.data || error.message);
+    throw new Error(error.response?.data?.message || error.response?.data?.error || 'Failed to dispatch WhatsApp OTP');
+  }
+};

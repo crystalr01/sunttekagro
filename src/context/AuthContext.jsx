@@ -48,6 +48,68 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const sendRegistrationOtp = async (name, email, password, phone) => {
+    try {
+      const response = await fetch(`${API_URL}/send-registration-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, phone }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to send WhatsApp verification code');
+      }
+
+      return { success: true, data };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  };
+
+  const verifyRegistrationOtp = async (phone, otp) => {
+    try {
+      const response = await fetch(`${API_URL}/verify-registration-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, otp }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'OTP verification failed');
+      }
+
+      setUser(data);
+      setToken(data.token);
+      sessionStorage.setItem('userInfo', JSON.stringify(data));
+      sessionStorage.setItem('userToken', data.token);
+
+      return { success: true, data };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  };
+
+  const resendRegistrationOtp = async (phone) => {
+    try {
+      const response = await fetch(`${API_URL}/resend-registration-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to resend code');
+      }
+
+      return { success: true, data };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  };
+
   const register = async (name, email, password, phone) => {
     try {
       const response = await fetch(`${API_URL}/register`, {
@@ -105,7 +167,18 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, deactivateAccount }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      token, 
+      loading, 
+      login, 
+      register, 
+      sendRegistrationOtp, 
+      verifyRegistrationOtp, 
+      resendRegistrationOtp, 
+      logout, 
+      deactivateAccount 
+    }}>
       {children}
     </AuthContext.Provider>
   );

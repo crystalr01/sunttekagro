@@ -2,12 +2,16 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 import { sendEmail } from '../utils/sendEmail.js';
+import { sendWhatsAppOtp, formatPhoneNumber } from '../utils/sendWhatsAppOtp.js';
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'Sunttekagro_secret_jwt_key_2026_super_secure', {
     expiresIn: '30d',
   });
 };
+
+// In-memory store for pending WhatsApp registrations
+const pendingRegistrations = new Map();
 
 // @desc    Register a new user
 // @route   POST /api/auth/register
@@ -48,6 +52,173 @@ export const registerUser = async (req, res, next) => {
       email: user.email,
       role: user.role,
       token: generateToken(user.id)
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Send WhatsApp OTP for registration
+// @route   POST /api/auth/send-registration-otp
+export const sendRegistrationOtp = async (req, res, next) => {
+  try {
+    const { name, email, password, phone } = req.body;
+    if (!name || !email || !password || !phone) {
+      res.status(400);
+      throw new Error('Please provide full name, email, password, and WhatsApp phone number.');
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const formattedPhone = formatPhoneNumber(phone);
+
+    if (!formattedPhone || formattedPhone.length < 10) {
+      res.status(400);
+      throw new Error('Please enter a valid 10-digit mobile number.');
+    }
+
+    // Check if user already exists with this email
+    const userExists = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: 'insensitive' } }
+    });
+    if (userExists) {
+      res.status(400);
+      throw new Error('An account already exists with this email address.');
+    }
+
+    // Check if phone number already registered
+    const phoneExists = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { phone: phone.trim() },
+          { phone: formattedPhone },
+          { phone: formattedPhone.slice(2) }
+        ]
+      }
+    });
+    if (phoneExists) {
+      res.status(400);
+      throw new Error('This WhatsApp mobile number is already registered.');
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      res.status(400);
+      throw new Error('Password must be at least 8 characters long and include an uppercase letter, lowercase letter, number, and special character.');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    pendingRegistrations.set(formattedPhone, {
+      name: name.trim(),
+      email: normalizedEmail,
+      phone: formattedPhone,
+      rawPhone: phone.trim(),
+      password: hashedPassword,
+      otp,
+      expires
+    });
+
+    console.log(`[AUTH] WhatsApp Registration OTP generated for +${formattedPhone}: ${otp}`);
+
+    // Send WhatsApp OTP via Click2API
+    await sendWhatsAppOtp(formattedPhone, otp);
+
+    res.status(200).json({
+      success: true,
+      message: `Verification code sent to WhatsApp number +${formattedPhone}`,
+      phone: formattedPhone
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Verify WhatsApp OTP and complete registration
+// @route   POST /api/auth/verify-registration-otp
+export const verifyRegistrationOtp = async (req, res, next) => {
+  try {
+    const { phone, otp } = req.body;
+    if (!phone || !otp) {
+      res.status(400);
+      throw new Error('Phone number and OTP code are required.');
+    }
+
+    const formattedPhone = formatPhoneNumber(phone);
+    const pendingData = pendingRegistrations.get(formattedPhone);
+
+    if (!pendingData) {
+      res.status(400);
+      throw new Error('No pending registration session found or code expired. Please fill the registration form again.');
+    }
+
+    if (Date.now() > pendingData.expires) {
+      pendingRegistrations.delete(formattedPhone);
+      res.status(400);
+      throw new Error('Verification code has expired. Please request a new code.');
+    }
+
+    if (pendingData.otp !== String(otp).trim()) {
+      res.status(400);
+      throw new Error('Incorrect verification code. Please check WhatsApp and try again.');
+    }
+
+    // Create verified user
+    const user = await prisma.user.create({
+      data: {
+        name: pendingData.name,
+        email: pendingData.email,
+        password: pendingData.password,
+        phone: pendingData.rawPhone || pendingData.phone
+      }
+    });
+
+    // Clean up temporary OTP store
+    pendingRegistrations.delete(formattedPhone);
+
+    console.log(`[AUTH] User successfully registered via WhatsApp OTP: ${user.email} (+${formattedPhone})`);
+
+    res.status(201).json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      token: generateToken(user.id)
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Resend WhatsApp OTP
+// @route   POST /api/auth/resend-registration-otp
+export const resendRegistrationOtp = async (req, res, next) => {
+  try {
+    const { phone } = req.body;
+    const formattedPhone = formatPhoneNumber(phone);
+    const pendingData = pendingRegistrations.get(formattedPhone);
+
+    if (!pendingData) {
+      res.status(400);
+      throw new Error('Registration session expired. Please submit the form again.');
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    pendingData.otp = otp;
+    pendingData.expires = Date.now() + 10 * 60 * 1000;
+    pendingRegistrations.set(formattedPhone, pendingData);
+
+    console.log(`[AUTH] Resent WhatsApp Registration OTP for +${formattedPhone}: ${otp}`);
+    await sendWhatsAppOtp(formattedPhone, otp);
+
+    res.status(200).json({
+      success: true,
+      message: `A new code has been sent to WhatsApp number +${formattedPhone}`
     });
   } catch (error) {
     next(error);
