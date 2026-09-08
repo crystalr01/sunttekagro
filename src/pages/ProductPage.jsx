@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Heart, Share2, Shield, Truck, RotateCcw, MessageCircle, Ruler, Maximize2, Star, Gift, Zap } from 'lucide-react';
+import { ShoppingCart, Heart, Share2, Shield, Truck, RotateCcw, MessageCircle, Ruler, Maximize2, Star, Gift, Zap, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../api/axios';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -17,6 +17,54 @@ import RewardsClubWidget from '../components/ui/RewardsClubWidget';
 import ImageZoom from '../components/ui/ImageZoom';
 
 const tabs = ['Description', 'Care Guide', 'Reviews'];
+
+const parseProductDescription = (rawText) => {
+  if (!rawText) return { intro: '', points: [] };
+  const text = String(rawText).trim();
+
+  // If text has bullet symbols like ■, •, etc.
+  if (text.includes('■') || text.includes('•')) {
+    const firstBulletIdx = text.search(/[■•]/);
+    let intro = '';
+    let bulletSection = text;
+
+    if (firstBulletIdx > 0) {
+      intro = text.substring(0, firstBulletIdx).trim();
+      bulletSection = text.substring(firstBulletIdx);
+    }
+
+    const points = bulletSection
+      .split(/[■•]/)
+      .map(p => p.trim())
+      .filter(p => p.length > 0);
+
+    return { intro, points };
+  }
+
+  // If text has newlines
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length > 1) {
+    const hasBulletPrefixes = lines.some(l => /^[-*•■–✓✔\d+.]\s+/.test(l));
+    if (hasBulletPrefixes) {
+      const points = [];
+      let intro = '';
+      lines.forEach(l => {
+        if (/^[-*•■–✓✔\d+.]\s+/.test(l)) {
+          points.push(l.replace(/^[-*•■–✓✔\d+.]\s+/, '').trim());
+        } else if (points.length === 0) {
+          intro = intro ? `${intro} ${l}` : l;
+        } else {
+          points.push(l);
+        }
+      });
+      return { intro, points };
+    }
+
+    return { intro: '', points: lines };
+  }
+
+  return { intro: text, points: [] };
+};
 
 const ProductPage = () => {
   const { slug } = useParams();
@@ -337,7 +385,8 @@ const ProductPage = () => {
               {discount > 0 && <span className="price-discount">{discount}% OFF</span>}
             </div>
 
-            {/* Courier / Delivery Charges Badge */}
+            {/* Courier / Delivery Charges Badge - Commented out as requested */}
+            {/*
             <div style={{
               display: 'flex',
               alignItems: 'center',
@@ -376,6 +425,7 @@ const ProductPage = () => {
                 </div>
               </div>
             </div>
+            */}
 
             {/* Reward Points Widget */}
             {product.rewardPoints > 0 && (
@@ -532,9 +582,7 @@ const ProductPage = () => {
                 {[
                   { 
                     icon: <Truck size={16} />, 
-                    text: isExtraCourier 
-                      ? (hasSpecificCourierCharge ? `Courier charges: ₹${courierCharge} extra` : 'Extra Courier Charges') 
-                      : 'Free delivery included in price' 
+                    text: 'Fast & Safe Doorstep Delivery' 
                   },
                   { icon: <Shield size={16} />, text: 'Trusted by Farmers' },
                   { icon: <RotateCcw size={16} />, text: 'Quality Assured' },
@@ -571,9 +619,65 @@ const ProductPage = () => {
               </div>
 
               <div role="tabpanel">
-                {activeTab === 'Description' && (
-                  <p className="product-description">{product.description}</p>
-                )}
+                {activeTab === 'Description' && (() => {
+                  const { intro, points } = parseProductDescription(product.description);
+
+                  if (!intro && points.length === 0) {
+                    return <p className="product-description" style={{ margin: 0 }}>No description available.</p>;
+                  }
+
+                  return (
+                    <div className="product-description-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {intro && (
+                        <p className="product-description-intro" style={{ 
+                          fontSize: '0.92rem', 
+                          color: 'var(--text-dark)', 
+                          lineHeight: 1.6, 
+                          margin: '0 0 4px 0',
+                          fontWeight: points.length > 0 ? 500 : 400
+                        }}>
+                          {intro}
+                        </p>
+                      )}
+
+                      {points.length > 0 && (
+                        <ul className="product-points-list" style={{ 
+                          listStyle: 'none', 
+                          padding: 0, 
+                          margin: 0, 
+                          display: 'flex', 
+                          flexDirection: 'column', 
+                          gap: '6px' 
+                        }}>
+                          {points.map((point, index) => (
+                            <li 
+                              key={index}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: '8px',
+                                padding: '2px 0',
+                                fontSize: '0.88rem',
+                                color: 'var(--text-medium)',
+                                lineHeight: 1.55
+                              }}
+                            >
+                              <CheckCircle2 
+                                size={15} 
+                                style={{ 
+                                  color: 'var(--green-primary)', 
+                                  marginTop: '3px', 
+                                  flexShrink: 0 
+                                }} 
+                              />
+                              <span style={{ flex: 1 }}>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })()}
                 {activeTab === 'Care Guide' && product.careGuide && (
                   <div className="care-guide-grid">
                     {Object.entries(product.careGuide)

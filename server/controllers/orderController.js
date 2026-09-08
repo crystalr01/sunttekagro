@@ -4,7 +4,21 @@ import prisma from '../config/prisma.js';
 // @route   POST /api/orders
 export const createOrder = async (req, res, next) => {
   try {
-    const { items, shippingAddress, paymentMethod, totalAmount, pointsUsed } = req.body;
+    const { 
+      items, 
+      shippingAddress, 
+      paymentMethod, 
+      totalAmount, 
+      pointsUsed, 
+      subtotal, 
+      discountAmount, 
+      gstAmount, 
+      gstRate, 
+      deliveryFee, 
+      handlingFee,
+      itemCourierCharges,
+      baseDeliveryFee
+    } = req.body;
 
     if (!items || items.length === 0) {
       res.status(400);
@@ -43,6 +57,15 @@ export const createOrder = async (req, res, next) => {
 
       const orderIdStr = `Sunttekagro-${Math.floor(10000 + Math.random() * 90000)}`;
 
+      const isOnline = paymentMethod === 'online' || paymentMethod === 'cashfree' || paymentMethod === 'card' || paymentMethod === 'upi';
+
+      const resolvedItemCourier = itemCourierCharges !== undefined 
+        ? Number(itemCourierCharges) 
+        : (shippingAddress?.itemCourierCharges !== undefined ? Number(shippingAddress.itemCourierCharges) : 0);
+      const resolvedBaseDelivery = baseDeliveryFee !== undefined 
+        ? Number(baseDeliveryFee) 
+        : (shippingAddress?.baseDeliveryFee !== undefined ? Number(shippingAddress.baseDeliveryFee) : 0);
+
       const order = await tx.order.create({
         data: {
           orderId: orderIdStr,
@@ -51,16 +74,30 @@ export const createOrder = async (req, res, next) => {
           pointsEarned,
           pointsUsed: pointsToDeduct,
           paymentMethod,
-          paymentStatus: paymentMethod === 'cod' ? 'PENDING' : 'PAID',
-          shippingAddress,
+          paymentStatus: 'PENDING',
+          status: isOnline ? 'PENDING' : 'PLACED',
+          shippingAddress: {
+            ...(typeof shippingAddress === 'object' && shippingAddress !== null ? shippingAddress : {}),
+            subtotal: subtotal !== undefined ? Number(subtotal) : undefined,
+            discountAmount: discountAmount !== undefined ? Number(discountAmount) : undefined,
+            gstAmount: gstAmount !== undefined ? Number(gstAmount) : undefined,
+            gstRate: gstRate !== undefined ? Number(gstRate) : undefined,
+            deliveryFee: deliveryFee !== undefined ? Number(deliveryFee) : undefined,
+            baseDeliveryFee: resolvedBaseDelivery,
+            itemCourierCharges: resolvedItemCourier,
+            handlingFee: handlingFee !== undefined ? Number(handlingFee) : undefined,
+          },
           items: {
-            create: items.map(item => ({
-              productId: item.productId || item.id,
-              name: item.name,
-              image: item.image,
-              price: item.price,
-              quantity: item.quantity
-            }))
+            create: items.map(item => {
+              const variantSize = item.variant?.size && item.variant.size !== 'Default' ? ` (${item.variant.size})` : '';
+              return {
+                productId: item.productId || item.id,
+                name: item.name && !item.name.includes('(') ? `${item.name}${variantSize}` : item.name,
+                image: item.image || '',
+                price: Number(item.variant?.price || item.price),
+                quantity: item.quantity
+              };
+            })
           },
         }
       });
@@ -98,11 +135,17 @@ export const createOrder = async (req, res, next) => {
         }
       }
 
-      if (user && (pointsToDeduct > 0 || pointsEarned > 0)) {
-        await tx.user.update({
-          where: { id: user.id },
-          data: { walletPoints: { increment: pointsEarned - pointsToDeduct } }
-        });
+      if (user && !isOnline && (pointsToDeduct > 0 || pointsEarned > 0)) {
+        // For COD: deduct pointsToDeduct and award pointsEarned right away because COD order is PLACED
+        // For Online: deduction and awards happen only in verifyPayment after Cashfree confirms PAID!
+        const pointIncrement = pointsEarned - pointsToDeduct;
+
+        if (pointIncrement !== 0) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { walletPoints: { increment: pointIncrement } }
+          });
+        }
 
         if (pointsToDeduct > 0) {
           await tx.rewardTransaction.create({
@@ -145,7 +188,15 @@ export const createOrder = async (req, res, next) => {
 export const getMyOrders = async (req, res, next) => {
   try {
     const orders = await prisma.order.findMany({
-      where: { userId: req.user.id },
+      where: {
+        userId: req.user.id,
+        NOT: {
+          AND: [
+            { paymentMethod: { in: ['online', 'cashfree', 'card', 'upi'] } },
+            { paymentStatus: { in: ['PENDING', 'UNPAID', 'CANCELLED', 'FAILED'] } }
+          ]
+        }
+      },
       include: { items: true },
       orderBy: { createdAt: 'desc' }
     });
@@ -320,6 +371,14 @@ export const cancelOrder = async (req, res, next) => {
 export const getAllOrders = async (req, res, next) => {
   try {
     const orders = await prisma.order.findMany({
+      where: {
+        NOT: {
+          AND: [
+            { paymentMethod: { in: ['online', 'cashfree', 'card', 'upi'] } },
+            { paymentStatus: { in: ['PENDING', 'UNPAID', 'CANCELLED', 'FAILED'] } }
+          ]
+        }
+      },
       include: { items: true, user: { select: { id: true, name: true, email: true } } },
       orderBy: { createdAt: 'desc' }
     });

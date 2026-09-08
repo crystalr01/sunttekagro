@@ -4,6 +4,7 @@ import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, C
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { coupons, validateCoupon } from '../data/coupons';
+import { getSiteChargesSettings } from '../utils/siteSettings';
 
 const CartPage = () => {
   const { items, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
@@ -35,8 +36,24 @@ const CartPage = () => {
     showToast('Coupon code removed', 'cart');
   };
 
-  const freeShipping = true;
-  const finalTotal = Math.max(0, totalPrice - discountAmount);
+  const [chargesSettings, setChargesSettings] = useState(() => getSiteChargesSettings());
+
+  const totalItemCourierCharges = items.reduce((acc, item) => {
+    const cType = item.courierType || item.careGuide?.courierType;
+    const rawCharge = item.courierCharge !== undefined ? item.courierCharge : item.careGuide?.courierCharge;
+    const charge = (cType === 'extra' && rawCharge) ? parseFloat(rawCharge) : 0;
+    return acc + (charge * item.quantity);
+  }, 0);
+
+  const subTotalAfterDiscount = Math.max(0, totalPrice - discountAmount);
+  const isFreeDelivery = subTotalAfterDiscount >= Number(chargesSettings.freeShippingThreshold || 999);
+  const baseDeliveryFee = isFreeDelivery ? 0 : Number(chargesSettings.shippingFee || 0);
+  const totalDeliveryFee = totalItemCourierCharges + baseDeliveryFee;
+  const handlingFee = Number(chargesSettings.handlingFee || 0);
+  const gstRate = Number(chargesSettings.gstRate || 0);
+  const isGstExtra = chargesSettings.gstType === 'exclusive';
+  const gstAmount = isGstExtra ? Math.round((subTotalAfterDiscount * gstRate) / 100) : 0;
+  const finalTotal = Math.max(0, subTotalAfterDiscount + gstAmount + totalDeliveryFee + handlingFee);
 
   return (
     <div style={{ background: '#FAF9F6', minHeight: '80vh' }}>
@@ -99,7 +116,12 @@ const CartPage = () => {
                             <Link to={`/products/${item.slug}`} style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-dark)', textDecoration: 'none', display: 'block', marginBottom: 2 }}>
                               {item.name}
                             </Link>
-                            {item.variant && <span style={{ fontSize: '0.76rem', color: 'var(--text-light)' }}>Size: {item.variant.size}</span>}
+                            {item.variant && <span style={{ fontSize: '0.76rem', color: 'var(--text-light)', display: 'block' }}>Size: {item.variant.size}</span>}
+                            {((item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0) && (
+                              <span style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 700, color: '#EA580C', background: '#FFF7ED', border: '1px solid #FED7AA', padding: '1px 6px', borderRadius: 4, marginTop: 4 }}>
+                                🚚 +₹{item.courierCharge || item.careGuide?.courierCharge} Extra Courier / item
+                              </span>
+                            )}
                             <button
                               onClick={() => removeFromCart(item.id, item.variant?.id)}
                               style={{ background: 'none', border: 'none', color: 'var(--accent-red)', fontSize: '0.78rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, marginTop: 6, fontWeight: 500 }}
@@ -223,12 +245,33 @@ const CartPage = () => {
                     </div>
                   )}
 
+                  {gstRate > 0 && isGstExtra && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
+                      <span>Estimated GST ({gstRate}%)</span>
+                      <span style={{ fontWeight: 600 }}>+₹{gstAmount}</span>
+                    </div>
+                  )}
+
+                  {totalItemCourierCharges > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#EA580C' }}>
+                      <span>Product Courier Charges</span>
+                      <span style={{ fontWeight: 700 }}>+₹{totalItemCourierCharges}</span>
+                    </div>
+                  )}
+
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
-                    <span>Delivery Fee</span>
-                    <span style={{ fontWeight: 600, color: freeShipping ? 'var(--green-primary)' : 'var(--text-dark)' }}>
-                      {freeShipping ? 'FREE 🚚' : '₹99'}
+                    <span>Store Delivery Fee</span>
+                    <span style={{ fontWeight: 700, color: isFreeDelivery ? 'var(--green-primary)' : 'var(--text-dark)' }}>
+                      {isFreeDelivery ? 'FREE 🚚' : `₹${baseDeliveryFee}`}
                     </span>
                   </div>
+
+                  {handlingFee > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
+                      <span>Packaging & Handling</span>
+                      <span style={{ fontWeight: 600 }}>+₹{handlingFee}</span>
+                    </div>
+                  )}
 
                   <div style={{ height: 1, background: 'var(--border-light)', margin: '4px 0' }} />
 

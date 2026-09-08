@@ -62,20 +62,8 @@ const OrdersPage = () => {
 
   const isPaidOrder = (order) => {
     if (!order) return false;
-    const method = (order.paymentMethod || '').toLowerCase();
     const status = (order.paymentStatus || '').toUpperCase();
-    
-    // Explicit COD or Cash On Delivery is not paid
-    if (method === 'cod' || method === 'cash on delivery' || method.includes('cash')) {
-      return false;
-    }
-    
-    // Explicit paid status or online prepaid methods
-    if (status === 'PAID' || status === 'SUCCESS') {
-      return true;
-    }
-    
-    return method === 'online' || method === 'cashfree' || method === 'card' || method === 'upi' || method === 'prepaid';
+    return status === 'PAID' || status === 'SUCCESS';
   };
 
   const handleCancelOrder = async () => {
@@ -86,14 +74,14 @@ const OrdersPage = () => {
         showToast('Please select a refund method', 'error');
         return;
       }
-      if (refundMethod === 'Bank Transfer') {
-        if (!refundDetails.accountName || !refundDetails.accountNumber || !refundDetails.ifsc) {
-          showToast('Please fill all bank details', 'error');
+      if (['PhonePe', 'Google Pay', 'Paytm', 'UPI'].includes(refundMethod)) {
+        if (!refundDetails.upiId || !refundDetails.upiId.trim()) {
+          showToast(`Please enter your ${refundMethod} UPI ID or Mobile Number`, 'error');
           return;
         }
-      } else if (refundMethod === 'UPI') {
-        if (!refundDetails.upiId) {
-          showToast('Please enter your UPI ID', 'error');
+      } else if (refundMethod === 'Bank Transfer') {
+        if (!refundDetails.accountName || !refundDetails.accountNumber || !refundDetails.ifsc) {
+          showToast('Please fill all bank details', 'error');
           return;
         }
       }
@@ -103,11 +91,17 @@ const OrdersPage = () => {
       const payload = isPaid
         ? {
             refundMethod,
-            refundDetails: refundMethod === 'UPI' ? { upiId: refundDetails.upiId } : {
-              accountName: refundDetails.accountName,
-              accountNumber: refundDetails.accountNumber,
-              ifsc: refundDetails.ifsc
-            }
+            refundDetails: ['PhonePe', 'Google Pay', 'Paytm', 'UPI'].includes(refundMethod)
+              ? {
+                  method: refundMethod,
+                  upiOrMobile: refundDetails.upiId.trim()
+                }
+              : {
+                  accountName: refundDetails.accountName.trim(),
+                  accountNumber: refundDetails.accountNumber.trim(),
+                  ifsc: refundDetails.ifsc.trim().toUpperCase(),
+                  bankName: (refundDetails.bankName || '').trim()
+                }
           }
         : {
             refundMethod: null,
@@ -149,7 +143,7 @@ const OrdersPage = () => {
   };
 
   const filteredOrders = orders.filter(order => {
-    const matchesFilter = filter === 'ALL' || order.status === filter || (filter === 'PENDING' && ['PLACED', 'PACKING', 'PROCESSING'].includes(order.status));
+    const matchesFilter = filter === 'ALL' || order.status === filter || (filter === 'PENDING' && ['PLACED', 'PACKING', 'PROCESSING', 'PENDING', 'CONFIRMED'].includes(order.status));
     
     const searchLower = searchQuery.toLowerCase();
     const matchesSearch = (order.orderId || '').toLowerCase().includes(searchLower) || 
@@ -164,8 +158,27 @@ const OrdersPage = () => {
       case 'CANCELLED': return { bg: '#FFEBEE', text: '#D32F2F', label: 'Cancelled' };
       case 'SHIPPED': return { bg: '#FFF3E0', text: '#E65100', label: 'Shipped' };
       case 'OUT_FOR_DELIVERY': return { bg: '#E3F2FD', text: '#1565C0', label: 'Out for Delivery' };
-      default: return { bg: '#FFF8E1', text: '#F57F17', label: status };
+      case 'CONFIRMED': return { bg: '#E8F5E9', text: '#2E7D32', label: 'Confirmed' };
+      case 'PLACED': return { bg: '#E3F2FD', text: '#1565C0', label: 'Placed' };
+      case 'PENDING': return { bg: '#FFF8E1', text: '#F57F17', label: 'Payment Pending' };
+      default: return { bg: '#FFF8E1', text: '#F57F17', label: status || 'Pending' };
     }
+  };
+
+  const getPaymentBadge = (order) => {
+    const status = (order.paymentStatus || '').toUpperCase();
+    const method = (order.paymentMethod || '').toLowerCase();
+    
+    if (status === 'PAID' || status === 'SUCCESS') {
+      return { bg: '#E8F5E9', text: '#2E7D32', label: 'Paid' };
+    }
+    if (status === 'FAILED' || status === 'CANCELLED' || order.status === 'CANCELLED') {
+      return { bg: '#FFEBEE', text: '#D32F2F', label: status === 'CANCELLED' ? 'Payment Cancelled' : 'Payment Failed' };
+    }
+    if (method === 'cod') {
+      return { bg: '#E0F2F1', text: '#00695C', label: 'COD' };
+    }
+    return { bg: '#FFF8E1', text: '#F57F17', label: 'Payment Pending' };
   };
 
   return (
@@ -309,7 +322,7 @@ const OrdersPage = () => {
                 </div>
                 
                 <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     <div style={{ fontSize: '0.75rem', color: '#111111', fontWeight: 700 }}>
                       Order # <span style={{ color: '#555', fontWeight: 600 }}>{order.orderId}</span>
                     </div>
@@ -325,6 +338,23 @@ const OrdersPage = () => {
                     }}>
                       {statusDetails.label}
                     </span>
+                    {(() => {
+                      const payBadge = getPaymentBadge(order);
+                      return (
+                        <span style={{
+                          background: payBadge.bg,
+                          color: payBadge.text,
+                          padding: '2px 8px',
+                          borderRadius: 12,
+                          fontSize: '0.65rem',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em'
+                        }}>
+                          {payBadge.label}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                     <button onClick={() => setSelectedInvoiceOrder(order)} style={{ color: 'var(--green-primary)', background: 'none', border: 'none', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 2, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-dark)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--green-primary)'}>
@@ -444,26 +474,117 @@ const OrdersPage = () => {
             {isPaidOrder(cancellingOrder) && (
               <>
                 <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Select Refund Method <span style={{ color: 'red' }}>*</span></label>
-                  <select 
-                    className="form-input" 
-                    value={refundMethod} 
-                    onChange={(e) => setRefundMethod(e.target.value)}
-                    style={{ width: '100%' }}
-                  >
-                    <option value="">-- Select --</option>
-                    <option value="UPI">UPI</option>
-                    <option value="Bank Transfer">Bank Transfer</option>
-                  </select>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>
+                    Select Refund Destination <span style={{ color: 'red' }}>*</span>
+                  </label>
+                  
+                  {/* Visual Option Selector */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, marginBottom: 14 }}>
+                    {[
+                      { id: 'PhonePe', label: 'PhonePe', icon: '🟣', sub: 'UPI / Mobile' },
+                      { id: 'Google Pay', label: 'Google Pay', icon: '🔵', sub: 'UPI / Mobile' },
+                      { id: 'Paytm', label: 'Paytm', icon: '🔷', sub: 'UPI / Mobile' },
+                      { id: 'UPI', label: 'Other UPI', icon: '⚡', sub: 'BHIM / Any Bank' },
+                      { id: 'Bank Transfer', label: 'Bank Transfer', icon: '🏦', sub: 'NEFT / IMPS', fullWidth: true }
+                    ].map(method => (
+                      <button
+                        key={method.id}
+                        type="button"
+                        onClick={() => setRefundMethod(method.id)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: '10px 12px',
+                          borderRadius: 10,
+                          border: refundMethod === method.id ? '2px solid var(--green-primary)' : '1px solid #E0E0E0',
+                          background: refundMethod === method.id ? 'rgba(39, 174, 96, 0.08)' : '#FFFFFF',
+                          cursor: 'pointer',
+                          gridColumn: method.fullWidth ? 'span 2' : 'span 1',
+                          transition: 'all 0.15s ease',
+                          textAlign: 'left'
+                        }}
+                      >
+                        <span style={{ fontSize: '1.2rem' }}>{method.icon}</span>
+                        <div>
+                          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: refundMethod === method.id ? 'var(--green-primary)' : '#111827' }}>
+                            {method.label}
+                          </div>
+                          <div style={{ fontSize: '0.68rem', color: '#6B7280' }}>
+                            {method.sub}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                {refundMethod === 'UPI' && (
+                {refundMethod === 'PhonePe' && (
                   <div style={{ marginBottom: 20 }}>
-                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>UPI ID <span style={{ color: 'red' }}>*</span></label>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>
+                      PhonePe UPI ID or Registered Mobile Number <span style={{ color: 'red' }}>*</span>
+                    </label>
                     <input 
                       type="text" 
                       className="form-input" 
-                      placeholder="e.g. name@okhdfcbank" 
+                      placeholder="e.g. 9876543210@ybl, 9876543210@ibl, or 9876543210" 
+                      value={refundDetails.upiId}
+                      onChange={(e) => setRefundDetails({...refundDetails, upiId: e.target.value})}
+                      style={{ width: '100%' }}
+                    />
+                    <span style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: 4, display: 'block' }}>
+                      Refund will be processed directly to your PhonePe account.
+                    </span>
+                  </div>
+                )}
+
+                {refundMethod === 'Google Pay' && (
+                  <div style={{ marginBottom: 20 }}>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>
+                      Google Pay UPI ID or Mobile Number <span style={{ color: 'red' }}>*</span>
+                    </label>
+                    <input 
+                      type="text" 
+                      className="form-input" 
+                      placeholder="e.g. username@okhdfcbank, username@okaxis, or 9876543210" 
+                      value={refundDetails.upiId}
+                      onChange={(e) => setRefundDetails({...refundDetails, upiId: e.target.value})}
+                      style={{ width: '100%' }}
+                    />
+                    <span style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: 4, display: 'block' }}>
+                      Refund will be credited to your Google Pay linked bank account.
+                    </span>
+                  </div>
+                )}
+
+                {refundMethod === 'Paytm' && (
+                  <div style={{ marginBottom: 20 }}>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>
+                      Paytm UPI ID or Mobile Number <span style={{ color: 'red' }}>*</span>
+                    </label>
+                    <input 
+                      type="text" 
+                      className="form-input" 
+                      placeholder="e.g. 9876543210@paytm or 9876543210" 
+                      value={refundDetails.upiId}
+                      onChange={(e) => setRefundDetails({...refundDetails, upiId: e.target.value})}
+                      style={{ width: '100%' }}
+                    />
+                    <span style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: 4, display: 'block' }}>
+                      Refund will be transferred to your Paytm account.
+                    </span>
+                  </div>
+                )}
+
+                {refundMethod === 'UPI' && (
+                  <div style={{ marginBottom: 20 }}>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>
+                      UPI ID (BHIM / Any Bank) <span style={{ color: 'red' }}>*</span>
+                    </label>
+                    <input 
+                      type="text" 
+                      className="form-input" 
+                      placeholder="e.g. yourname@upi or mobile@bank" 
                       value={refundDetails.upiId}
                       onChange={(e) => setRefundDetails({...refundDetails, upiId: e.target.value})}
                       style={{ width: '100%' }}
@@ -472,18 +593,22 @@ const OrdersPage = () => {
                 )}
 
                 {refundMethod === 'Bank Transfer' && (
-                  <div style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Account Holder Name <span style={{ color: 'red' }}>*</span></label>
-                      <input type="text" className="form-input" value={refundDetails.accountName} onChange={(e) => setRefundDetails({...refundDetails, accountName: e.target.value})} style={{ width: '100%' }} />
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>Account Holder Name <span style={{ color: 'red' }}>*</span></label>
+                      <input type="text" className="form-input" placeholder="Name as per bank records" value={refundDetails.accountName} onChange={(e) => setRefundDetails({...refundDetails, accountName: e.target.value})} style={{ width: '100%' }} />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>Account Number <span style={{ color: 'red' }}>*</span></label>
-                      <input type="text" className="form-input" value={refundDetails.accountNumber} onChange={(e) => setRefundDetails({...refundDetails, accountNumber: e.target.value})} style={{ width: '100%' }} />
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>Account Number <span style={{ color: 'red' }}>*</span></label>
+                      <input type="text" className="form-input" placeholder="Bank Account Number" value={refundDetails.accountNumber} onChange={(e) => setRefundDetails({...refundDetails, accountNumber: e.target.value})} style={{ width: '100%' }} />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>IFSC Code <span style={{ color: 'red' }}>*</span></label>
-                      <input type="text" className="form-input" value={refundDetails.ifsc} onChange={(e) => setRefundDetails({...refundDetails, ifsc: e.target.value})} style={{ width: '100%' }} />
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>IFSC Code <span style={{ color: 'red' }}>*</span></label>
+                      <input type="text" className="form-input" placeholder="e.g. SBIN0001234" value={refundDetails.ifsc} onChange={(e) => setRefundDetails({...refundDetails, ifsc: e.target.value})} style={{ width: '100%', textTransform: 'uppercase' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>Bank Name (Optional)</label>
+                      <input type="text" className="form-input" placeholder="e.g. State Bank of India, HDFC" value={refundDetails.bankName || ''} onChange={(e) => setRefundDetails({...refundDetails, bankName: e.target.value})} style={{ width: '100%' }} />
                     </div>
                   </div>
                 )}

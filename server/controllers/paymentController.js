@@ -51,11 +51,16 @@ export const createPaymentSession = async (req, res, next) => {
 
     const origin = req.headers.origin || req.headers.referer || 'https://sunttekagro.com';
     const baseUrl = returnUrl || `${origin}/checkout`;
-    const cleanBaseUrl = baseUrl.split('?')[0];
+    let cleanBaseUrl = baseUrl.split('?')[0];
+
+    // Cashfree production PG strictly enforces https:// on return_url
+    if (cleanBaseUrl.startsWith('http://')) {
+      cleanBaseUrl = cleanBaseUrl.replace('http://', 'https://');
+    }
 
     const payload = {
       order_id: sanitizedOrderId,
-      order_amount: Number(order.totalAmount),
+      order_amount: Math.max(1, Number(Number(order.totalAmount).toFixed(2))),
       order_currency: 'INR',
       customer_details: {
         customer_id: sanitizedCustomerId,
@@ -117,22 +122,104 @@ export const verifyPayment = async (req, res, next) => {
 
     const orderStatus = response.data.order_status;
     
+    // Find the order in our database
+    const order = await prisma.order.findFirst({
+      where: {
+        OR: [
+          { id: rawDbOrderId },
+          { id: orderId }
+        ]
+      }
+    });
+
     if (orderStatus === 'PAID') {
-      try {
-        await prisma.order.updateMany({
-          where: {
-            OR: [
-              { id: rawDbOrderId },
-              { id: orderId }
-            ]
-          },
-          data: { paymentStatus: 'PAID' }
-        });
-      } catch (dbErr) {
-        console.warn('DB Order Status Update Note:', dbErr.message);
+      if (order && order.paymentStatus !== 'PAID') {
+        try {
+          await prisma.$transaction(async (tx) => {
+            await tx.order.update({
+              where: { id: order.id },
+              data: {
+                paymentStatus: 'PAID',
+                status: 'CONFIRMED'
+              }
+            });
+
+            // Deduct points used now that online payment is verified
+            if (order.userId && order.pointsUsed > 0) {
+              await tx.user.update({
+                where: { id: order.userId },
+                data: { walletPoints: { decrement: order.pointsUsed } }
+              });
+
+              await tx.rewardTransaction.create({
+                data: {
+                  userId: order.userId,
+                  orderId: order.id,
+                  type: 'REDEEMED',
+                  points: order.pointsUsed,
+                  description: `Redeemed points on order ${order.orderId}`
+                }
+              });
+            }
+
+            // Award earned points now that payment is confirmed
+            if (order.userId && order.pointsEarned > 0) {
+              await tx.user.update({
+                where: { id: order.userId },
+                data: { walletPoints: { increment: order.pointsEarned } }
+              });
+
+              await tx.rewardTransaction.create({
+                data: {
+                  userId: order.userId,
+                  orderId: order.id,
+                  type: 'EARNED',
+                  points: order.pointsEarned,
+                  description: `Earned points from order ${order.orderId}`
+                }
+              });
+            }
+          });
+        } catch (dbErr) {
+          console.warn('DB Order Status Update Note:', dbErr.message);
+        }
       }
       res.json({ success: true, orderId: rawDbOrderId, status: orderStatus });
     } else {
+      // Payment was cancelled, dropped, or failed
+      if (order && order.paymentStatus !== 'PAID' && ['USER_DROPPED', 'CANCELLED', 'FAILED', 'TERMINATED'].includes(orderStatus)) {
+        try {
+          await prisma.$transaction(async (tx) => {
+            await tx.order.update({
+              where: { id: order.id },
+              data: {
+                paymentStatus: orderStatus === 'USER_DROPPED' ? 'CANCELLED' : orderStatus,
+                status: 'CANCELLED'
+              }
+            });
+
+            // Refund points if used
+            if (order.userId && order.pointsUsed > 0) {
+              await tx.user.update({
+                where: { id: order.userId },
+                data: { walletPoints: { increment: order.pointsUsed } }
+              });
+
+              await tx.rewardTransaction.create({
+                data: {
+                  userId: order.userId,
+                  orderId: order.id,
+                  type: 'REFUNDED',
+                  points: order.pointsUsed,
+                  description: `Refunded points for cancelled order ${order.orderId}`
+                }
+              });
+            }
+          });
+        } catch (dbErr) {
+          console.warn('DB Order Cancel Note:', dbErr.message);
+        }
+      }
       res.json({ success: false, status: orderStatus });
     }
   } catch (error) {
@@ -142,4 +229,69 @@ export const verifyPayment = async (req, res, next) => {
     next(new Error(`Payment verification failed: ${errorDetails}`));
   }
 };
+
+// @desc    Explicitly cancel payment/order when user drops or cancels
+// @route   POST /api/payments/cancel
+// @access  Private
+export const cancelPayment = async (req, res, next) => {
+  try {
+    const { orderId } = req.body;
+    if (!orderId) {
+      res.status(400);
+      return next(new Error('Order ID is required'));
+    }
+
+    const rawDbOrderId = String(orderId).replace(/^order_/, '');
+    const order = await prisma.order.findFirst({
+      where: {
+        OR: [
+          { id: rawDbOrderId },
+          { id: orderId }
+        ]
+      }
+    });
+
+    if (!order) {
+      res.status(404);
+      return next(new Error('Order not found'));
+    }
+
+    // Only cancel if not already paid
+    if (order.paymentStatus !== 'PAID') {
+      await prisma.$transaction(async (tx) => {
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            paymentStatus: 'CANCELLED',
+            status: 'CANCELLED'
+          }
+        });
+
+        if (order.userId && order.pointsUsed > 0) {
+          await tx.user.update({
+            where: { id: order.userId },
+            data: { walletPoints: { increment: order.pointsUsed } }
+          });
+
+          await tx.rewardTransaction.create({
+            data: {
+              userId: order.userId,
+              orderId: order.id,
+              type: 'REFUNDED',
+              points: order.pointsUsed,
+              description: `Refunded points for cancelled payment on order ${order.orderId}`
+            }
+          });
+        }
+      });
+    }
+
+    res.json({ success: true, message: 'Payment and order cancelled successfully' });
+  } catch (error) {
+    console.error('Cancel Payment Error:', error);
+    res.status(500);
+    next(error);
+  }
+};
+
 

@@ -279,26 +279,14 @@ const StorePage = () => {
         justifyContent: 'flex-start',
         overflow: 'hidden'
       }}>
-        {/* Background Image */}
+        {/* Background Image with Integrated Gradient */}
         <div style={{
           position: 'absolute',
           top: 0, left: 0, right: 0, bottom: 0,
-          backgroundImage: 'url(/images/stores.png)',
+          backgroundImage: 'linear-gradient(90deg, rgba(8, 22, 15, 0.94) 0%, rgba(8, 22, 15, 0.78) 36%, rgba(8, 22, 15, 0.25) 55%, transparent 72%), url(/images/stores_hero_img.png)',
           backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          opacity: 0,
-          zIndex: 1,
-          animation: 'revealFromBottom 1s cubic-bezier(0.25, 1, 0.5, 1) forwards'
-        }} />
-
-        {/* Dark Overlay for Text Readability */}
-        <div style={{
-          position: 'absolute',
-          top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(10, 28, 18, 0.5)',
-          zIndex: 1,
-          opacity: 0,
-          animation: 'revealOverlay 1s cubic-bezier(0.25, 1, 0.5, 1) forwards'
+          backgroundPosition: 'right center',
+          zIndex: 1
         }} />
 
         <div style={{ position: 'relative', zIndex: 2, textAlign: 'left', color: '#FFF', padding: '0 24px 0 clamp(24px, 8vw, 120px)', maxWidth: 800, opacity: 0, animation: 'revealText 1s cubic-bezier(0.25, 1, 0.5, 1) 0.2s forwards' }}>

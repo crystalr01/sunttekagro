@@ -56,10 +56,9 @@ const BlogListPage = () => {
         <div style={{
           position: 'absolute',
           top: 0, left: 0, right: 0, bottom: 0,
-          backgroundImage: 'url(/images/blog.png)',
+          backgroundImage: 'linear-gradient(90deg, rgba(8, 22, 15, 0.94) 0%, rgba(8, 22, 15, 0.78) 36%, rgba(8, 22, 15, 0.25) 55%, transparent 72%), url(/images/blog_hero_img.png)',
           backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          opacity: 0.6,
+          backgroundPosition: 'right center',
           zIndex: 1
         }} />
 

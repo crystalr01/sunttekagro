@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 
 const CartDrawer = () => {
-  const { items, isOpen, setIsOpen, removeFromCart, updateQuantity, totalItems, totalPrice } = useCart();
+  const { items, isOpen, setIsOpen, removeFromCart, updateQuantity, totalItems, totalPrice, totalCourierCharges = 0 } = useCart();
   const navigate = useNavigate();
 
   // Milestones: ₹499 Free Delivery, ₹999 Free Fertilizer Food
@@ -63,6 +63,9 @@ const CartDrawer = () => {
           ) : (
             items.map((item) => {
               const price = item.variant?.price || item.price;
+              const hasCourierExtra = (item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && (parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0);
+              const courierAmount = parseFloat(item.courierCharge || item.careGuide?.courierCharge || 0);
+
               return (
                 <div key={`${item.id}-${item.variant?.id}`} className="cart-item">
                   <img
@@ -75,6 +78,11 @@ const CartDrawer = () => {
                     <p className="cart-item-name">{item.name}</p>
                     {item.variant && <p className="cart-item-variant">{item.variant.size}</p>}
                     <p className="cart-item-price">₹{price}</p>
+                    {hasCourierExtra && (
+                      <span style={{ display: 'inline-block', fontSize: '0.7rem', fontWeight: 700, color: '#EA580C', background: '#FFF7ED', padding: '1px 6px', borderRadius: 4, marginBottom: 4 }}>
+                        +₹{courierAmount} courier/item
+                      </span>
+                    )}
                     <div className="qty-controls">
                       <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity - 1)} aria-label="Decrease quantity">−</button>
                       <span className="qty-value">{item.quantity}</span>
@@ -91,7 +99,13 @@ const CartDrawer = () => {
         {items.length > 0 && (
           <div className="cart-footer">
             <div className="cart-summary"><span>Subtotal ({totalItems} items)</span><span>₹{totalPrice}</span></div>
-            <div className="cart-total"><span>Total</span><span>₹{totalPrice}</span></div>
+            {totalCourierCharges > 0 && (
+              <div className="cart-summary" style={{ color: '#EA580C' }}>
+                <span>Item Courier Charges</span>
+                <span style={{ fontWeight: 700 }}>+₹{totalCourierCharges}</span>
+              </div>
+            )}
+            <div className="cart-total"><span>Total</span><span>₹{totalPrice + (totalCourierCharges || 0)}</span></div>
             <button className="cart-checkout" id="checkout-btn" onClick={handleProceedToCheckout}>
               Proceed to Checkout <ArrowRight size={18} />
             </button>

@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Search, Eye, X, Check, Truck, Package, Clock, Calendar } from 'lucide-react';
+import { Search, Eye, X, Check, Truck, Package, Clock, Calendar, Printer } from 'lucide-react';
 import { apiFetch } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
+import OrderInvoiceModal from '../ui/OrderInvoiceModal';
 
 const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
   const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
 
   const [trackingNumber, setTrackingNumber] = useState('');
   const [courierName, setCourierName] = useState('');
@@ -16,6 +18,10 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
   const [updating, setUpdating] = useState(false);
 
   const filteredOrders = ordersList.filter(order => {
+    // Exclude abandoned uncompleted online payment attempts from the admin order list
+    const isUncompletedOnline = (order.paymentMethod === 'online' || order.paymentMethod === 'cashfree' || order.paymentMethod === 'card' || order.paymentMethod === 'upi') && order.paymentStatus !== 'PAID' && order.status === 'PENDING';
+    if (isUncompletedOnline) return false;
+
     const matchesFilter = statusFilter === 'ALL' || order.status === statusFilter;
     const searchLower = searchQuery.toLowerCase();
     const matchesSearch = 
@@ -211,10 +217,88 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
                       <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>₹{item.quantity * item.price}</div>
                     </div>
                   ))}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.05rem', paddingTop: 8 }}>
-                    <span>Total</span>
-                    <span style={{ color: 'var(--green-primary)' }}>₹{selectedOrder.totalAmount}</span>
-                  </div>
+                  {/* Order Financial Breakdown */}
+                  {(() => {
+                    const subtotal = Number(selectedOrder.shippingAddress?.subtotal || selectedOrder.items?.reduce((a, b) => a + (Number(b.price) * Number(b.quantity)), 0) || 0);
+                    const itemCourier = Number(selectedOrder.shippingAddress?.itemCourierCharges || 0);
+                    const totalDelivery = Number(selectedOrder.shippingAddress?.deliveryFee !== undefined ? selectedOrder.shippingAddress.deliveryFee : (selectedOrder.deliveryFee || 0));
+                    const baseDelivery = selectedOrder.shippingAddress?.baseDeliveryFee !== undefined ? Number(selectedOrder.shippingAddress.baseDeliveryFee) : Math.max(0, totalDelivery - itemCourier);
+                    const gst = Number(selectedOrder.shippingAddress?.gstAmount || selectedOrder.gstAmount || 0);
+                    const gstRate = selectedOrder.shippingAddress?.gstRate !== undefined ? selectedOrder.shippingAddress.gstRate : 5;
+                    const handling = Number(selectedOrder.shippingAddress?.handlingFee || selectedOrder.handlingFee || 0);
+                    const discount = Number(selectedOrder.shippingAddress?.discountAmount || 0);
+                    const points = Number(selectedOrder.pointsUsed || 0);
+
+                    return (
+                      <div style={{ borderTop: '1px solid rgba(0,0,0,0.08)', paddingTop: 12, marginTop: 8 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-medium)', marginBottom: 4 }}>
+                          <span>Subtotal</span>
+                          <span>₹{subtotal.toFixed(2)}</span>
+                        </div>
+                        {discount > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--green-primary)', marginBottom: 4 }}>
+                            <span>Discount</span>
+                            <span>-₹{discount.toFixed(2)}</span>
+                          </div>
+                        )}
+                        {itemCourier > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#C2410C', fontWeight: 600, marginBottom: 4 }}>
+                            <span>Item Courier / Shipping Charges 🚚</span>
+                            <span>+₹{itemCourier.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-medium)', marginBottom: 4 }}>
+                          <span>Store Delivery Fee</span>
+                          <span>{baseDelivery === 0 ? 'FREE' : `₹${baseDelivery.toFixed(2)}`}</span>
+                        </div>
+                        {gst > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-medium)', marginBottom: 4 }}>
+                            <span>GST ({gstRate}%)</span>
+                            <span>+₹{gst.toFixed(2)}</span>
+                          </div>
+                        )}
+                        {handling > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-medium)', marginBottom: 4 }}>
+                            <span>Packaging & Handling</span>
+                            <span>+₹{handling.toFixed(2)}</span>
+                          </div>
+                        )}
+                        {points > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--green-primary)', marginBottom: 4 }}>
+                            <span>Points Redeemed</span>
+                            <span>-₹{points.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.05rem', paddingTop: 8, borderTop: '1px solid rgba(0,0,0,0.1)', marginTop: 6 }}>
+                          <span>Total Amount Paid</span>
+                          <span style={{ color: 'var(--green-primary)' }}>₹{selectedOrder.totalAmount}</span>
+                        </div>
+                        <div style={{ marginTop: 12 }}>
+                          <button
+                            type="button"
+                            onClick={() => setIsInvoiceOpen(true)}
+                            style={{
+                              width: '100%',
+                              background: '#F0FDF4',
+                              color: '#15803D',
+                              border: '1.5px solid #86EFAC',
+                              borderRadius: 8,
+                              padding: '8px 12px',
+                              fontWeight: 700,
+                              fontSize: '0.82rem',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 6
+                            }}
+                          >
+                            <Printer size={15} /> View / Print Tax Invoice
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Refund Details */}
@@ -324,6 +408,14 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
             </div>
           </div>
         </div>
+      )}
+
+      {selectedOrder && (
+        <OrderInvoiceModal 
+          order={selectedOrder} 
+          isOpen={isInvoiceOpen} 
+          onClose={() => setIsInvoiceOpen(false)} 
+        />
       )}
     </div>
   );

@@ -168,6 +168,7 @@ const ProductCard = ({ product, showAddToCart = true }) => {
                   <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#12241E' }}>₹{product.price}</span>
                   {product.mrp && <span style={{ fontSize: '0.85rem', color: '#9CA3AF', textDecoration: 'line-through', fontWeight: 600 }}>₹{product.mrp}</span>}
                 </div>
+                {/* Product courier indicator commented out as requested */}
                 {product.rewardPoints > 0 && (
                   <div style={{ fontSize: '0.7rem', color: 'var(--green-primary)', fontWeight: 700, marginTop: 4, background: 'var(--green-pale)', padding: '2px 6px', borderRadius: 4, display: 'inline-block' }}>
                     Earn {product.rewardPoints} Pts

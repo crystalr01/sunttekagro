@@ -45,8 +45,8 @@ const AdminSalesReports = ({ ordersList, products }) => {
     }
     
     // Only include CONFIRMED, PACKING, PACKED, SHIPPED, OUT_FOR_DELIVERY, DELIVERED
-    // Exclude CANCELLED
-    return filtered.filter(order => order.status !== 'CANCELLED');
+    // Exclude CANCELLED and uncompleted PENDING online payment attempts
+    return filtered.filter(order => order.status !== 'CANCELLED' && order.status !== 'PENDING' && (order.paymentMethod === 'cod' || order.paymentStatus === 'PAID'));
   }, [ordersList, dateRange, customStartDate, customEndDate]);
 
   // Aggregate product sales

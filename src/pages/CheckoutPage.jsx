@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext';
 import { validateCoupon, incrementCouponUsage } from '../data/coupons';
 import OrderSuccessModal from '../components/ui/OrderSuccessModal';
 import { useAuth } from '../context/AuthContext';
+import { getSiteChargesSettings } from '../utils/siteSettings';
 import { State, City } from 'country-state-city';
 import Select from 'react-select';
 
@@ -87,8 +88,21 @@ const CheckoutPage = () => {
       const cleanOrderId = String(orderIdParam).replace(/^order_/, '');
 
       if (orderStatusParam === 'USER_DROPPED' || orderStatusParam === 'CANCELLED' || orderStatusParam === 'FAILED') {
-        showToast('Payment was cancelled or failed', 'error');
+        // Explicitly cancel the order on backend and restore any wallet points
+        if (token) {
+          fetch(`${import.meta.env.VITE_API_URL || '/api'}/payments/cancel`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ orderId: orderIdParam })
+          }).catch(err => console.error('Error reporting payment cancellation:', err));
+        }
+
+        showToast('Payment was cancelled. Your order was not placed.', 'error');
         setIsSubmitting(false);
+        navigate('/checkout', { replace: true });
         return;
       }
 
@@ -108,13 +122,17 @@ const CheckoutPage = () => {
             setOrderComplete(true);
             clearCart();
             showToast('🎉 Order placed successfully!', 'cart');
+            navigate('/checkout', { replace: true });
           } else {
-            showToast('Payment verification pending or failed', 'error');
-            navigate('/account/orders');
+            showToast('Payment was not completed or failed', 'error');
+            setIsSubmitting(false);
+            navigate('/checkout', { replace: true });
           }
         } catch (error) {
           console.error('Verification error:', error);
           showToast('Failed to verify payment', 'error');
+          setIsSubmitting(false);
+          navigate('/checkout', { replace: true });
         }
       };
       verifyPaymentStatus();
@@ -324,11 +342,40 @@ const CheckoutPage = () => {
     showToast('Coupon code removed', 'cart');
   };
 
-  const isFreeShipping = true;
-  const shippingCost = 0;
+  // Tax and Admin Extra Charges
+  const [chargesSettings, setChargesSettings] = useState(() => getSiteChargesSettings());
+
+  useEffect(() => {
+    const handleSettingsUpdate = () => {
+      setChargesSettings(getSiteChargesSettings());
+    };
+    window.addEventListener('charges_settings_updated', handleSettingsUpdate);
+    window.addEventListener('settings_updated', handleSettingsUpdate);
+    return () => {
+      window.removeEventListener('charges_settings_updated', handleSettingsUpdate);
+      window.removeEventListener('settings_updated', handleSettingsUpdate);
+    };
+  }, []);
+
+  const totalItemCourierCharges = items.reduce((acc, item) => {
+    const cType = item.courierType || item.careGuide?.courierType;
+    const rawCharge = item.courierCharge !== undefined ? item.courierCharge : item.careGuide?.courierCharge;
+    const charge = (cType === 'extra' && rawCharge) ? parseFloat(rawCharge) : 0;
+    return acc + (charge * item.quantity);
+  }, 0);
+
   const subTotalAfterDiscount = Math.max(0, totalPrice - discountAmount);
-  const pointsToUse = usePoints ? Math.min(walletBalance, subTotalAfterDiscount) : 0;
-  const finalTotal = subTotalAfterDiscount - pointsToUse;
+  const isFreeDelivery = subTotalAfterDiscount >= Number(chargesSettings.freeShippingThreshold || 999);
+  const baseDeliveryFee = isFreeDelivery ? 0 : Number(chargesSettings.shippingFee || 0);
+  const deliveryFee = totalItemCourierCharges + baseDeliveryFee;
+  const handlingFee = Number(chargesSettings.handlingFee || 0);
+  const gstRate = Number(chargesSettings.gstRate || 0);
+  const isGstExtra = chargesSettings.gstType === 'exclusive';
+  const gstAmount = isGstExtra ? Math.round((subTotalAfterDiscount * gstRate) / 100) : 0;
+
+  const grossPayable = subTotalAfterDiscount + gstAmount + deliveryFee + handlingFee;
+  const pointsToUse = usePoints ? Math.min(walletBalance, grossPayable) : 0;
+  const finalTotal = Math.max(0, grossPayable - pointsToUse);
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
@@ -359,7 +406,15 @@ const CheckoutPage = () => {
           shippingAddress: selectedAddressId === 'new' ? address : savedAddresses.find(a => a.id === selectedAddressId),
           paymentMethod: paymentMethod,
           totalAmount: finalTotal,
-          pointsUsed: pointsToUse
+          pointsUsed: pointsToUse,
+          subtotal: totalPrice,
+          discountAmount: discountAmount,
+          gstAmount: gstAmount,
+          gstRate: gstRate,
+          deliveryFee: deliveryFee,
+          baseDeliveryFee: baseDeliveryFee,
+          itemCourierCharges: totalItemCourierCharges,
+          handlingFee: handlingFee
         })
       });
 
@@ -385,9 +440,68 @@ const CheckoutPage = () => {
             if (paymentRes.ok && sessionData.payment_session_id) {
               const checkoutOptions = {
                 paymentSessionId: sessionData.payment_session_id,
-                redirectTarget: "_self"
+                redirectTarget: "_modal"
               };
-              cashfree.checkout(checkoutOptions);
+              cashfree.checkout(checkoutOptions).then(async (result) => {
+                if (result.error) {
+                  // User cancelled / closed modal or error
+                  console.log("Cashfree checkout cancelled or error:", result.error);
+                  if (token) {
+                    try {
+                      await fetch(`${import.meta.env.VITE_API_URL || '/api'}/payments/cancel`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify({ orderId: data.id })
+                      });
+                    } catch (cErr) {
+                      console.error('Cancel order error:', cErr);
+                    }
+                  }
+                  showToast('Payment was cancelled. Your order was not placed.', 'error');
+                  setIsSubmitting(false);
+                  return;
+                }
+
+                if (result.redirect) {
+                  console.log("Cashfree redirecting...");
+                  return;
+                }
+
+                if (result.paymentDetails) {
+                  try {
+                    const verifyRes = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/payments/verify`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                      body: JSON.stringify({ orderId: data.id })
+                    });
+                    const verifyData = await verifyRes.json();
+                    if (verifyRes.ok && verifyData.success) {
+                      setGeneratedOrderId(data.id);
+                      setOrderComplete(true);
+                      clearCart();
+                      showToast('🎉 Order placed successfully!', 'cart');
+                    } else {
+                      showToast('Payment was not completed or failed', 'error');
+                    }
+                  } catch (vErr) {
+                    console.error('Payment verify error:', vErr);
+                    showToast('Failed to verify payment', 'error');
+                  } finally {
+                    setIsSubmitting(false);
+                  }
+                }
+              }).catch(async (cErr) => {
+                console.error('Cashfree checkout modal error:', cErr);
+                if (token) {
+                  fetch(`${import.meta.env.VITE_API_URL || '/api'}/payments/cancel`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ orderId: data.id })
+                  }).catch(() => {});
+                }
+                showToast('Payment was cancelled or failed', 'error');
+                setIsSubmitting(false);
+              });
             } else {
               showToast(sessionData.message || 'Failed to initialize payment gateway', 'error');
               setIsSubmitting(false);
@@ -789,7 +903,7 @@ const CheckoutPage = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
                     {[
                       { id: 'online', label: 'Online Payment (UPI, Cards, NetBanking)', icon: <CreditCard size={20} /> },
-                      { id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} /> },
+                      ...(chargesSettings.isCodAvailable ? [{ id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} /> }] : []),
                     ].map(pay => (
                       <div
                         key={pay.id}
@@ -850,7 +964,14 @@ const CheckoutPage = () => {
                     <img src={item.image} alt={item.name} style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, background: 'var(--green-pale)' }} />
                     <div style={{ flex: 1, overflow: 'hidden' }}>
                       <p style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-dark)', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</p>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-light)' }}>Qty: {item.quantity}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--text-light)' }}>Qty: {item.quantity}</span>
+                        {((item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0) && (
+                          <span style={{ fontSize: '0.68rem', color: '#EA580C', background: '#FFF7ED', border: '1px solid #FED7AA', padding: '0 5px', borderRadius: 4, fontWeight: 700 }}>
+                            +₹{item.courierCharge || item.careGuide?.courierCharge} courier/ea
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--green-primary)' }}>
                       ₹{(item.variant?.price || item.price) * item.quantity}
@@ -910,10 +1031,10 @@ const CheckoutPage = () => {
                 </div>
               )}
 
-              <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.86rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 9, fontSize: '0.86rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
                   <span>Items Subtotal</span>
-                  <span>₹{totalPrice}</span>
+                  <span style={{ fontWeight: 600 }}>₹{totalPrice}</span>
                 </div>
 
                 {discountAmount > 0 && (
@@ -923,6 +1044,58 @@ const CheckoutPage = () => {
                   </div>
                 )}
 
+                {/* GST Tax Line Item */}
+                {gstRate > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <span>GST Tax ({gstRate}%)</span>
+                      <span style={{ fontSize: '0.72rem', color: '#64748B', background: '#F1F5F9', padding: '1px 6px', borderRadius: 4 }}>
+                        {isGstExtra ? 'Extra' : 'Included'}
+                      </span>
+                    </div>
+                    <span style={{ fontWeight: 600, color: isGstExtra ? 'var(--text-dark)' : 'var(--text-light)' }}>
+                      {isGstExtra ? `+₹${gstAmount}` : `(₹${Math.round((subTotalAfterDiscount * gstRate) / (100 + gstRate))} incl.)`}
+                    </span>
+                  </div>
+                )}
+
+                {/* Product Extra Courier Charges */}
+                {totalItemCourierCharges > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#EA580C' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <span>Item Courier Charges</span>
+                      <span style={{ fontSize: '0.7rem', background: '#FFF7ED', padding: '1px 5px', borderRadius: 4, border: '1px solid #FED7AA', fontWeight: 700 }}>
+                        Special Goods Fee
+                      </span>
+                    </div>
+                    <span style={{ fontWeight: 700 }}>+₹{totalItemCourierCharges}</span>
+                  </div>
+                )}
+
+                {/* Shipping & Delivery Fee */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <span>Store Delivery Fee</span>
+                    {isFreeDelivery && (
+                      <span style={{ fontSize: '0.72rem', color: 'var(--green-primary)', background: 'var(--green-pale)', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
+                        Free above ₹{chargesSettings.freeShippingThreshold}
+                      </span>
+                    )}
+                  </div>
+                  <span style={{ color: isFreeDelivery ? 'var(--green-primary)' : 'var(--text-dark)', fontWeight: 700 }}>
+                    {isFreeDelivery ? 'FREE 🚚' : `+₹${baseDeliveryFee}`}
+                  </span>
+                </div>
+
+                {/* Handling Fee */}
+                {handlingFee > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
+                    <span>Packaging & Handling</span>
+                    <span style={{ fontWeight: 600 }}>+₹{handlingFee}</span>
+                  </div>
+                )}
+
+                {/* Points Redeemed */}
                 {pointsToUse > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--green-primary)' }}>
                     <span>Points Redeemed</span>
@@ -930,12 +1103,7 @@ const CheckoutPage = () => {
                   </div>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Shipping</span>
-                  <span style={{ color: 'var(--green-primary)', fontWeight: 600 }}>{shippingCost === 0 ? 'FREE' : `₹${shippingCost}`}</span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-dark)', paddingTop: 8, borderTop: '1px solid var(--border-light)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-dark)', paddingTop: 10, borderTop: '2px solid var(--border-light)', marginTop: 4 }}>
                   <span>Total Payable</span>
                   <span style={{ color: 'var(--green-primary)' }}>₹{finalTotal}</span>
                 </div>

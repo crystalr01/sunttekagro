@@ -17,6 +17,7 @@ import { apiFetch } from '../api/axios';
 import AdminOrdersManagement from '../components/admin/AdminOrdersManagement';
 import AdminQRCodesManagement from '../components/admin/AdminQRCodesManagement';
 import AdminSalesReports from '../components/admin/AdminSalesReports';
+import { getSiteChargesSettings, saveSiteChargesSettings } from '../utils/siteSettings';
 
 const initialOffersData = [
   { id: 1, tag: 'BUY ANY', title: '4 @ ₹799', subtitle: 'WITH GROPOT', img: '/images/bundle_offer_1.png', link: '/collections/fertilizers' },
@@ -405,13 +406,15 @@ const AdminPage = () => {
     return localStorage.getItem('Sunttekagro_admin_announcement') || '🚚 Free Shipping on Orders Above ₹999';
   });
 
+  const [chargesSettings, setChargesSettings] = useState(() => getSiteChargesSettings());
+
   const [heroSettings, setHeroSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('Sunttekagro_admin_hero');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (!parsed.imageUrl || parsed.imageUrl === '/images/potted_plants_hero.png') {
-          parsed.imageUrl = '/images/hero (1).png';
+        if (!parsed.imageUrl || parsed.imageUrl.includes('potted_plants') || parsed.imageUrl.includes('hero (1)') || parsed.imageUrl.includes('hero-optimized')) {
+          parsed.imageUrl = '/images/hero_img.png';
         }
         if (!parsed.mainTitle || parsed.mainTitle === 'NATURE\nTO YOUR HOME') {
           parsed.smallTitle = 'Nourishing';
@@ -425,7 +428,7 @@ const AdminPage = () => {
         mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
         description: 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.',
         buttonText: 'SHOP NOW',
-        imageUrl: '/images/hero (1).png'
+        imageUrl: '/images/hero_img.png'
       };
     } catch {
       return {
@@ -433,7 +436,7 @@ const AdminPage = () => {
         mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
         description: 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.',
         buttonText: 'SHOP NOW',
-        imageUrl: '/images/hero (1).png'
+        imageUrl: '/images/hero_img.png'
       };
     }
   });
@@ -1051,9 +1054,10 @@ const AdminPage = () => {
     try { 
       localStorage.setItem('Sunttekagro_admin_announcement', announcementText); 
       localStorage.setItem('Sunttekagro_admin_hero', JSON.stringify(heroSettings));
+      saveSiteChargesSettings(chargesSettings);
       window.dispatchEvent(new Event('settings_updated'));
     } catch {}
-    showToast(`⚙️ Settings saved!`, 'cart');
+    showToast(`⚙️ All Settings & Tax/Charges saved!`, 'cart');
   };
 
   const handleExportCSV = () => {
@@ -1391,11 +1395,6 @@ const AdminPage = () => {
                       </td>
                       <td style={{ padding: '6px 10px', fontWeight: 700, color: 'var(--green-primary)' }}>
                         <div>₹{p.price}</div>
-                        <span style={{ display: 'inline-block', fontSize: '0.68rem', fontWeight: 600, color: (p.courierType === 'extra' || p.careGuide?.courierType === 'extra') ? '#C2410C' : '#059669' }}>
-                          {(p.courierType === 'extra' || p.careGuide?.courierType === 'extra') 
-                            ? ((parseFloat(p.courierCharge ?? p.careGuide?.courierCharge) > 0) ? `+₹${p.courierCharge ?? p.careGuide?.courierCharge} courier` : 'Extra courier') 
-                            : 'Free courier'}
-                        </span>
                       </td>
                       <td style={{ padding: '6px 10px' }}>
                         <button
@@ -1937,7 +1936,7 @@ const AdminPage = () => {
             
             <div style={{ marginBottom: 12 }}>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 4 }}>Background Image URL</label>
-              <ImageUploader value={heroSettings.imageUrl || ''} onChange={val => setHeroSettings({...heroSettings, imageUrl: val})} placeholder="/images/hero (1).png" />
+              <ImageUploader value={heroSettings.imageUrl || ''} onChange={val => setHeroSettings({...heroSettings, imageUrl: val})} placeholder="/images/hero_img.png" />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
@@ -1960,8 +1959,115 @@ const AdminPage = () => {
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 4 }}>Description</label>
               <textarea value={heroSettings.description} onChange={e => setHeroSettings({...heroSettings, description: e.target.value})} style={{ width: '100%', padding: '8px', border: '1px solid var(--border-light)', borderRadius: 6, minHeight: 60, fontFamily: 'inherit' }} />
             </div>
+
+            {/* Tax & Extra Charges Section */}
+            <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 12, marginTop: 24, borderBottom: '1px solid var(--border-light)', paddingBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span>🏷️ GST Tax & Order Extra Charges</span>
+            </h3>
+
+            <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 10, border: '1px solid #E2E8F0', marginBottom: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                    GST Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    value={chargesSettings.gstRate}
+                    onChange={e => setChargesSettings({ ...chargesSettings, gstRate: parseFloat(e.target.value) || 0 })}
+                    style={{ width: '100%', padding: '8px', border: '1px solid var(--border-light)', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}
+                    placeholder="e.g. 5 or 18"
+                  />
+                  <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Standard 5% or 18% GST for agro/fertilizer goods.</p>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                    GST Application Mode
+                  </label>
+                  <select
+                    value={chargesSettings.gstType}
+                    onChange={e => setChargesSettings({ ...chargesSettings, gstType: e.target.value })}
+                    style={{ width: '100%', padding: '8px', border: '1px solid var(--border-light)', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, background: '#FFFFFF' }}
+                  >
+                    <option value="exclusive">GST Extra (Added to bill subtotal)</option>
+                    <option value="inclusive">GST Included (Already inside price)</option>
+                  </select>
+                  <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Select whether GST adds on top of cart.</p>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                    Standard Delivery Fee (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={chargesSettings.shippingFee}
+                    onChange={e => setChargesSettings({ ...chargesSettings, shippingFee: parseFloat(e.target.value) || 0 })}
+                    style={{ width: '100%', padding: '8px', border: '1px solid var(--border-light)', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}
+                    placeholder="e.g. 50"
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                    Free Delivery Threshold (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={chargesSettings.freeShippingThreshold}
+                    onChange={e => setChargesSettings({ ...chargesSettings, freeShippingThreshold: parseFloat(e.target.value) || 0 })}
+                    style={{ width: '100%', padding: '8px', border: '1px solid var(--border-light)', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}
+                    placeholder="e.g. 999"
+                  />
+                  <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Orders at or above this amount get Free Delivery.</p>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                    Packaging / Handling Fee (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={chargesSettings.handlingFee}
+                    onChange={e => setChargesSettings({ ...chargesSettings, handlingFee: parseFloat(e.target.value) || 0 })}
+                    style={{ width: '100%', padding: '8px', border: '1px solid var(--border-light)', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}
+                    placeholder="e.g. 20 (or 0 for none)"
+                  />
+                  <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Extra handling/packaging charge per order.</p>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 8 }}>
+                    Cash on Delivery (COD)
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', cursor: 'pointer', marginTop: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={chargesSettings.isCodAvailable}
+                      onChange={e => setChargesSettings({ ...chargesSettings, isCodAvailable: e.target.checked })}
+                      style={{ width: 16, height: 16, cursor: 'pointer' }}
+                    />
+                    <span style={{ fontWeight: 600, color: '#1E293B' }}>Enable Cash on Delivery</span>
+                  </label>
+                </div>
+              </div>
+            </div>
             
-            <button className="btn btn-primary" onClick={handleSaveSettings}>Save Settings</button>
+            <button className="btn btn-primary" onClick={handleSaveSettings}>Save All Settings</button>
           </div>
         )}
 
@@ -2389,7 +2495,8 @@ const AdminPage = () => {
                     <button type="button" onClick={() => setNewProduct({ ...newProduct, customVariants: [...(newProduct.customVariants || [{size:'', price:'', mrp:''}]), { size: '', price: '', mrp: '' }] })} style={{ background: '#f1f5f9', border: '1px dashed #cbd5e1', color: '#475569', borderRadius: '6px', padding: '8px 12px', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', justifyContent: 'center' }}>+ Add Size Variant</button>
                   </div>
 
-                  {/* Courier / Shipping Charges */}
+                  {/* Courier / Shipping Charges - Commented out as requested */}
+                  {/*
                   <div style={{ background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderRadius: 8, padding: 14, marginBottom: 18 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                       <span style={{ fontSize: '1.1rem' }}>🚚</span>
@@ -2451,6 +2558,7 @@ const AdminPage = () => {
                       </div>
                     )}
                   </div>
+                  */}
 
                   <div>
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Cover Image URL</label>
@@ -2956,7 +3064,7 @@ const AdminPage = () => {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.9rem', marginBottom: 20, padding: '12px', background: 'var(--green-pale)', borderRadius: 8 }}>
               <div>
-                <p style={{ margin: 0 }}><strong>Payment Method:</strong> {selectedInvoice.paymentMethod?.toUpperCase()} ({selectedInvoice.paymentStatus || 'PAID'})</p>
+                <p style={{ margin: 0 }}><strong>Payment Method:</strong> {selectedInvoice.paymentMethod?.toUpperCase()} ({selectedInvoice.paymentStatus || (selectedInvoice.paymentMethod?.toLowerCase() === 'cod' ? 'PENDING' : 'PENDING')})</p>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <p style={{ margin: 0, fontSize: '1.1rem' }}><strong>Total Amount:</strong> <strong style={{ color: 'var(--green-primary)' }}>₹{selectedInvoice.totalAmount}</strong></p>

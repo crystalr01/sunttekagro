@@ -16,8 +16,15 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
 
   const address = order.shippingAddress || {};
   const items = order.items || [];
-  const subtotal = items.reduce((acc, item) => acc + (Number(item.price) * Number(item.quantity)), 0);
-  const finalTotal = Number(order.totalAmount || subtotal);
+  const subtotal = Number(address.subtotal || items.reduce((acc, item) => acc + (Number(item.price) * Number(item.quantity)), 0));
+  const gstRate = address.gstRate !== undefined ? Number(address.gstRate) : 5;
+  const gstAmount = address.gstAmount !== undefined ? Number(address.gstAmount) : (order.gstAmount !== undefined ? Number(order.gstAmount) : 0);
+  const deliveryFee = address.deliveryFee !== undefined ? Number(address.deliveryFee) : (order.deliveryFee !== undefined ? Number(order.deliveryFee) : 0);
+  const itemCourierCharges = address.itemCourierCharges !== undefined ? Number(address.itemCourierCharges) : 0;
+  const baseDeliveryFee = address.baseDeliveryFee !== undefined ? Number(address.baseDeliveryFee) : (deliveryFee - itemCourierCharges > 0 ? (deliveryFee - itemCourierCharges) : 0);
+  const handlingFee = address.handlingFee !== undefined ? Number(address.handlingFee) : (order.handlingFee !== undefined ? Number(order.handlingFee) : 0);
+  const discountAmount = address.discountAmount !== undefined ? Number(address.discountAmount) : 0;
+  const finalTotal = Number(order.totalAmount || (subtotal + gstAmount + deliveryFee + handlingFee - discountAmount));
 
   return (
     <div
@@ -151,7 +158,12 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
               <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-dark)' }}>{invoiceNumber}</div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-medium)', marginTop: 2 }}>Date: {orderDate}</div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-medium)' }}>
-                Payment: <strong style={{ color: 'var(--green-primary)' }}>{(order.paymentStatus || order.paymentMethod || 'PAID').toUpperCase()}</strong>
+                Payment: <strong style={{ 
+                  color: (order.paymentStatus || '').toUpperCase() === 'PAID' ? 'var(--green-primary)' : 
+                         ['CANCELLED', 'FAILED'].includes((order.paymentStatus || '').toUpperCase()) ? '#D32F2F' : '#F57F17' 
+                }}>
+                  {(order.paymentMethod || 'ONLINE').toUpperCase()} ({order.paymentStatus ? order.paymentStatus.toUpperCase() : ((order.paymentMethod || '').toLowerCase() === 'cod' ? 'PENDING' : 'PENDING')})
+                </strong>
               </div>
             </div>
           </div>
@@ -222,12 +234,17 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
               <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-light)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>
                 TAX SUMMARY & BREAKDOWN
               </span>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-medium)', margin: '0 0 4px 0' }}>
-                Included GST (18%): ₹{(finalTotal * 0.18 / 1.18).toFixed(2)}
-              </p>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-medium)', margin: 0 }}>
-                CGST (9%): ₹{(finalTotal * 0.09 / 1.18).toFixed(2)} &nbsp;|&nbsp; SGST (9%): ₹{(finalTotal * 0.09 / 1.18).toFixed(2)}
-              </p>
+              {gstRate > 0 && (
+                <>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-medium)', margin: '0 0 4px 0' }}>
+                    GST ({gstRate}%): ₹{gstAmount > 0 ? gstAmount.toFixed(2) : (finalTotal * gstRate / (100 + gstRate)).toFixed(2)}
+                  </p>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-medium)', margin: 0 }}>
+                    CGST ({(gstRate / 2).toFixed(1)}%): ₹{( (gstAmount > 0 ? gstAmount : (finalTotal * gstRate / (100 + gstRate))) / 2 ).toFixed(2)} &nbsp;|&nbsp; 
+                    SGST ({(gstRate / 2).toFixed(1)}%): ₹{( (gstAmount > 0 ? gstAmount : (finalTotal * gstRate / (100 + gstRate))) / 2 ).toFixed(2)}
+                  </p>
+                </>
+              )}
             </div>
 
             <div style={{ background: '#F8FAF8', padding: 16, borderRadius: 12, border: '1px solid #E2EBF0' }}>
@@ -235,10 +252,42 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
                 <span>Subtotal</span>
                 <span>₹{subtotal.toFixed(2)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--green-primary)', marginBottom: 6 }}>
+              {discountAmount > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--green-primary)', marginBottom: 6 }}>
+                  <span>Discount</span>
+                  <span>-₹{discountAmount.toFixed(2)}</span>
+                </div>
+              )}
+              {gstAmount > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-medium)', marginBottom: 6 }}>
+                  <span>GST ({gstRate}%)</span>
+                  <span>+₹{gstAmount.toFixed(2)}</span>
+                </div>
+              )}
+              {itemCourierCharges > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#C2410C', marginBottom: 6 }}>
+                  <span>Item Courier / Freight Charges 🚚</span>
+                  <span style={{ fontWeight: 700 }}>+₹{itemCourierCharges.toFixed(2)}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-medium)', marginBottom: 6 }}>
                 <span>Delivery / Shipping Fee</span>
-                <span style={{ fontWeight: 700 }}>FREE 🚚</span>
+                <span style={{ fontWeight: 700, color: baseDeliveryFee === 0 ? 'var(--green-primary)' : 'var(--text-dark)' }}>
+                  {baseDeliveryFee === 0 ? 'FREE 🚚' : `₹${baseDeliveryFee.toFixed(2)}`}
+                </span>
               </div>
+              {handlingFee > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-medium)', marginBottom: 6 }}>
+                  <span>Packaging & Handling</span>
+                  <span>+₹{handlingFee.toFixed(2)}</span>
+                </div>
+              )}
+              {order.pointsUsed > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--green-primary)', marginBottom: 6 }}>
+                  <span>Points Redeemed</span>
+                  <span>-₹{Number(order.pointsUsed).toFixed(2)}</span>
+                </div>
+              )}
               <div style={{ height: 1, background: 'var(--border-light)', margin: '8px 0' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-dark)' }}>
                 <span>Total Amount Paid</span>
