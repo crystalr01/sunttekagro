@@ -51,7 +51,7 @@ const offersList = [
 
 const OffersPage = () => {
   const [products, setProducts] = useState([]);
-  
+
   useEffect(() => {
     apiFetch('/products')
       .then(data => {
@@ -105,7 +105,7 @@ const OffersPage = () => {
             ⚡ Exclusive Coupon Codes & Deals
           </span>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 700, color: '#fff', marginBottom: 14 }}>
-            Deals That Make You Happy
+            Deals That Make <br></br> You Happy
           </h1>
           <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1.1rem', maxWidth: 480, margin: '0' }}>
             Click to copy any coupon code and apply it instantly at checkout!
