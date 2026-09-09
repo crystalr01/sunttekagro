@@ -123,7 +123,8 @@ const HeroSection = () => {
           flex-direction: column;
           justifyContent: center;
           padding: 0;
-          background: #FDF3E1 url('/images/hero_main.jpg') no-repeat center center / 100% 100%;
+          background: #FDF3E1 url('/images/hero_main.jpg') no-repeat center bottom / 100% auto;
+          image-rendering: -webkit-optimize-contrast;
         }
 
         .hero-grid {
