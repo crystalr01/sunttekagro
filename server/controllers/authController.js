@@ -131,7 +131,8 @@ export const sendRegistrationOtp = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: `Verification code sent to WhatsApp number +${formattedPhone}`,
-      phone: formattedPhone
+      phone: formattedPhone,
+      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
     });
   } catch (error) {
     next(error);
@@ -218,7 +219,8 @@ export const resendRegistrationOtp = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: `A new code has been sent to WhatsApp number +${formattedPhone}`
+      message: `A new code has been sent to WhatsApp number +${formattedPhone}`,
+      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
     });
   } catch (error) {
     next(error);

@@ -61,7 +61,7 @@ export const AuthProvider = ({ children }) => {
         throw new Error(data.message || 'Failed to send WhatsApp verification code');
       }
 
-      return { success: true, data };
+      return { success: true, data, devOtp: data.devOtp };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -104,7 +104,7 @@ export const AuthProvider = ({ children }) => {
         throw new Error(data.message || 'Failed to resend code');
       }
 
-      return { success: true, data };
+      return { success: true, data, devOtp: data.devOtp };
     } catch (error) {
       return { success: false, error: error.message };
     }

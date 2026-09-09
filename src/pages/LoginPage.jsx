@@ -194,7 +194,12 @@ const LoginPage = () => {
         setOtpTimer(60);
         setCanResend(false);
         setOtpModalOpen(true);
-        showToast(`📲 6-Digit code sent to your WhatsApp!`, 'cart');
+        if (result.devOtp) {
+          console.log(`%c[WHATSAPP REGISTRATION OTP]: ${result.devOtp}`, 'color: #16A34A; font-weight: bold; font-size: 16px;');
+          showToast(`📲 Code sent! (Dev OTP: ${result.devOtp})`, 'cart');
+        } else {
+          showToast(`📲 6-Digit code sent to your WhatsApp!`, 'cart');
+        }
       } else {
         setErrorMsg(result.error || 'Failed to send WhatsApp verification code');
         showToast(result.error || 'Failed to send WhatsApp code', 'error');
@@ -258,7 +263,12 @@ const LoginPage = () => {
     if (res.success) {
       setOtpTimer(60);
       setCanResend(false);
-      showToast('📲 New OTP code sent to your WhatsApp!', 'cart');
+      if (res.devOtp) {
+        console.log(`%c[WHATSAPP OTP RESENT]: ${res.devOtp}`, 'color: #16A34A; font-weight: bold; font-size: 16px;');
+        showToast(`📲 New code sent! (Dev OTP: ${res.devOtp})`, 'cart');
+      } else {
+        showToast('📲 New OTP code sent to your WhatsApp!', 'cart');
+      }
     } else {
       setOtpError(res.error || 'Failed to resend code');
       showToast(res.error || 'Failed to resend code', 'error');
@@ -411,15 +421,38 @@ const LoginPage = () => {
                   <label className="auth-label" htmlFor="auth-phone">
                     WhatsApp Number <span className="req">*</span>
                   </label>
-                  <div className="auth-input-box">
-                    <Phone size={15} className="auth-icon" style={{ color: '#16A34A' }} />
+                  <div className="auth-input-box" style={{ display: 'flex', alignItems: 'center' }}>
+                    <div style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '0 9px',
+                      background: '#F0FDF4',
+                      borderRight: '1px solid #BBF7D0',
+                      color: '#15803D',
+                      fontWeight: 700,
+                      fontSize: '0.85rem',
+                      userSelect: 'none',
+                      whiteSpace: 'nowrap',
+                      height: '100%'
+                    }}>
+                      <span>🇮🇳 +91</span>
+                    </div>
                     <input
                       id="auth-phone"
                       type="tel"
                       className="auth-input"
-                      placeholder="10-digit WhatsApp number"
+                      style={{ paddingLeft: 12 }}
+                      placeholder="Enter 10-digit mobile number"
                       value={form.phone}
-                      onChange={e => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                      onChange={e => {
+                        let val = e.target.value.replace(/\D/g, '');
+                        // If user typed or pasted 91 at start and total length > 10, strip leading 91
+                        if (val.startsWith('91') && val.length > 10) {
+                          val = val.slice(2);
+                        }
+                        setForm({ ...form, phone: val.slice(0, 10) });
+                      }}
                       required={!isLogin}
                     />
                   </div>
@@ -811,7 +844,7 @@ const LoginPage = () => {
                 WhatsApp Verification
               </h3>
               <p className="auth-modal-desc" style={{ fontSize: '0.85rem', color: '#4B5563', lineHeight: 1.5 }}>
-                We've sent a 6-digit verification code via WhatsApp to <strong style={{ color: '#15803D' }}>+{form.phone}</strong>.
+                We've sent a 6-digit verification code via WhatsApp to <strong style={{ color: '#15803D' }}>+91 {form.phone}</strong>.
               </p>
             </div>
 

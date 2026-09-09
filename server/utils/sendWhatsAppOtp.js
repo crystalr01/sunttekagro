@@ -5,13 +5,23 @@ import axios from 'axios';
  */
 export const formatPhoneNumber = (phone) => {
   if (!phone) return '';
-  const digits = String(phone).replace(/\D/g, '');
-  if (digits.length === 10) {
-    return `91${digits}`;
-  }
+  let digits = String(phone).replace(/\D/g, '');
+
+  // If user entered with country code 91 and total 12 digits (e.g. 919175514916)
   if (digits.length === 12 && digits.startsWith('91')) {
     return digits;
   }
+
+  // If user entered 10 digits (standard Indian mobile)
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+
+  // If user entered 11 digits starting with 0 (e.g. 09175514916)
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return `91${digits.slice(1)}`;
+  }
+
   return digits;
 };
 
@@ -27,12 +37,12 @@ export const sendWhatsAppOtp = async (phone, otp) => {
   }
 
   const apiUrl = process.env.CLICK2API_URL || 'https://crm.click2api.in/api/v1/messages';
-  const apiKey = process.env.CLICK2API_KEY || 'c3ViaGFzaHBhdGlsMjAwOUBnbWFpbC5jb20=';
-  const channelId = process.env.CLICK2API_CHANNEL_ID || '6a9fbc5e2bf1bac6247116b7';
-  const templateName = process.env.CLICK2API_TEMPLATE_NAME || 'login';
+  const apiKey = (process.env.CLICK2API_KEY || 'c3ViaGFzaHBhdGlsMjAwOUBnbWFpbC5jb20=').trim();
+  const channelId = (process.env.CLICK2API_CHANNEL_ID || '6a9fbc5e2bf1bac6247116b7').trim();
+  const templateName = (process.env.CLICK2API_TEMPLATE_NAME || 'login').trim();
 
+  // Clean payload matching official Click2API template specification
   const payload = {
-    channel_id: channelId,
     to: formattedPhone,
     recipient_type: 'individual',
     type: 'template',
@@ -67,13 +77,16 @@ export const sendWhatsAppOtp = async (phone, otp) => {
     }
   };
 
+  const headers = {
+    'Content-Type': 'application/json',
+    'api-key': apiKey,
+    'Authorization': apiKey
+  };
+
   try {
-    const response = await axios.post(apiUrl, payload, {
-      headers: {
-        'Content-Type': 'application/json',
-        'api-key': apiKey,
-        'Authorization': apiKey
-      },
+    const targetUrl = channelId ? `${apiUrl}?channel_id=${encodeURIComponent(channelId)}` : apiUrl;
+    const response = await axios.post(targetUrl, payload, {
+      headers,
       timeout: 10000
     });
 
@@ -84,3 +97,4 @@ export const sendWhatsAppOtp = async (phone, otp) => {
     throw new Error(error.response?.data?.message || error.response?.data?.error || 'Failed to dispatch WhatsApp OTP');
   }
 };
+
