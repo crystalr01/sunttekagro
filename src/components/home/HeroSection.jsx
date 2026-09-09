@@ -116,15 +116,18 @@ const HeroSection = () => {
           position: relative;
           overflow: hidden;
           width: 100%;
-          aspect-ratio: 1672 / 780;
-          max-height: calc(100vh - 145px);
-          min-height: 480px;
+          min-height: clamp(520px, calc(100vh - 145px), 660px);
           display: flex;
           flex-direction: column;
           justifyContent: center;
           padding: 0;
-          background: #FDF3E1 url('/images/hero_main.jpg') no-repeat center bottom / 100% auto;
-          image-rendering: -webkit-optimize-contrast;
+          background-color: #FEFBE7;
+          background-image: 
+            linear-gradient(90deg, #FEFBE7 0%, #FEFBE7 24%, rgba(254, 251, 231, 0.85) 35%, rgba(254, 251, 231, 0) 48%),
+            url('/images/hero_main.jpg');
+          background-repeat: no-repeat;
+          background-position: left center, right center;
+          background-size: 100% 100%, contain;
         }
 
         .hero-grid {
