@@ -194,15 +194,13 @@ const LoginPage = () => {
         setOtpTimer(60);
         setCanResend(false);
         setOtpModalOpen(true);
-        if (result.devOtp) {
-          console.log(`%c[WHATSAPP REGISTRATION OTP]: ${result.devOtp}`, 'color: #16A34A; font-weight: bold; font-size: 16px;');
-          showToast(`📲 Code sent! (Dev OTP: ${result.devOtp})`, 'cart');
-        } else {
-          showToast(`📲 6-Digit code sent to your WhatsApp!`, 'cart');
-        }
+        showToast(`📲 6-Digit code sent to your WhatsApp!`, 'cart');
       } else {
-        setErrorMsg(result.error || 'Failed to send WhatsApp verification code');
-        showToast(result.error || 'Failed to send WhatsApp code', 'error');
+        const errorMsgText = result.error && result.error.toLowerCase().includes('otp not sent')
+          ? result.error
+          : `OTP not sent: ${result.error || 'Please check your phone number and try again'}`;
+        setErrorMsg(errorMsgText);
+        showToast(errorMsgText, 'error');
       }
       return;
     }
@@ -263,15 +261,13 @@ const LoginPage = () => {
     if (res.success) {
       setOtpTimer(60);
       setCanResend(false);
-      if (res.devOtp) {
-        console.log(`%c[WHATSAPP OTP RESENT]: ${res.devOtp}`, 'color: #16A34A; font-weight: bold; font-size: 16px;');
-        showToast(`📲 New code sent! (Dev OTP: ${res.devOtp})`, 'cart');
-      } else {
-        showToast('📲 New OTP code sent to your WhatsApp!', 'cart');
-      }
+      showToast('📲 New OTP code sent to your WhatsApp!', 'cart');
     } else {
-      setOtpError(res.error || 'Failed to resend code');
-      showToast(res.error || 'Failed to resend code', 'error');
+      const errorMsgText = res.error && res.error.toLowerCase().includes('otp not sent')
+        ? res.error
+        : `OTP not sent: ${res.error || 'Failed to resend code'}`;
+      setOtpError(errorMsgText);
+      showToast(errorMsgText, 'error');
     }
   };
 

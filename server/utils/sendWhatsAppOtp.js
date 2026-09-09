@@ -94,11 +94,18 @@ export const sendWhatsAppOtp = async (phone, otp) => {
       timeout: 10000
     });
 
-    console.log(`[WHATSAPP SUCCESS] OTP ${otp} dispatched via Click2API to +${formattedPhone}:`, response.data);
+    // Verify if gateway returned an error object or failure status
+    if (response.data?.error || response.data?.errors || response.data?.status === 'failed' || (response.data?.messages && response.data?.messages[0]?.message_status === 'failed')) {
+      const detail = response.data?.error?.message || response.data?.errors?.[0]?.message || response.data?.message || 'Gateway rejected OTP dispatch';
+      throw new Error(`OTP not sent: ${detail}`);
+    }
+
+    console.log(`[WHATSAPP SUCCESS] Verification message dispatched via Click2API to +${formattedPhone}`);
     return { success: true, data: response.data };
   } catch (error) {
     console.error(`[WHATSAPP ERROR] Failed to dispatch OTP to +${formattedPhone}:`, error.response?.data || error.message);
-    throw new Error(error.response?.data?.message || error.response?.data?.error || 'Failed to dispatch WhatsApp OTP');
+    const serverErr = error.response?.data?.message || error.response?.data?.error || error.message || '';
+    throw new Error(serverErr.startsWith('OTP not sent') ? serverErr : `OTP not sent: ${serverErr || 'WhatsApp gateway error'}`);
   }
 };
 

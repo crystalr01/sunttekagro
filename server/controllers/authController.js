@@ -123,16 +123,19 @@ export const sendRegistrationOtp = async (req, res, next) => {
       expires
     });
 
-    console.log(`[AUTH] WhatsApp Registration OTP generated for +${formattedPhone}: ${otp}`);
-
     // Send WhatsApp OTP via Click2API
-    await sendWhatsAppOtp(formattedPhone, otp);
+    try {
+      await sendWhatsAppOtp(formattedPhone, otp);
+    } catch (sendErr) {
+      pendingRegistrations.delete(formattedPhone);
+      res.status(400);
+      throw new Error(sendErr.message || 'OTP not sent. Please check your phone number and try again.');
+    }
 
     res.status(200).json({
       success: true,
       message: `Verification code sent to WhatsApp number +${formattedPhone}`,
-      phone: formattedPhone,
-      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
+      phone: formattedPhone
     });
   } catch (error) {
     next(error);
@@ -214,13 +217,16 @@ export const resendRegistrationOtp = async (req, res, next) => {
     pendingData.expires = Date.now() + 10 * 60 * 1000;
     pendingRegistrations.set(formattedPhone, pendingData);
 
-    console.log(`[AUTH] Resent WhatsApp Registration OTP for +${formattedPhone}: ${otp}`);
-    await sendWhatsAppOtp(formattedPhone, otp);
+    try {
+      await sendWhatsAppOtp(formattedPhone, otp);
+    } catch (sendErr) {
+      res.status(400);
+      throw new Error(sendErr.message || 'OTP not sent. Please try again.');
+    }
 
     res.status(200).json({
       success: true,
-      message: `A new code has been sent to WhatsApp number +${formattedPhone}`,
-      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
+      message: `A new code has been sent to WhatsApp number +${formattedPhone}`
     });
   } catch (error) {
     next(error);
@@ -339,8 +345,6 @@ export const forgotPassword = async (req, res, next) => {
     const expires = Date.now() + 15 * 60 * 1000; // 15 mins validity
 
     otpStore.set(normalizedEmail, { otp, expires });
-
-    console.log(`[AUTH] Password Reset OTP generated for ${normalizedEmail}: ${otp}`);
 
     // Send Email via Nodemailer SMTP if configured
     const htmlContent = `

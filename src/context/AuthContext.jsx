@@ -58,10 +58,10 @@ export const AuthProvider = ({ children }) => {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to send WhatsApp verification code');
+        throw new Error(data.message || 'OTP not sent. Please try again.');
       }
 
-      return { success: true, data, devOtp: data.devOtp };
+      return { success: true, data };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -101,10 +101,10 @@ export const AuthProvider = ({ children }) => {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to resend code');
+        throw new Error(data.message || 'OTP not sent. Please try again.');
       }
 
-      return { success: true, data, devOtp: data.devOtp };
+      return { success: true, data };
     } catch (error) {
       return { success: false, error: error.message };
     }
