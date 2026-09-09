@@ -115,12 +115,14 @@ const HeroSection = () => {
         .hero-section {
           position: relative;
           overflow: hidden;
-          min-height: calc(100vh - 138px);
+          width: 100%;
+          aspect-ratio: 1672 / 940;
+          min-height: 520px;
           display: flex;
           flex-direction: column;
           justifyContent: center;
-          padding: clamp(20px, 3.8vw, 40px) 0;
-          background: #FDF3E1 url('/images/hero_main.jpg') no-repeat right center / cover;
+          padding: 0;
+          background: #FDF3E1 url('/images/hero_main.jpg') no-repeat center center / 100% 100%;
         }
 
         .hero-grid {
@@ -333,8 +335,10 @@ const HeroSection = () => {
 
         @media (max-width: 680px) {
           .hero-section {
+            aspect-ratio: auto;
             min-height: 540px;
             background-position: 78% center;
+            background-size: cover;
             padding: 24px 12px;
           }
           .hero-grid {
