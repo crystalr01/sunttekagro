@@ -121,13 +121,7 @@ const HeroSection = () => {
           flex-direction: column;
           justifyContent: center;
           padding: 0;
-          background-color: #FEFBE7;
-          background-image: 
-            linear-gradient(90deg, #FEFBE7 0%, #FEFBE7 24%, rgba(254, 251, 231, 0.85) 35%, rgba(254, 251, 231, 0) 48%),
-            url('/images/hero_main.jpg');
-          background-repeat: no-repeat;
-          background-position: left center, right center;
-          background-size: 100% 100%, contain;
+          background: #FEFBE7 url('/images/hero_main.jpg') no-repeat right center / contain;
         }
 
         .hero-grid {
@@ -138,13 +132,14 @@ const HeroSection = () => {
           z-index: 2;
           width: 100% !important;
           max-width: 100% !important;
-          padding: 0 clamp(16px, 4.5vw, 72px) !important;
+          padding: 0 clamp(20px, 6vw, 90px) !important;
           flex: 1;
         }
 
         /* ═══ LEFT CONTENT ═══ */
         .hero-text-container {
-          max-width: 440px;
+          max-width: 480px;
+          margin-left: clamp(20px, 6vw, 100px);
           position: relative;
           z-index: 3;
         }
@@ -335,6 +330,7 @@ const HeroSection = () => {
           }
           .hero-text-container {
             max-width: 420px;
+            margin-left: 0;
           }
         }
 
@@ -352,6 +348,7 @@ const HeroSection = () => {
           }
           .hero-text-container {
             max-width: 100%;
+            margin-left: 0;
             background: rgba(255, 255, 255, 0.88);
             backdrop-filter: blur(12px);
             padding: 24px 20px;
