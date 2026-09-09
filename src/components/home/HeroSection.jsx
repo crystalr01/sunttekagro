@@ -177,18 +177,6 @@ const HeroSection = () => {
       {/* Background radial atmosphere */}
       <div className="hero-atmosphere-glow" />
 
-      {/* Decorative leaf line art — top left */}
-      <svg
-        aria-hidden="true"
-        className="hero-leaf-svg"
-        viewBox="0 0 160 160" fill="none"
-      >
-        <path d="M10 150 Q40 80 120 20" stroke="#2E7D32" strokeWidth="1.5" fill="none" />
-        <path d="M30 160 Q70 90 140 30" stroke="#2E7D32" strokeWidth="1" fill="none" />
-        <ellipse cx="120" cy="20" rx="18" ry="10" fill="#2E7D32" transform="rotate(-40 120 20)" />
-        <ellipse cx="140" cy="30" rx="14" ry="8" fill="#2E7D32" transform="rotate(-35 140 30)" />
-      </svg>
-
       <div className="container hero-grid">
         {/* ═══ LEFT PART: Text Content ═══ */}
         <div className="hero-text-container">
@@ -329,28 +317,8 @@ const HeroSection = () => {
           display: flex;
           flex-direction: column;
           justifyContent: center;
-          padding: clamp(24px, 4.5vw, 44px) 0;
-          background: #FDF3E1 url('/pro_img/WpsKx.jpg') no-repeat right center / cover;
-        }
-
-        .hero-section::before {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(90deg, rgba(255, 252, 245, 0.92) 0%, rgba(255, 250, 240, 0.72) 44%, rgba(255, 255, 255, 0.08) 75%, transparent 100%);
-          pointer-events: none;
-          z-index: 1;
-        }
-
-        .hero-atmosphere-glow {
-          position: absolute;
-          top: 0;
-          right: 0;
-          width: 65%;
-          height: 100%;
-          background: radial-gradient(circle at 75% 50%, rgba(232, 97, 44, 0.08) 0%, rgba(46, 125, 50, 0.05) 42%, transparent 72%);
-          pointer-events: none;
-          z-index: 1;
+          padding: clamp(20px, 3.8vw, 40px) 0;
+          background: #FDF3E1 url('/pro_img/WpsKx.jpg') no-repeat right bottom / cover;
         }
 
         .hero-leaf-svg {
@@ -548,21 +516,21 @@ const HeroSection = () => {
           align-items: center;
           justify-content: center;
           width: 100%;
-          padding: 10px 0;
+          padding: 8px 0;
         }
 
         .honeycomb-stage {
-          --hex-w: clamp(142px, 11vw, 178px);
+          --hex-w: clamp(140px, 11.2vw, 180px);
           --hex-h: calc(var(--hex-w) * 1.155);
-          --hex-gap: 4px;
-          --hex-offset: calc(var(--hex-h) * -0.25 + 2.5px);
+          --hex-gap: 6px;
+          --hex-offset: calc(var(--hex-h) * -0.25 + 3px);
           position: relative;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           z-index: 2;
-          filter: drop-shadow(0 16px 36px rgba(11, 60, 45, 0.14));
+          filter: drop-shadow(0 16px 36px rgba(11, 60, 45, 0.2));
           animation: honeycombFloat 6s ease-in-out infinite alternate;
         }
 
@@ -605,7 +573,7 @@ const HeroSection = () => {
           height: var(--hex-h);
           clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
           background: linear-gradient(135deg, #F59E0B 0%, #E8612C 48%, #10B981 100%);
-          padding: 2.5px;
+          padding: 2.8px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -631,22 +599,22 @@ const HeroSection = () => {
           justify-content: center;
           position: relative;
           overflow: hidden;
-          padding: 0;
+          padding: 3px 6px;
         }
 
-        /* Large, high-definition product image filling the hexagon completely from left to right */
+        /* Full packaging visible with high definition drop shadow */
         .hex-product-img {
-          width: 100%;
-          height: 100%;
+          width: 92%;
+          height: 92%;
           object-fit: contain;
           mix-blend-mode: normal;
-          transform: scale(1.36);
+          transform: scale(1.06);
           transition: transform 0.28s ease;
-          filter: drop-shadow(0 4px 10px rgba(0,0,0,0.18));
+          filter: drop-shadow(0 5px 12px rgba(0,0,0,0.2));
         }
 
         .hex-cell:hover .hex-product-img {
-          transform: scale(1.44);
+          transform: scale(1.18);
         }
 
         /* ═══ RESPONSIVE ═══ */
