@@ -2,19 +2,18 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, RefreshCw, Leaf, Package, Truck } from 'lucide-react';
 
-const defaultDesktopHero = '/images/hero_img.png';
-const defaultMobileHero = '/images/hero_img.png';
+const defaultDesktopHero = '/pro_img/WpsKx.jpg';
+const defaultMobileHero = '/pro_img/WpsKx.jpg';
 
-
-// Product list from public/pro_img
+// Product list from public/pro_img with clean background-removed transparent images
 const HERO_PRODUCTS = [
-  // Row 1: 4 Large Sacks & Soil Applications
+  // Row 1: 5 Large Sacks & Soil Applications
   {
     id: 1,
     name: 'Silicon Star 40kg',
     tag: 'Diatomite Silicon Soil Health',
     category: 'Soil Health',
-    img: '/pro_img/download (12).jpeg',
+    img: '/pro_img/download__12_-removebg-preview.png',
     badge: 'Bestseller',
   },
   {
@@ -22,7 +21,7 @@ const HERO_PRODUCTS = [
     name: 'Boroshine 25kg',
     tag: 'Mix-Micronutrient Fertilizer',
     category: 'Micronutrients',
-    img: '/pro_img/download (8).jpeg',
+    img: '/pro_img/download__8_-removebg-preview.png',
     badge: 'Govt Approved',
   },
   {
@@ -30,7 +29,7 @@ const HERO_PRODUCTS = [
     name: 'Calci Richh 25kg',
     tag: 'Soil Application Conditioner',
     category: 'Conditioner',
-    img: '/pro_img/download (10).jpeg',
+    img: '/pro_img/download__10_-removebg-preview.png',
     badge: 'Soil Health',
   },
   {
@@ -38,25 +37,25 @@ const HERO_PRODUCTS = [
     name: 'Greeno Meall 40kg',
     tag: '100% Organic Fertilizer Sack',
     category: 'Organic',
-    img: '/pro_img/download (7).jpeg',
+    img: '/pro_img/download__7_-removebg-preview.png',
     badge: '100% Organic',
   },
-
-  // Row 2: 5 Buckets, Pouches & Packs
   {
     id: 5,
     name: 'Max Root Zyme',
     tag: 'Granules Bucket Soil Activator',
     category: 'Root Growth',
-    img: '/pro_img/download (13).jpeg',
+    img: '/pro_img/download__13_-removebg-preview.png',
     badge: 'Root Booster',
   },
+
+  // Row 2: 4 Buckets, Pouches & Packs
   {
     id: 6,
     name: 'Boroshine 10kg',
     tag: 'High Potency Micronutrient',
     category: 'Micronutrients',
-    img: '/pro_img/download (9).jpeg',
+    img: '/pro_img/download__9_-removebg-preview.png',
     badge: 'Fast Acting',
   },
   {
@@ -64,7 +63,7 @@ const HERO_PRODUCTS = [
     name: 'Max Root Humate',
     tag: 'Potassium Humate 98% 1kg',
     category: 'Plant Booster',
-    img: '/pro_img/download (2).jpeg',
+    img: '/pro_img/download__2_-removebg-preview.png',
     badge: '98% Purity',
   },
   {
@@ -72,7 +71,7 @@ const HERO_PRODUCTS = [
     name: 'Greeno Meall Garden',
     tag: 'Enriched Organic Plant Food',
     category: 'Garden Care',
-    img: '/pro_img/download (1).jpeg',
+    img: '/pro_img/download-Picsart-BackgroundRemover.jpeg',
     badge: 'Eco Friendly',
   },
   {
@@ -80,7 +79,7 @@ const HERO_PRODUCTS = [
     name: 'Max Root Plus',
     tag: 'Bio-Stimulant Tonic Bottle',
     category: 'Growth Tonic',
-    img: '/pro_img/download (5).jpeg',
+    img: '/pro_img/download__5_-removebg-preview.png',
     badge: 'Bio Energizer',
   },
 
@@ -90,7 +89,7 @@ const HERO_PRODUCTS = [
     name: 'Greeno Fast',
     tag: 'Rapid Crop Vitalizer Bottle',
     category: 'Crop Tonic',
-    img: '/pro_img/download (6).jpeg',
+    img: '/pro_img/download__6_-removebg-preview.png',
     badge: 'Instant Energy',
   },
   {
@@ -98,7 +97,7 @@ const HERO_PRODUCTS = [
     name: 'Magico 6',
     tag: 'Liquid Chelate Micronutrient',
     category: 'Liquid Nutrient',
-    img: '/pro_img/download (11).jpeg',
+    img: '/pro_img/download__11_-removebg-preview.png',
     badge: '6-in-1 Power',
   },
   {
@@ -106,7 +105,7 @@ const HERO_PRODUCTS = [
     name: 'Max Root Energizer',
     tag: 'Nutritional Soil Enricher 1kg',
     category: 'Plant Booster',
-    img: '/pro_img/download (3).jpeg',
+    img: '/pro_img/download__3_-removebg-preview.png',
     badge: 'Yield Boost',
   },
   {
@@ -114,7 +113,7 @@ const HERO_PRODUCTS = [
     name: 'Max Root Growth',
     tag: 'Active Yield Enhancer Formula',
     category: 'Growth Tonic',
-    img: '/pro_img/download (4).jpeg',
+    img: '/pro_img/download__4_-removebg-preview.png',
     badge: 'High Yield',
   },
   {
@@ -122,7 +121,7 @@ const HERO_PRODUCTS = [
     name: 'Silicon Star Premium',
     tag: 'Pure Diatomite Soil Conditioner',
     category: 'Soil Health',
-    img: '/pro_img/download.jpeg',
+    img: '/pro_img/download (1)-Picsart-BackgroundRemover.jpeg',
     badge: 'Premium Grade',
   },
 ];
@@ -142,13 +141,8 @@ const HeroSection = () => {
         const saved = localStorage.getItem('Sunttekagro_admin_hero');
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (!parsed.imageUrl || parsed.imageUrl.includes('hero-optimized') || parsed.imageUrl.includes('potted_plants') || parsed.imageUrl.includes('hero (1)') || parsed.imageUrl.includes('hero-plants')) {
+          if (!parsed.imageUrl || parsed.imageUrl !== defaultDesktopHero) {
             parsed.imageUrl = defaultDesktopHero;
-            try {
-              localStorage.setItem('Sunttekagro_admin_hero', JSON.stringify(parsed));
-            } catch { }
-          }
-          if (!parsed.mobileImageUrl || parsed.mobileImageUrl.includes('responsiveherobg') || parsed.mobileImageUrl.includes('hero (1)')) {
             parsed.mobileImageUrl = defaultMobileHero;
             try {
               localStorage.setItem('Sunttekagro_admin_hero', JSON.stringify(parsed));
@@ -336,7 +330,16 @@ const HeroSection = () => {
           flex-direction: column;
           justifyContent: center;
           padding: clamp(24px, 4.5vw, 44px) 0;
-          background: linear-gradient(135deg, #FFFDF7 0%, #FDF4E3 45%, #F9EED4 100%);
+          background: #FDF3E1 url('/pro_img/WpsKx.jpg') no-repeat right center / cover;
+        }
+
+        .hero-section::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, rgba(255, 252, 245, 0.92) 0%, rgba(255, 250, 240, 0.72) 44%, rgba(255, 255, 255, 0.08) 75%, transparent 100%);
+          pointer-events: none;
+          z-index: 1;
         }
 
         .hero-atmosphere-glow {
@@ -345,7 +348,7 @@ const HeroSection = () => {
           right: 0;
           width: 65%;
           height: 100%;
-          background: radial-gradient(circle at 75% 50%, rgba(232, 97, 44, 0.12) 0%, rgba(46, 125, 50, 0.08) 42%, transparent 72%);
+          background: radial-gradient(circle at 75% 50%, rgba(232, 97, 44, 0.08) 0%, rgba(46, 125, 50, 0.05) 42%, transparent 72%);
           pointer-events: none;
           z-index: 1;
         }
@@ -607,7 +610,7 @@ const HeroSection = () => {
           align-items: center;
           justify-content: center;
           transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.28s ease, background 0.28s ease;
-          filter: drop-shadow(0 5px 12px rgba(0,0,0,0.12));
+          filter: drop-shadow(0 6px 16px rgba(11, 60, 45, 0.18));
         }
 
         .hex-cell:hover .hex-outer {
@@ -616,12 +619,13 @@ const HeroSection = () => {
           filter: drop-shadow(0 14px 28px rgba(232, 97, 44, 0.45));
         }
 
-        /* Inner container with pure clean white background for maximum product contrast */
+        /* Inner container with pure clean white frosted background for maximum product contrast */
         .hex-inner {
           width: 100%;
           height: 100%;
           clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-          background: #FFFFFF;
+          background: rgba(255, 255, 255, 0.94);
+          backdrop-filter: blur(8px);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -635,10 +639,10 @@ const HeroSection = () => {
           width: 100%;
           height: 100%;
           object-fit: contain;
-          mix-blend-mode: multiply;
-          transform: scale(1.38);
+          mix-blend-mode: normal;
+          transform: scale(1.36);
           transition: transform 0.28s ease;
-          filter: drop-shadow(0 2px 4px rgba(0,0,0,0.06));
+          filter: drop-shadow(0 4px 10px rgba(0,0,0,0.18));
         }
 
         .hex-cell:hover .hex-product-img {
