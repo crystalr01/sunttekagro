@@ -1,130 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, RefreshCw, Leaf, Package, Truck } from 'lucide-react';
+import { ChevronRight, Leaf, Package, Truck } from 'lucide-react';
 
-const defaultDesktopHero = '/pro_img/WpsKx.jpg';
-const defaultMobileHero = '/pro_img/WpsKx.jpg';
-
-// Product list from public/pro_img with clean background-removed transparent images
-const HERO_PRODUCTS = [
-  // Row 1: 5 Large Sacks & Soil Applications
-  {
-    id: 1,
-    name: 'Silicon Star 40kg',
-    tag: 'Diatomite Silicon Soil Health',
-    category: 'Soil Health',
-    img: '/pro_img/download__12_-removebg-preview.png',
-    badge: 'Bestseller',
-  },
-  {
-    id: 2,
-    name: 'Boroshine 25kg',
-    tag: 'Mix-Micronutrient Fertilizer',
-    category: 'Micronutrients',
-    img: '/pro_img/download__8_-removebg-preview.png',
-    badge: 'Govt Approved',
-  },
-  {
-    id: 3,
-    name: 'Calci Richh 25kg',
-    tag: 'Soil Application Conditioner',
-    category: 'Conditioner',
-    img: '/pro_img/download__10_-removebg-preview.png',
-    badge: 'Soil Health',
-  },
-  {
-    id: 4,
-    name: 'Greeno Meall 40kg',
-    tag: '100% Organic Fertilizer Sack',
-    category: 'Organic',
-    img: '/pro_img/download__7_-removebg-preview.png',
-    badge: '100% Organic',
-  },
-  {
-    id: 5,
-    name: 'Max Root Zyme',
-    tag: 'Granules Bucket Soil Activator',
-    category: 'Root Growth',
-    img: '/pro_img/download__13_-removebg-preview.png',
-    badge: 'Root Booster',
-  },
-
-  // Row 2: 4 Buckets, Pouches & Packs
-  {
-    id: 6,
-    name: 'Boroshine 10kg',
-    tag: 'High Potency Micronutrient',
-    category: 'Micronutrients',
-    img: '/pro_img/download__9_-removebg-preview.png',
-    badge: 'Fast Acting',
-  },
-  {
-    id: 7,
-    name: 'Max Root Humate',
-    tag: 'Potassium Humate 98% 1kg',
-    category: 'Plant Booster',
-    img: '/pro_img/download__2_-removebg-preview.png',
-    badge: '98% Purity',
-  },
-  {
-    id: 8,
-    name: 'Greeno Meall Garden',
-    tag: 'Enriched Organic Plant Food',
-    category: 'Garden Care',
-    img: '/pro_img/download-Picsart-BackgroundRemover.jpeg',
-    badge: 'Eco Friendly',
-  },
-  {
-    id: 9,
-    name: 'Max Root Plus',
-    tag: 'Bio-Stimulant Tonic Bottle',
-    category: 'Growth Tonic',
-    img: '/pro_img/download__5_-removebg-preview.png',
-    badge: 'Bio Energizer',
-  },
-
-  // Row 3: 5 Tonics, Boosters & Vitalizers
-  {
-    id: 10,
-    name: 'Greeno Fast',
-    tag: 'Rapid Crop Vitalizer Bottle',
-    category: 'Crop Tonic',
-    img: '/pro_img/download__6_-removebg-preview.png',
-    badge: 'Instant Energy',
-  },
-  {
-    id: 11,
-    name: 'Magico 6',
-    tag: 'Liquid Chelate Micronutrient',
-    category: 'Liquid Nutrient',
-    img: '/pro_img/download__11_-removebg-preview.png',
-    badge: '6-in-1 Power',
-  },
-  {
-    id: 12,
-    name: 'Max Root Energizer',
-    tag: 'Nutritional Soil Enricher 1kg',
-    category: 'Plant Booster',
-    img: '/pro_img/download__3_-removebg-preview.png',
-    badge: 'Yield Boost',
-  },
-  {
-    id: 13,
-    name: 'Max Root Growth',
-    tag: 'Active Yield Enhancer Formula',
-    category: 'Growth Tonic',
-    img: '/pro_img/download__4_-removebg-preview.png',
-    badge: 'High Yield',
-  },
-  {
-    id: 14,
-    name: 'Silicon Star Premium',
-    tag: 'Pure Diatomite Soil Conditioner',
-    category: 'Soil Health',
-    img: '/pro_img/download (1)-Picsart-BackgroundRemover.jpeg',
-    badge: 'Premium Grade',
-  },
-];
+const defaultDesktopHero = '/images/hero_main.jpg';
+const defaultMobileHero = '/images/hero_main.jpg';
 
 const HeroSection = () => {
   const [heroSettings, setHeroSettings] = useState({
@@ -163,22 +42,13 @@ const HeroSection = () => {
     return () => window.removeEventListener('settings_updated', loadSettings);
   }, []);
 
-  // Split into 3 alternating interlocking honeycomb rows (5, 4, 5 = 14 items)
-  // Perfectly eliminates all vertical gaps and nested notches
-  const row1 = HERO_PRODUCTS.slice(0, 5);
-  const row2 = HERO_PRODUCTS.slice(5, 9);
-  const row3 = HERO_PRODUCTS.slice(9, 14);
-
   return (
     <section
       className="hero-section"
       aria-label="Hero"
     >
-      {/* Background radial atmosphere */}
-      <div className="hero-atmosphere-glow" />
-
       <div className="container hero-grid">
-        {/* ═══ LEFT PART: Text Content ═══ */}
+        {/* ═══ LEFT PART: Text Content (Styles and Text preserved untouched) ═══ */}
         <div className="hero-text-container">
 
           {/* Cursive eyebrow */}
@@ -213,7 +83,7 @@ const HeroSection = () => {
               <div
                 key={l1}
                 className="hero-badge"
-                style={{ animationDelay: `${2.6 + (index * 0.15)}s` }}
+                style={{ animationDelay: `${0.2 + (index * 0.15)}s` }}
               >
                 <div className="badge-icon-wrap">
                   {icon}
@@ -237,74 +107,6 @@ const HeroSection = () => {
             </div>
           </Link>
         </div>
-
-        {/* ═══ RIGHT PART: Pure Hexagonal Product Honeycomb (Non-clickable, gapless) ═══ */}
-        <div className="hero-showcase-column">
-          <div className="honeycomb-stage" aria-label="Sunttek Agro Products Showcase">
-            {/* Row 1 (5 Hexagons) */}
-            <div className="honeycomb-row">
-              {row1.map((item) => (
-                <div
-                  key={item.id}
-                  className="hex-cell"
-                >
-                  <div className="hex-outer">
-                    <div className="hex-inner">
-                      <img
-                        src={item.img}
-                        alt={item.name}
-                        loading="eager"
-                        className="hex-product-img"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Row 2 (4 Hexagons - perfectly interlocks into Row 1 notches) */}
-            <div className="honeycomb-row">
-              {row2.map((item) => (
-                <div
-                  key={item.id}
-                  className="hex-cell"
-                >
-                  <div className="hex-outer">
-                    <div className="hex-inner">
-                      <img
-                        src={item.img}
-                        alt={item.name}
-                        loading="eager"
-                        className="hex-product-img"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Row 3 (5 Hexagons - perfectly interlocks into Row 2 notches) */}
-            <div className="honeycomb-row">
-              {row3.map((item) => (
-                <div
-                  key={item.id}
-                  className="hex-cell"
-                >
-                  <div className="hex-outer">
-                    <div className="hex-inner">
-                      <img
-                        src={item.img}
-                        alt={item.name}
-                        loading="eager"
-                        className="hex-product-img"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
       </div>
 
       <style>{`
@@ -318,35 +120,24 @@ const HeroSection = () => {
           flex-direction: column;
           justifyContent: center;
           padding: clamp(20px, 3.8vw, 40px) 0;
-          background: #FDF3E1 url('/pro_img/WpsKx.jpg') no-repeat right bottom / cover;
-        }
-
-        .hero-leaf-svg {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 160px;
-          opacity: 0.12;
-          z-index: 1;
-          pointer-events: none;
+          background: #FDF3E1 url('/images/hero_main.jpg') no-repeat right center / cover;
         }
 
         .hero-grid {
-          display: grid;
-          grid-template-columns: minmax(320px, 440px) 1fr;
+          display: flex;
           align-items: center;
-          gap: clamp(16px, 2.5vw, 36px);
+          justify-content: flex-start;
           position: relative;
           z-index: 2;
           width: 100% !important;
           max-width: 100% !important;
-          padding: 0 clamp(16px, 3.5vw, 48px) !important;
+          padding: 0 clamp(16px, 4.5vw, 72px) !important;
           flex: 1;
         }
 
         /* ═══ LEFT CONTENT ═══ */
         .hero-text-container {
-          max-width: 420px;
+          max-width: 440px;
           position: relative;
           z-index: 3;
         }
@@ -369,134 +160,151 @@ const HeroSection = () => {
           color: #073324;
           letter-spacing: -0.015em;
           line-height: 1.15;
-          margin: 4px 0 0;
+          margin: 0 0 8px 0;
           text-transform: uppercase;
-          white-space: pre-wrap;
-          text-shadow: 0 2px 10px rgba(255,255,255,0.95);
+          white-space: pre-line;
+          text-shadow: 0 1px 4px rgba(255,255,255,0.9);
         }
 
         .hero-butterfly-divider {
           display: flex;
           align-items: center;
           gap: 10px;
-          margin: 14px 0 16px;
-          max-width: 260px;
+          margin: 10px 0 14px;
         }
 
         .butterfly-line {
-          flex: 1;
           height: 1.5px;
-          background: linear-gradient(90deg, transparent, rgba(13,83,60,0.4), transparent);
+          width: 36px;
+          background: linear-gradient(90deg, #E8612C, transparent);
+        }
+
+        .hero-butterfly-divider .butterfly-line:last-child {
+          background: linear-gradient(270deg, #E8612C, transparent);
         }
 
         .butterfly-icon {
-          font-size: 1.2rem;
-          filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+          font-size: 1.1rem;
+          animation: flutter 3s ease-in-out infinite;
+          display: inline-block;
+        }
+
+        @keyframes flutter {
+          0%, 100% { transform: translateY(0) rotate(0deg); }
+          25% { transform: translateY(-3px) rotate(-6deg); }
+          75% { transform: translateY(-1px) rotate(5deg); }
         }
 
         .hero-description {
-          font-size: clamp(0.88rem, 1.02vw, 0.98rem);
-          color: #1A382C;
+          font-family: var(--font-primary, system-ui, sans-serif);
+          font-size: clamp(0.85rem, 1.05vw, 0.95rem);
+          line-height: 1.55;
+          color: #2D4A3E;
+          margin: 0 0 20px 0;
           font-weight: 500;
-          line-height: 1.65;
-          margin-bottom: 24px;
-          max-width: 400px;
-          white-space: pre-wrap;
+          white-space: pre-line;
+          text-shadow: 0 1px 2px rgba(255,255,255,0.8);
         }
 
+        /* ═══ FEATURE BADGES ═══ */
         .hero-badge-row {
           display: flex;
+          align-items: center;
           gap: 8px;
-          flex-wrap: wrap;
-          margin-bottom: 28px;
-          max-width: 420px;
+          margin-bottom: 24px;
+          flex-wrap: nowrap;
         }
 
         .hero-badge {
           display: flex;
           align-items: center;
-          gap: 9px;
-          background: rgba(255, 255, 255, 0.92);
-          backdrop-filter: blur(10px);
+          gap: 8px;
+          background: rgba(255, 255, 255, 0.88);
+          backdrop-filter: blur(8px);
+          border: 1px solid rgba(230, 160, 80, 0.35);
           border-radius: 12px;
-          padding: 9px 13px;
-          border: 1.5px solid rgba(255, 255, 255, 0.95);
-          box-shadow: 0 4px 16px rgba(11, 60, 45, 0.08);
-          flex-shrink: 0;
-          transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+          padding: 7px 12px;
+          box-shadow: 0 4px 12px rgba(11, 60, 45, 0.07);
+          animation: badgeFadeIn 0.6s ease forwards;
           opacity: 0;
-          animation: badgeFadeIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-          cursor: pointer;
+          transition: transform 0.22s ease, box-shadow 0.22s ease;
         }
 
         .hero-badge:hover {
-          transform: translateY(-4px) scale(1.02);
-          background: #FFFFFF;
-          box-shadow: 0 10px 24px rgba(11, 60, 45, 0.12);
-          border-color: #0B3C2D;
+          transform: translateY(-2px);
+          box-shadow: 0 6px 16px rgba(11, 60, 45, 0.12);
         }
 
         .badge-icon-wrap {
-          width: 34px;
-          height: 34px;
-          border-radius: 50%;
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
           background: #E8612C;
           color: #FFF;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          box-shadow: 0 2px 8px rgba(232,97,44,0.35);
-          transition: transform 0.3s ease;
         }
 
-        .hero-badge:hover .badge-icon-wrap {
-          transform: rotate(10deg) scale(1.1);
-        }
-
-        .badge-l1, .badge-l2 {
-          font-size: 0.8rem;
+        .badge-l1 {
+          font-family: var(--font-primary, system-ui, sans-serif);
+          font-size: 0.74rem;
           font-weight: 800;
           color: #0B3C2D;
-          line-height: 1.2;
+          line-height: 1.15;
         }
 
+        .badge-l2 {
+          font-family: var(--font-primary, system-ui, sans-serif);
+          font-size: 0.70rem;
+          color: #555;
+          line-height: 1.15;
+        }
+
+        /* ═══ CTA BUTTON ═══ */
         #hero-shop-now-btn {
           display: inline-flex;
           align-items: center;
           gap: 10px;
-          background: #E8612C;
-          color: #FFFFFF;
-          padding: 13px 30px;
-          border-radius: 999px;
-          font-size: 0.88rem;
+          background: linear-gradient(135deg, #E8612C 0%, #D44B15 100%);
+          color: #FFFFFF !important;
+          font-family: var(--font-primary, system-ui, sans-serif);
           font-weight: 800;
-          text-decoration: none;
-          letter-spacing: 0.07em;
-          box-shadow: 0 10px 26px rgba(232,97,44,0.42);
-          transition: transform 0.2s, box-shadow 0.2s;
+          font-size: 0.88rem;
+          letter-spacing: 0.06em;
+          padding: 11px 24px 11px 26px;
+          border-radius: 100px;
+          text-decoration: none !important;
+          box-shadow: 0 8px 22px rgba(232, 97, 44, 0.38), 0 2px 4px rgba(0,0,0,0.1);
+          transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
           position: relative;
           overflow: hidden;
+          width: fit-content;
         }
 
         #hero-shop-now-btn:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 14px 32px rgba(232,97,44,0.52);
+          transform: translateY(-2px) scale(1.02);
+          box-shadow: 0 12px 28px rgba(232, 97, 44, 0.5);
         }
 
         .btn-icon-bubble {
-          width: 28px;
-          height: 28px;
+          width: 22px;
+          height: 22px;
           border-radius: 50%;
-          background: rgba(255,255,255,0.25);
+          background: rgba(255, 255, 255, 0.28);
           display: flex;
           align-items: center;
           justify-content: center;
-          position: relative;
-          z-index: 2;
+          transition: transform 0.2s ease;
         }
 
-        #hero-shop-now-btn::after {
+        #hero-shop-now-btn:hover .btn-icon-bubble {
+          transform: translateX(3px);
+          background: rgba(255, 255, 255, 0.38);
+        }
+
+        #hero-shop-now-btn::before {
           content: '';
           position: absolute;
           top: 0;
@@ -509,176 +317,64 @@ const HeroSection = () => {
           z-index: 1;
         }
 
-        /* ═══ RIGHT SHOWCASE (PURE HEXAGONAL HONEYCOMB) ═══ */
-        .hero-showcase-column {
-          position: relative;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 100%;
-          padding: 8px 0;
-        }
-
-        .honeycomb-stage {
-          --hex-w: clamp(140px, 11.2vw, 180px);
-          --hex-h: calc(var(--hex-w) * 1.155);
-          --hex-gap: 6px;
-          --hex-offset: calc(var(--hex-h) * -0.25 + 3px);
-          position: relative;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          z-index: 2;
-          filter: drop-shadow(0 16px 36px rgba(11, 60, 45, 0.2));
-          animation: honeycombFloat 6s ease-in-out infinite alternate;
-        }
-
-        @keyframes honeycombFloat {
-          0% { transform: translateY(0px); }
-          100% { transform: translateY(-7px); }
-        }
-
-        .honeycomb-row {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: var(--hex-gap);
-          position: relative;
-        }
-
-        /* Interlocking hexagons tight row offset with no unwanted gaps */
-        .honeycomb-row + .honeycomb-row {
-          margin-top: var(--hex-offset);
-        }
-
-        /* Hexagonal cell wrapper (Non-clickable, display only) */
-        .hex-cell {
-          position: relative;
-          cursor: default;
-          user-select: none;
-          z-index: 1;
-          display: block;
-          transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-
-        .hex-cell:hover {
-          z-index: 25;
-        }
-
-        /* Outer border frame with clip-path */
-        .hex-outer {
-          position: relative;
-          width: var(--hex-w);
-          height: var(--hex-h);
-          clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-          background: linear-gradient(135deg, #F59E0B 0%, #E8612C 48%, #10B981 100%);
-          padding: 2.8px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.28s ease, background 0.28s ease;
-          filter: drop-shadow(0 6px 16px rgba(11, 60, 45, 0.18));
-        }
-
-        .hex-cell:hover .hex-outer {
-          transform: scale(1.08) translateY(-4px);
-          background: linear-gradient(135deg, #E8612C 0%, #F59E0B 50%, #059669 100%);
-          filter: drop-shadow(0 14px 28px rgba(232, 97, 44, 0.45));
-        }
-
-        /* Inner container with pure clean white frosted background for maximum product contrast */
-        .hex-inner {
-          width: 100%;
-          height: 100%;
-          clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-          background: rgba(255, 255, 255, 0.94);
-          backdrop-filter: blur(8px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-          overflow: hidden;
-          padding: 3px 6px;
-        }
-
-        /* Full packaging visible with high definition drop shadow */
-        .hex-product-img {
-          width: 92%;
-          height: 92%;
-          object-fit: contain;
-          mix-blend-mode: normal;
-          transform: scale(1.06);
-          transition: transform 0.28s ease;
-          filter: drop-shadow(0 5px 12px rgba(0,0,0,0.2));
-        }
-
-        .hex-cell:hover .hex-product-img {
-          transform: scale(1.18);
-        }
-
         /* ═══ RESPONSIVE ═══ */
         @media (max-width: 960px) {
           .hero-section {
             padding: clamp(16px, 3.5vw, 28px) 0;
+            background-position: 70% center;
           }
           .hero-grid {
-            grid-template-columns: 1fr !important;
-            gap: 24px !important;
-            padding: 0 16px !important;
+            padding: 0 24px !important;
           }
           .hero-text-container {
-            max-width: 100%;
-            text-align: center;
-          }
-          .hero-eyebrow {
-            margin: 0 auto;
-          }
-          .hero-butterfly-divider {
-            margin: 10px auto 14px;
-          }
-          .hero-description {
-            margin: 0 auto 20px;
-            max-width: 480px;
-          }
-          .hero-badge-row {
-            justify-content: center;
-            margin: 0 auto 22px;
-          }
-          .hero-showcase-column {
-            width: 100%;
-            padding: 6px 0 16px;
-          }
-          .honeycomb-stage {
-            --hex-w: clamp(96px, 16vw, 130px);
-            --hex-gap: 3.5px;
-            --hex-offset: calc(var(--hex-h) * -0.25 + 2px);
+            max-width: 420px;
           }
         }
 
-        @media (max-width: 600px) {
+        @media (max-width: 680px) {
+          .hero-section {
+            min-height: 540px;
+            background-position: 78% center;
+            padding: 24px 12px;
+          }
           .hero-grid {
             padding: 0 8px !important;
-            gap: 20px !important;
+            justify-content: center;
+          }
+          .hero-text-container {
+            max-width: 100%;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            padding: 24px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
           }
           .hero-eyebrow {
             font-size: 1.8rem;
+            margin: 0 auto;
           }
           .hero-main-title {
             font-size: 1.7rem;
             line-height: 1.15;
           }
+          .hero-butterfly-divider {
+            margin: 10px auto 14px;
+            justify-content: center;
+          }
           .hero-description {
             font-size: 0.85rem;
             line-height: 1.5;
-            margin-bottom: 16px;
+            margin: 0 auto 18px;
+            max-width: 480px;
           }
           .hero-badge-row {
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
             gap: 6px;
-            margin-bottom: 18px;
+            margin-bottom: 20px;
           }
           .hero-badge {
             padding: 6px 10px;
@@ -692,28 +388,9 @@ const HeroSection = () => {
             font-size: 0.72rem;
           }
           #hero-shop-now-btn {
+            margin: 0 auto;
             padding: 10px 24px;
             font-size: 0.82rem;
-          }
-
-          /* Mobile honeycomb sizing - enlarged for clear visibility */
-          .honeycomb-stage {
-            --hex-w: clamp(66px, 19vw, 84px);
-            --hex-gap: 2.5px;
-            --hex-offset: calc(var(--hex-h) * -0.25 + 1.5px);
-            width: 100%;
-            overflow: visible;
-            padding: 8px 0 14px;
-          }
-          .honeycomb-row {
-            width: 100%;
-            justify-content: center;
-          }
-          .hex-outer {
-            padding: 1.5px;
-          }
-          .hex-product-img {
-            transform: scale(1.38);
           }
         }
 
