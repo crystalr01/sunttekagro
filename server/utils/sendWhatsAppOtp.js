@@ -41,8 +41,10 @@ export const sendWhatsAppOtp = async (phone, otp) => {
   const channelId = (process.env.CLICK2API_CHANNEL_ID || '6a9fbc5e2bf1bac6247116b7').trim();
   const templateName = (process.env.CLICK2API_TEMPLATE_NAME || 'login').trim();
 
-  // Clean payload matching official Click2API template specification
+  // Clean payload matching official Click2API / Meta Cloud API template specification
   const payload = {
+    messaging_product: 'whatsapp',
+    channel_id: channelId,
     to: formattedPhone,
     recipient_type: 'individual',
     type: 'template',
@@ -80,7 +82,9 @@ export const sendWhatsAppOtp = async (phone, otp) => {
   const headers = {
     'Content-Type': 'application/json',
     'api-key': apiKey,
-    'Authorization': apiKey
+    'Authorization': apiKey,
+    'channel-id': channelId,
+    'channel_id': channelId
   };
 
   try {
