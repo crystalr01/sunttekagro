@@ -116,8 +116,9 @@ const HeroSection = () => {
           position: relative;
           overflow: hidden;
           width: 100%;
-          aspect-ratio: 1672 / 940;
-          min-height: 520px;
+          aspect-ratio: 1672 / 780;
+          max-height: calc(100vh - 145px);
+          min-height: 480px;
           display: flex;
           flex-direction: column;
           justifyContent: center;
