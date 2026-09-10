@@ -189,9 +189,14 @@ export const verifyPayment = async (req, res, next) => {
                 where: { id: order.id },
                 include: { items: true, user: true }
               });
-              await sendWhatsAppOrderConfirmation(fullOrder);
+              const directPhone = req.user?.phone || fullOrder?.user?.phone;
+              const result = await sendWhatsAppOrderConfirmation({
+                ...(fullOrder || order),
+                directPhone
+              });
+              console.log(`[WHATSAPP PAID ORDER CONFIRMATION] Order #${order.orderId} dispatch result:`, result);
             } catch (err) {
-              console.error('[WHATSAPP PAID ORDER CONFIRMATION ERROR]', err.message);
+              console.error('[WHATSAPP PAID ORDER CONFIRMATION ERROR]', err.message, err.stack);
             }
           });
         } catch (dbErr) {

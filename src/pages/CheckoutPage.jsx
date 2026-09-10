@@ -1262,7 +1262,7 @@ const CheckoutPage = () => {
         isOpen={orderComplete}
         orderId={generatedOrderId}
         orderTotal={finalTotal}
-        address={confirmedAddress || (selectedAddressId === 'new' ? address : (savedAddresses.find(a => a.id === selectedAddressId) || address))}
+        address={confirmedAddress || (selectedAddressId === 'new' ? address : (savedAddresses.find(a => a.id === selectedAddressId) || savedAddresses[0] || address))}
         paymentMethod={paymentMethod}
       />
 
