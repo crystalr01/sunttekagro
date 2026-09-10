@@ -38,12 +38,14 @@ export const registerUser = async (req, res, next) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    const cleanPhone = phone ? String(phone).replace(/\D/g, '').slice(-10) : null;
+
     const user = await prisma.user.create({
       data: {
         name,
         email: normalizedEmail,
         password: hashedPassword,
-        phone
+        phone: cleanPhone
       }
     });
 
