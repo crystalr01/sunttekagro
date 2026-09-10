@@ -94,6 +94,7 @@ const CheckoutPage = () => {
   // WhatsApp Mobile Verification OTP State
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
   const [isCodPhoneVerified, setIsCodPhoneVerified] = useState(false);
+  const [confirmedAddress, setConfirmedAddress] = useState(null);
   const [otpModalOpen, setOtpModalOpen] = useState(false);
   const [orderOtp, setOrderOtp] = useState('');
   const [otpSending, setOtpSending] = useState(false);
@@ -444,6 +445,18 @@ const CheckoutPage = () => {
   const executeOrderPlacement = async () => {
     setIsSubmitting(true);
 
+    const chosenAddress = selectedAddressId === 'new'
+      ? address
+      : (savedAddresses.find(a => a.id === selectedAddressId) || address);
+
+    const resolvedPhone = otpTargetPhone || (selectedAddressId === 'new' ? address.phone : (chosenAddress?.mobile || chosenAddress?.phone || user?.phone || address.phone || ''));
+
+    const targetAddress = {
+      ...chosenAddress,
+      phone: resolvedPhone,
+      mobile: resolvedPhone
+    };
+
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders`, {
         method: 'POST',
@@ -459,11 +472,7 @@ const CheckoutPage = () => {
             image: item.image,
             quantity: item.quantity
           })),
-          shippingAddress: {
-            ...(selectedAddressId === 'new' ? address : (savedAddresses.find(a => a.id === selectedAddressId) || address)),
-            phone: otpTargetPhone || (selectedAddressId === 'new' ? address.phone : (savedAddresses.find(a => a.id === selectedAddressId)?.mobile || savedAddresses.find(a => a.id === selectedAddressId)?.phone || user?.phone || address.phone)),
-            mobile: otpTargetPhone || (selectedAddressId === 'new' ? address.phone : (savedAddresses.find(a => a.id === selectedAddressId)?.mobile || savedAddresses.find(a => a.id === selectedAddressId)?.phone || user?.phone || address.phone))
-          },
+          shippingAddress: targetAddress,
           paymentMethod: paymentMethod,
           totalAmount: finalTotal,
           pointsUsed: pointsToUse,
@@ -536,7 +545,8 @@ const CheckoutPage = () => {
                     });
                     const verifyData = await verifyRes.json();
                     if (verifyRes.ok && verifyData.success) {
-                      setGeneratedOrderId(data.id);
+                      setConfirmedAddress(targetAddress);
+                      setGeneratedOrderId(data.orderId || data.id);
                       setOrderComplete(true);
                       clearCart();
                       showToast('🎉 Order placed successfully!', 'cart');
@@ -572,7 +582,8 @@ const CheckoutPage = () => {
             setIsSubmitting(false);
           }
         } else {
-          setGeneratedOrderId(data.id);
+          setConfirmedAddress(targetAddress);
+          setGeneratedOrderId(data.orderId || data.id);
           setOrderComplete(true);
           clearCart();
           showToast('🎉 Cash on Delivery Order confirmed! Confirmation message sent on WhatsApp.', 'cart');
@@ -1251,7 +1262,7 @@ const CheckoutPage = () => {
         isOpen={orderComplete}
         orderId={generatedOrderId}
         orderTotal={finalTotal}
-        address={address}
+        address={confirmedAddress || (selectedAddressId === 'new' ? address : (savedAddresses.find(a => a.id === selectedAddressId) || address))}
         paymentMethod={paymentMethod}
       />
 
