@@ -154,7 +154,7 @@ const ProductCard = ({ product, showAddToCart = true }) => {
 
           <div className="product-info" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <h3 className="product-name" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#12241E' }}>{product.name}</h3>
-            {product.subtitle && <p className="product-subtitle" style={{ margin: 0, fontSize: '0.85rem', color: '#6B7280', lineHeight: 1.4 }}>{product.subtitle}</p>}
+            {product.subtitle && <p className="product-subtitle" style={{ margin: 0, fontSize: '0.85rem', color: '#374151', fontWeight: 500, lineHeight: 1.4 }}>{product.subtitle}</p>}
 
             {product.variants && product.variants.length > 0 && product.variants[0].size && (
               <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#094B35', background: '#E8F5EE', padding: '3px 8px', borderRadius: '4px', alignSelf: 'flex-start' }}>

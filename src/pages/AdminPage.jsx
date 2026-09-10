@@ -413,8 +413,11 @@ const AdminPage = () => {
       const saved = localStorage.getItem('Sunttekagro_admin_hero');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (!parsed.imageUrl || parsed.imageUrl.includes('potted_plants') || parsed.imageUrl.includes('hero (1)') || parsed.imageUrl.includes('hero-optimized')) {
-          parsed.imageUrl = '/images/hero_img.png';
+        if (!parsed.imageUrl || parsed.imageUrl !== '/images/hero_main.jpg') {
+          parsed.imageUrl = '/images/hero_main.jpg';
+        }
+        if (!parsed.mobileImageUrl || parsed.mobileImageUrl.includes('hero_main.jpg')) {
+          parsed.mobileImageUrl = '/pro_img/Untitled%20design%20(2).png';
         }
         if (!parsed.mainTitle || parsed.mainTitle === 'NATURE\nTO YOUR HOME') {
           parsed.smallTitle = 'Nourishing';
@@ -428,7 +431,8 @@ const AdminPage = () => {
         mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
         description: 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.',
         buttonText: 'SHOP NOW',
-        imageUrl: '/images/hero_img.png'
+        imageUrl: '/images/hero_main.jpg',
+        mobileImageUrl: '/pro_img/Untitled%20design%20(2).png'
       };
     } catch {
       return {
@@ -436,7 +440,8 @@ const AdminPage = () => {
         mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
         description: 'Explore certified organic fertilizers, micronutrients & root boosters.\nEngineered for healthier soil and maximum harvest.',
         buttonText: 'SHOP NOW',
-        imageUrl: '/images/hero_img.png'
+        imageUrl: '/images/hero_main.jpg',
+        mobileImageUrl: '/pro_img/Untitled%20design%20(2).png'
       };
     }
   });

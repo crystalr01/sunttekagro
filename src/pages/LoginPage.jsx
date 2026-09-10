@@ -48,6 +48,7 @@ const LoginPage = () => {
   const [otpError, setOtpError] = useState('');
   const [otpTimer, setOtpTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
+  const [devOtp, setDevOtp] = useState('');
 
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -184,23 +185,20 @@ const LoginPage = () => {
         return;
       }
 
-      // Dispatch WhatsApp OTP for verification before registration
-      const result = await sendRegistrationOtp(form.name, form.email, form.password, form.phone);
+      // Direct user registration without OTP
+      const result = await register(form.name, form.email, form.password, form.phone);
       setAuthLoading(false);
 
       if (result.success) {
-        setWhatsappOtp('');
-        setOtpError('');
-        setOtpTimer(60);
-        setCanResend(false);
-        setOtpModalOpen(true);
-        showToast(`📲 6-Digit code sent to your WhatsApp!`, 'cart');
+        showToast('🎉 Account created successfully! Welcome to Sunttek!', 'cart');
+        if (result.data?.role === 'ADMIN') {
+          navigate('/admin');
+        } else {
+          navigate('/');
+        }
       } else {
-        const errorMsgText = result.error && result.error.toLowerCase().includes('otp not sent')
-          ? result.error
-          : `OTP not sent: ${result.error || 'Please check your phone number and try again'}`;
-        setErrorMsg(errorMsgText);
-        showToast(errorMsgText, 'error');
+        setErrorMsg(result.error || 'Failed to create account. Please check details and try again.');
+        showToast(result.error || 'Failed to create account', 'error');
       }
       return;
     }
@@ -261,7 +259,13 @@ const LoginPage = () => {
     if (res.success) {
       setOtpTimer(60);
       setCanResend(false);
-      showToast('📲 New OTP code sent to your WhatsApp!', 'cart');
+      if (res.devOtp) {
+        setDevOtp(res.devOtp);
+        console.log(`[DEV OTP RESEND] New code: ${res.devOtp}`);
+        showToast(`📲 New OTP sent! Code: ${res.devOtp}`, 'cart');
+      } else {
+        showToast('📲 New OTP code sent to your WhatsApp!', 'cart');
+      }
     } else {
       const errorMsgText = res.error && res.error.toLowerCase().includes('otp not sent')
         ? res.error
@@ -415,7 +419,7 @@ const LoginPage = () => {
 
                 <div className="auth-field">
                   <label className="auth-label" htmlFor="auth-phone">
-                    WhatsApp Number <span className="req">*</span>
+                    Mobile Number <span className="req">*</span>
                   </label>
                   <div className="auth-input-box" style={{ display: 'flex', alignItems: 'center' }}>
                     <div style={{
@@ -423,9 +427,9 @@ const LoginPage = () => {
                       alignItems: 'center',
                       gap: 4,
                       padding: '0 9px',
-                      background: '#F0FDF4',
-                      borderRight: '1px solid #BBF7D0',
-                      color: '#15803D',
+                      background: '#F3F4F6',
+                      borderRight: '1px solid #E5E7EB',
+                      color: '#4B5563',
                       fontWeight: 700,
                       fontSize: '0.85rem',
                       userSelect: 'none',
@@ -452,9 +456,6 @@ const LoginPage = () => {
                       required={!isLogin}
                     />
                   </div>
-                  <span style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 3 }}>
-                    <MessageSquare size={12} /> WhatsApp verification OTP will be sent to this number
-                  </span>
                 </div>
               </div>
             )}
@@ -608,10 +609,7 @@ const LoginPage = () => {
               ) : isLogin ? (
                 <span>Sign In to Account</span>
               ) : (
-                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  <span>Verify WhatsApp & Register</span>
-                  <MessageSquare size={16} />
-                </span>
+                <span>Create Account</span>
               )}
             </button>
           </form>
@@ -799,151 +797,7 @@ const LoginPage = () => {
         </div>
       )}
 
-      {/* WhatsApp OTP Verification Modal */}
-      {otpModalOpen && (
-        <div
-          className="auth-modal-overlay"
-          onClick={() => setOtpModalOpen(false)}
-        >
-          <div
-            className="auth-modal-box"
-            style={{ maxWidth: 420 }}
-            onClick={e => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setOtpModalOpen(false)}
-              className="auth-modal-close"
-              aria-label="Close modal"
-            >
-              <X size={16} />
-            </button>
 
-            <div style={{ textAlign: 'center', marginBottom: 18 }}>
-              <div 
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: '50%',
-                  background: '#DCFCE7',
-                  color: '#16A34A',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 12,
-                  boxShadow: '0 4px 12px rgba(22, 163, 74, 0.2)'
-                }}
-              >
-                <MessageSquare size={26} />
-              </div>
-              <h3 className="auth-modal-title" style={{ fontSize: '1.25rem', marginBottom: 6 }}>
-                WhatsApp Verification
-              </h3>
-              <p className="auth-modal-desc" style={{ fontSize: '0.85rem', color: '#4B5563', lineHeight: 1.5 }}>
-                We've sent a 6-digit verification code via WhatsApp to <strong style={{ color: '#15803D' }}>+91 {form.phone}</strong>.
-              </p>
-            </div>
-
-            {otpError && (
-              <div className="auth-modal-alert-error" style={{ marginBottom: 16 }}>
-                {otpError}
-              </div>
-            )}
-
-            <form onSubmit={handleVerifyOtpSubmit} className="auth-form-grid">
-              <div className="auth-field">
-                <label className="auth-label" style={{ textAlign: 'center', display: 'block', marginBottom: 8 }}>
-                  Enter 6-Digit Verification Code <span className="req">*</span>
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  className="auth-input text-center"
-                  placeholder="••••••"
-                  value={whatsappOtp}
-                  onChange={e => setWhatsappOtp(e.target.value.replace(/\D/g, ''))}
-                  autoFocus
-                  required
-                  style={{
-                    letterSpacing: '0.4em',
-                    fontWeight: 800,
-                    textAlign: 'center',
-                    fontSize: '1.4rem',
-                    height: 50,
-                    borderRadius: 12,
-                    border: '2px solid #86EFAC',
-                    background: '#F0FDF4',
-                    color: '#15803D'
-                  }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="auth-submit-action"
-                disabled={otpLoading || whatsappOtp.length !== 6}
-                style={{
-                  marginTop: 10,
-                  background: '#16A34A',
-                  color: '#FFFFFF',
-                  height: 46,
-                  fontSize: '0.95rem'
-                }}
-              >
-                {otpLoading ? (
-                  <>
-                    <Loader2 size={16} className="spin-fast" />
-                    <span>Verifying Code...</span>
-                  </>
-                ) : (
-                  <span>Verify & Complete Registration</span>
-                )}
-              </button>
-
-              {/* Resend OTP Section */}
-              <div style={{ textAlign: 'center', marginTop: 14, fontSize: '0.82rem', color: '#6B7280' }}>
-                {canResend ? (
-                  <button
-                    type="button"
-                    onClick={handleResendOtp}
-                    disabled={otpLoading}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#16A34A',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      textDecoration: 'underline'
-                    }}
-                  >
-                    Didn't receive code? Resend on WhatsApp 📲
-                  </button>
-                ) : (
-                  <span>Resend code in <strong>00:{otpTimer < 10 ? `0${otpTimer}` : otpTimer}</strong></span>
-                )}
-              </div>
-
-              <div style={{ textAlign: 'center', marginTop: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => setOtpModalOpen(false)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#9CA3AF',
-                    fontSize: '0.78rem',
-                    cursor: 'pointer'
-                  }}
-                >
-                  ← Edit mobile number or details
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Embedded High Performance Styles */}
       <style>{`

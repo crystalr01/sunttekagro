@@ -9,7 +9,8 @@ export const stores = {
       lat: 16.8524,
       lng: 74.5815,
       phone: '+91 9372219396',
-      hours: '10:00 AM - 9:00 PM'
+      hours: '10:00 AM - 9:00 PM',
+      image: '/images/store_flagship.jpg?v=2'
     }
   ]
 };

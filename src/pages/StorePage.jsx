@@ -283,7 +283,7 @@ const StorePage = () => {
         <div style={{
           position: 'absolute',
           top: 0, left: 0, right: 0, bottom: 0,
-          backgroundImage: 'linear-gradient(90deg, rgba(8, 22, 15, 0.94) 0%, rgba(8, 22, 15, 0.78) 36%, rgba(8, 22, 15, 0.25) 55%, transparent 72%), url(/images/stores_hero_img.png)',
+          backgroundImage: 'linear-gradient(90deg, rgba(8, 22, 15, 0.95) 0%, rgba(8, 22, 15, 0.82) 36%, rgba(8, 22, 15, 0.3) 58%, transparent 76%), url(/images/store_flagship.jpg?v=3)',
           backgroundSize: 'cover',
           backgroundPosition: 'right center',
           zIndex: 1

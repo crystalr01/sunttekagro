@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 import { sendEmail } from '../utils/sendEmail.js';
-import { sendWhatsAppOtp, formatPhoneNumber } from '../utils/sendWhatsAppOtp.js';
+import { sendWhatsAppOtp, sendWhatsAppWelcome, formatPhoneNumber } from '../utils/sendWhatsAppOtp.js';
+
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'Sunttekagro_secret_jwt_key_2026_super_secure', {
@@ -53,10 +54,21 @@ export const registerUser = async (req, res, next) => {
       role: user.role,
       token: generateToken(user.id)
     });
+
+    // Send WhatsApp Welcome message after successful registration (fire-and-forget)
+    // setImmediate ensures the HTTP 201 response is dispatched first
+    if (phone) {
+      setImmediate(() => {
+        sendWhatsAppWelcome(phone, user.name).catch(err =>
+          console.error('[REGISTER] Unexpected welcome error:', err.message)
+        );
+      });
+    }
   } catch (error) {
     next(error);
   }
 };
+
 
 // @desc    Send WhatsApp OTP for registration
 // @route   POST /api/auth/send-registration-otp
@@ -123,7 +135,8 @@ export const sendRegistrationOtp = async (req, res, next) => {
       expires
     });
 
-    // Send WhatsApp OTP via Click2API
+    // Send WhatsApp OTP via Click2API (Temporarily commented out - only WhatsApp OTP send part)
+    /*
     try {
       await sendWhatsAppOtp(formattedPhone, otp);
     } catch (sendErr) {
@@ -131,11 +144,15 @@ export const sendRegistrationOtp = async (req, res, next) => {
       res.status(400);
       throw new Error(sendErr.message || 'OTP not sent. Please check your phone number and try again.');
     }
+    */
+
+    console.log(`[AUTH OTP GENERATED] Phone: +${formattedPhone}, OTP: ${otp}`);
 
     res.status(200).json({
       success: true,
-      message: `Verification code sent to WhatsApp number +${formattedPhone}`,
-      phone: formattedPhone
+      message: `Verification code generated for +${formattedPhone}`,
+      phone: formattedPhone,
+      devOtp: otp
     });
   } catch (error) {
     next(error);
@@ -194,10 +211,18 @@ export const verifyRegistrationOtp = async (req, res, next) => {
       role: user.role,
       token: generateToken(user.id)
     });
+
+    // Send WhatsApp Welcome message after OTP-verified registration (fire-and-forget)
+    setImmediate(() => {
+      sendWhatsAppWelcome(pendingData.rawPhone || pendingData.phone, user.name).catch(err =>
+        console.error('[OTP REGISTER] Unexpected welcome error:', err.message)
+      );
+    });
   } catch (error) {
     next(error);
   }
 };
+
 
 // @desc    Resend WhatsApp OTP
 // @route   POST /api/auth/resend-registration-otp
@@ -217,16 +242,22 @@ export const resendRegistrationOtp = async (req, res, next) => {
     pendingData.expires = Date.now() + 10 * 60 * 1000;
     pendingRegistrations.set(formattedPhone, pendingData);
 
+    // Temporarily commented out - WhatsApp OTP send part
+    /*
     try {
       await sendWhatsAppOtp(formattedPhone, otp);
     } catch (sendErr) {
       res.status(400);
       throw new Error(sendErr.message || 'OTP not sent. Please try again.');
     }
+    */
+
+    console.log(`[AUTH OTP RESENT] Phone: +${formattedPhone}, OTP: ${otp}`);
 
     res.status(200).json({
       success: true,
-      message: `A new code has been sent to WhatsApp number +${formattedPhone}`
+      message: `A new verification code has been generated for +${formattedPhone}`,
+      devOtp: otp
     });
   } catch (error) {
     next(error);

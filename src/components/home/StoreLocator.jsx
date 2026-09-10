@@ -47,7 +47,7 @@ const defaultStoreData = {
   hours: '10:00 AM - 9:00 PM',
   lat: 16.8524,
   lng: 74.5815,
-  image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?q=80&w=600&auto=format&fit=crop'
+  image: '/images/store_flagship.jpg?v=2'
 };
 
 const StoreLocator = () => {
@@ -61,6 +61,7 @@ const StoreLocator = () => {
           setStore({
             ...defaultStoreData,
             ...firstStore,
+            image: (firstStore.image && !firstStore.image.includes('photo-1416879595882')) ? firstStore.image : '/images/store_flagship.jpg?v=2',
             lat: firstStore.lat || 16.8524,
             lng: firstStore.lng || 74.5815,
             phone: firstStore.phone || '+91 9372219396',
@@ -76,7 +77,11 @@ const StoreLocator = () => {
           if (stored) {
             const parsed = JSON.parse(stored);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              setStore({ ...defaultStoreData, ...parsed[0] });
+              setStore({
+                ...defaultStoreData,
+                ...parsed[0],
+                image: (parsed[0].image && !parsed[0].image.includes('photo-1416879595882')) ? parsed[0].image : '/images/store_flagship.jpg?v=2'
+              });
             }
           }
         } catch (e) {}
@@ -130,7 +135,7 @@ const StoreLocator = () => {
             {/* Store Image */}
             <div className="store-img-container">
               <img 
-                src={store.image || defaultStoreData.image} 
+                src={(store.image && !store.image.includes('photo-1416879595882')) ? store.image : '/images/store_flagship.jpg?v=2'} 
                 alt={store.name} 
                 className="store-card-image"
                 loading="lazy"
@@ -250,7 +255,7 @@ const StoreLocator = () => {
 
         .store-img-container {
           width: 100%;
-          height: 190px;
+          height: 220px;
           position: relative;
           overflow: hidden;
         }
@@ -259,6 +264,7 @@ const StoreLocator = () => {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center;
           transition: transform 0.5s ease;
         }
 

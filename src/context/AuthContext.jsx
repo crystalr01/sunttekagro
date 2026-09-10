@@ -61,7 +61,7 @@ export const AuthProvider = ({ children }) => {
         throw new Error(data.message || 'OTP not sent. Please try again.');
       }
 
-      return { success: true, data };
+      return { success: true, data, devOtp: data.devOtp };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -104,7 +104,7 @@ export const AuthProvider = ({ children }) => {
         throw new Error(data.message || 'OTP not sent. Please try again.');
       }
 
-      return { success: true, data };
+      return { success: true, data, devOtp: data.devOtp };
     } catch (error) {
       return { success: false, error: error.message };
     }

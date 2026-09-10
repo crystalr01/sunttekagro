@@ -30,6 +30,7 @@ export const formatPhoneNumber = (phone) => {
  * @param {string} phone - Target phone number
  * @param {string|number} otp - 6-digit OTP code
  */
+
 export const sendWhatsAppOtp = async (phone, otp) => {
   const formattedPhone = formatPhoneNumber(phone);
   if (!formattedPhone || formattedPhone.length < 10) {
@@ -41,7 +42,7 @@ export const sendWhatsAppOtp = async (phone, otp) => {
   const channelId = (process.env.CLICK2API_CHANNEL_ID || '6aa16bc30b8db2699cdcd274').trim();
   const templateName = (process.env.CLICK2API_TEMPLATE_NAME || 'login').trim();
 
-  // Clean payload matching official Click2API template specification
+  // Exact JSON specification as provided by Click2API template modal
   const payload = {
     to: formattedPhone,
     recipient_type: 'individual',
@@ -79,14 +80,11 @@ export const sendWhatsAppOtp = async (phone, otp) => {
 
   const headers = {
     'Content-Type': 'application/json',
-    'api-key': apiKey,
-    'Authorization': apiKey,
-    'channel-id': channelId,
-    'channel_id': channelId
+    'api-key': apiKey
   };
 
   try {
-    const targetUrl = channelId ? `${apiUrl}?channel_id=${encodeURIComponent(channelId)}` : apiUrl;
+    const targetUrl = `${apiUrl}?channel_id=${encodeURIComponent(channelId)}&api_key=${encodeURIComponent(apiKey)}`;
     const response = await axios.post(targetUrl, payload, {
       headers,
       timeout: 10000
@@ -107,3 +105,78 @@ export const sendWhatsAppOtp = async (phone, otp) => {
   }
 };
 
+/**
+ * Sends the approved 'newuser' WhatsApp Marketing Welcome template via Click2API
+ * to a newly registered user.
+ *
+ * IMPORTANT: Fire-and-forget — any failure is logged but does NOT roll back
+ * or affect the completed user registration.
+ *
+ * Template : newuser  |  Category: MARKETING  |  Status: APPROVED
+ * Variable : {{1}} = user first name (body parameter)
+ *
+ * @param {string} phone - Registered phone number (raw 10-digit or formatted)
+ * @param {string} name  - Registered user's full name
+ */
+export const sendWhatsAppWelcome = async (phone, name) => {
+  const formattedPhone = formatPhoneNumber(phone);
+  if (!formattedPhone || formattedPhone.length < 10) {
+    console.warn('[WHATSAPP WELCOME] Invalid/missing phone — welcome message skipped.');
+    return;
+  }
+
+  const apiUrl          = (process.env.CLICK2API_URL                    || 'https://crm.click2api.in/api/v1/messages').trim();
+  const apiKey          = (process.env.CLICK2API_KEY                    || '').trim();
+  const channelId       = (process.env.CLICK2API_CHANNEL_ID             || '6aa16bc30b8db2699cdcd274').trim();
+  // Override via env if the approved template name ever changes
+  const welcomeTemplate = (process.env.CLICK2API_WELCOME_TEMPLATE_NAME || 'newuser').trim();
+
+  // Use first name only for the {{1}} body variable in the approved template
+  const firstName = name ? name.trim().split(' ')[0] : 'Valued Customer';
+
+  const payload = {
+    to: formattedPhone,
+    recipient_type: 'individual',
+    type: 'template',
+    template: {
+      language: { policy: 'deterministic', code: 'en' },
+      name: welcomeTemplate,
+      components: [
+        {
+          type: 'body',
+          parameters: [{ type: 'text', text: firstName }]
+        }
+      ]
+    }
+  };
+
+  const headers = { 'Content-Type': 'application/json', 'api-key': apiKey };
+
+  try {
+    const targetUrl = apiUrl + '?channel_id=' + encodeURIComponent(channelId) + '&api_key=' + encodeURIComponent(apiKey);
+    const response = await axios.post(targetUrl, payload, { headers, timeout: 10000 });
+
+    if (
+      response.data?.error ||
+      response.data?.errors ||
+      response.data?.status === 'failed' ||
+      (response.data?.messages && response.data?.messages[0]?.message_status === 'failed')
+    ) {
+      const detail =
+        response.data?.error?.message ||
+        response.data?.errors?.[0]?.message ||
+        response.data?.message ||
+        'Gateway rejected welcome message';
+      console.error('[WHATSAPP WELCOME ERROR] Gateway rejected for +' + formattedPhone + ': ' + detail);
+      return; // Graceful exit — registration already succeeded
+    }
+
+    console.log('[WHATSAPP WELCOME SUCCESS] newuser template dispatched to +' + formattedPhone + ' (' + firstName + ')');
+  } catch (error) {
+    // Non-fatal: log only — never throw so registration is never affected
+    console.error(
+      '[WHATSAPP WELCOME ERROR] Failed to send welcome to +' + formattedPhone + ':',
+      error.response?.data || error.message
+    );
+  }
+};
