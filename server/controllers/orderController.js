@@ -120,6 +120,11 @@ export const createOrder = async (req, res, next) => {
       throw new Error('No order items provided');
     }
 
+    const isOnlinePayment = paymentMethod === 'online' || 
+                            paymentMethod === 'cashfree' || 
+                            paymentMethod === 'card' || 
+                            paymentMethod === 'upi';
+
     let finalTotal = parseFloat(totalAmount);
     let pointsToDeduct = parseInt(pointsUsed, 10) || 0;
     let pointsEarned = 0;
@@ -152,8 +157,6 @@ export const createOrder = async (req, res, next) => {
 
       const orderIdStr = `Sunttekagro-${Math.floor(10000 + Math.random() * 90000)}`;
 
-      const isOnline = paymentMethod === 'online' || paymentMethod === 'cashfree' || paymentMethod === 'card' || paymentMethod === 'upi';
-
       const resolvedItemCourier = itemCourierCharges !== undefined 
         ? Number(itemCourierCharges) 
         : (shippingAddress?.itemCourierCharges !== undefined ? Number(shippingAddress.itemCourierCharges) : 0);
@@ -170,7 +173,7 @@ export const createOrder = async (req, res, next) => {
           pointsUsed: pointsToDeduct,
           paymentMethod,
           paymentStatus: 'PENDING',
-          status: isOnline ? 'PENDING' : 'PLACED',
+          status: isOnlinePayment ? 'PENDING' : 'PLACED',
           shippingAddress: {
             ...(typeof shippingAddress === 'object' && shippingAddress !== null ? shippingAddress : {}),
             subtotal: subtotal !== undefined ? Number(subtotal) : undefined,
@@ -272,7 +275,7 @@ export const createOrder = async (req, res, next) => {
     res.status(201).json(orderResult);
 
     // Dispatch WhatsApp Order Confirmation for COD/direct placed orders (fire-and-forget)
-    if (!isOnline) {
+    if (!isOnlinePayment) {
       setImmediate(async () => {
         try {
           const fullOrder = await prisma.order.findUnique({
