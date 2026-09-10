@@ -123,9 +123,9 @@ export const createOrder = async (req, res, next) => {
     let finalTotal = parseFloat(totalAmount);
     let pointsToDeduct = parseInt(pointsUsed, 10) || 0;
     let pointsEarned = 0;
+    let user = null;
 
     const orderResult = await prisma.$transaction(async (tx) => {
-      let user = null;
       if (req.user) {
         user = await tx.user.findUnique({ where: { id: req.user.id } });
         if (!user) throw new Error('User not found');
@@ -279,14 +279,21 @@ export const createOrder = async (req, res, next) => {
             where: { id: orderResult.id },
             include: { items: true, user: true }
           });
-          const fallbackPhone = shippingAddress?.phone || shippingAddress?.mobile || req.body?.phone || user?.phone;
+          const fallbackPhone = 
+            shippingAddress?.phone || 
+            shippingAddress?.mobile || 
+            req.body?.phone || 
+            fullOrder?.user?.phone || 
+            user?.phone || 
+            req.user?.phone;
+
           const result = await sendWhatsAppOrderConfirmation({
             ...(fullOrder || orderResult),
             directPhone: fallbackPhone
           });
           console.log(`[WHATSAPP COD CONFIRMATION] Order #${orderResult.orderId} dispatch result:`, result);
         } catch (err) {
-          console.error('[WHATSAPP COD CONFIRMATION ERROR]', err.message);
+          console.error('[WHATSAPP COD CONFIRMATION ERROR]', err.message, err.stack);
         }
       });
     }
