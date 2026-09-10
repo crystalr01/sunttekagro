@@ -279,7 +279,8 @@ export const createOrder = async (req, res, next) => {
             where: { id: orderResult.id },
             include: { items: true, user: true }
           });
-          await sendWhatsAppOrderConfirmation(fullOrder);
+          const result = await sendWhatsAppOrderConfirmation(fullOrder);
+          console.log(`[WHATSAPP COD CONFIRMATION] Order #${orderResult.orderId} dispatch result:`, result);
         } catch (err) {
           console.error('[WHATSAPP COD CONFIRMATION ERROR]', err.message);
         }

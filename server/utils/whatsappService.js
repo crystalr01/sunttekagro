@@ -175,18 +175,28 @@ export const sendWhatsAppOrderConfirmation = async (order) => {
     return;
   }
 
-  const customerName = addr.name || order.user?.name || 'Customer';
-  const orderId = order.orderId || order.id;
+  const rawName = addr.name || order.user?.name || 'Customer';
+  const customerName = String(rawName).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 40);
+  const orderId = String(order.orderId || order.id).replace(/[\r\n\t]+/g, ' ').trim();
   const amount = Number(order.totalAmount || 0).toLocaleString('en-IN');
 
-  const itemsSummary = (order.items || [])
-    .map((item) => `${item.name} (x${item.quantity})`)
-    .join(', ') || 'Agro Products';
+  // Build clean items summary conforming to Meta Cloud API variable limits (concise & no newlines)
+  let itemsSummary = (order.items || [])
+    .map((item) => {
+      const cleanItemName = String(item.name || '').replace(/[\r\n\t,]+/g, ' ').trim();
+      const shortName = cleanItemName.length > 25 ? cleanItemName.slice(0, 22) + '..' : cleanItemName;
+      return `${shortName} (x${item.quantity || 1})`;
+    })
+    .join(', ');
 
-  const paymentMethodLabel = 
-    (order.paymentMethod === 'cod' || order.paymentMethod === 'cash')
-      ? 'Cash on Delivery (COD)' 
-      : 'Online Paid';
+  if (!itemsSummary) itemsSummary = 'Agro Products';
+  if (itemsSummary.length > 60) {
+    itemsSummary = itemsSummary.slice(0, 57) + '...';
+  }
+
+  const isCod = String(order.paymentMethod || '').toLowerCase().includes('cod') || 
+                String(order.paymentMethod || '').toLowerCase().includes('cash');
+  const paymentMethodLabel = isCod ? 'Cash on Delivery' : 'Online Paid';
 
   const trackingUrl = `${process.env.SITE_URL || 'https://sunttekagro.com'}/profile`;
   const templateName = (process.env.CLICK2API_ORDER_TEMPLATE_NAME || 'order_placed').trim();
@@ -220,8 +230,9 @@ export const sendWhatsAppOrderCancelled = async (order) => {
     return;
   }
 
-  const customerName = addr.name || order.user?.name || 'Customer';
-  const orderId = order.orderId || order.id;
+  const rawName = addr.name || order.user?.name || 'Customer';
+  const customerName = String(rawName).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 40);
+  const orderId = String(order.orderId || order.id).replace(/[\r\n\t]+/g, ' ').trim();
   const amount = Number(order.totalAmount || 0).toLocaleString('en-IN');
   const supportLink = `${process.env.SITE_URL || 'https://sunttekagro.com'}/contact`;
   const templateName = (process.env.CLICK2API_CANCEL_TEMPLATE_NAME || 'order_cancelled').trim();

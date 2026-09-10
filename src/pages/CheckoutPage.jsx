@@ -93,6 +93,7 @@ const CheckoutPage = () => {
 
   // WhatsApp Mobile Verification OTP State
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
+  const [isCodPhoneVerified, setIsCodPhoneVerified] = useState(false);
   const [otpModalOpen, setOtpModalOpen] = useState(false);
   const [orderOtp, setOrderOtp] = useState('');
   const [otpSending, setOtpSending] = useState(false);
@@ -570,6 +571,7 @@ const CheckoutPage = () => {
           setGeneratedOrderId(data.id);
           setOrderComplete(true);
           clearCart();
+          showToast('🎉 Cash on Delivery Order confirmed! Confirmation message sent on WhatsApp.', 'cart');
           if (appliedCoupon) {
             incrementCouponUsage(appliedCoupon.code);
           }
@@ -586,7 +588,7 @@ const CheckoutPage = () => {
     }
   };
 
-  // Triggered when user clicks "Pay & Place Order" in Step 2
+  // Triggered when user clicks "Pay & Place Order" or "Verify & Place COD Order" in Step 2
   const handlePlaceOrder = async (e) => {
     if (e) e.preventDefault();
 
@@ -599,8 +601,10 @@ const CheckoutPage = () => {
     const currentAddr = selectedAddressId === 'new' ? address : savedAddresses.find(a => a.id === selectedAddressId);
     const targetPhone = currentAddr?.phone || currentAddr?.mobile || address.phone || user?.phone || '';
 
-    // If mobile number is not yet verified on WhatsApp in this checkout session
-    if (!isPhoneVerified) {
+    // Cash on Delivery ALWAYS requires WhatsApp OTP verification
+    const needsVerification = paymentMethod === 'cod' ? !isCodPhoneVerified : !isPhoneVerified;
+
+    if (needsVerification) {
       const cleanDigits = String(targetPhone).replace(/\D/g, '');
       if (cleanDigits.length < 10) {
         showToast('Please provide a valid 10-digit mobile number in your shipping address', 'error');
@@ -637,8 +641,9 @@ const CheckoutPage = () => {
       });
       const data = await res.json();
       if (res.ok && data.verified) {
-        showToast('Mobile number verified successfully! Placing order...', 'success');
+        showToast('Mobile number verified! Placing order...', 'success');
         setIsPhoneVerified(true);
+        setIsCodPhoneVerified(true);
         setOtpModalOpen(false);
         // Immediately proceed with creating the order
         await executeOrderPlacement();
@@ -1060,10 +1065,12 @@ const CheckoutPage = () => {
                       {isSubmitting ? (
                         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span style={{ width: 18, height: 18, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-                          {paymentMethod === 'online' ? 'Opening Cashfree Gateway...' : 'Placing Order...'}
+                          {paymentMethod === 'online' ? 'Opening Cashfree Gateway...' : 'Confirming COD Order...'}
                         </span>
                       ) : (
-                        `Pay ₹${finalTotal} & Place Order`
+                        paymentMethod === 'cod'
+                          ? `Verify & Place COD Order (₹${finalTotal})`
+                          : `Pay ₹${finalTotal} & Place Order`
                       )}
                     </button>
                   </div>
@@ -1625,7 +1632,7 @@ const CheckoutPage = () => {
               color: 'var(--text-dark)',
               marginBottom: 8
             }}>
-              Confirm Mobile Number
+              {paymentMethod === 'cod' ? 'Verify WhatsApp for COD' : 'Confirm Mobile Number'}
             </h3>
 
             <p style={{
@@ -1634,7 +1641,9 @@ const CheckoutPage = () => {
               lineHeight: 1.5,
               marginBottom: 20
             }}>
-              To confirm your order, a 6-digit verification code was dispatched to your WhatsApp at{' '}
+              {paymentMethod === 'cod'
+                ? 'To confirm your Cash on Delivery order, a 6-digit verification code was dispatched to your WhatsApp at '
+                : 'To confirm your order, a 6-digit verification code was dispatched to your WhatsApp at '}
               <strong style={{ color: 'var(--green-primary)' }}>+{otpTargetPhone}</strong>.
             </p>
 
