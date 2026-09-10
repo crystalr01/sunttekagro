@@ -124,6 +124,7 @@ export const createOrder = async (req, res, next) => {
                             paymentMethod === 'cashfree' || 
                             paymentMethod === 'card' || 
                             paymentMethod === 'upi';
+    const isOnline = isOnlinePayment;
 
     let finalTotal = parseFloat(totalAmount);
     let pointsToDeduct = parseInt(pointsUsed, 10) || 0;
@@ -233,7 +234,7 @@ export const createOrder = async (req, res, next) => {
         }
       }
 
-      if (user && !isOnline && (pointsToDeduct > 0 || pointsEarned > 0)) {
+      if (user && !isOnlinePayment && (pointsToDeduct > 0 || pointsEarned > 0)) {
         // For COD: deduct pointsToDeduct and award pointsEarned right away because COD order is PLACED
         // For Online: deduction and awards happen only in verifyPayment after Cashfree confirms PAID!
         const pointIncrement = pointsEarned - pointsToDeduct;
