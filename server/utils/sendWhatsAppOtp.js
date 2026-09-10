@@ -38,13 +38,11 @@ export const sendWhatsAppOtp = async (phone, otp) => {
 
   const apiUrl = process.env.CLICK2API_URL || 'https://crm.click2api.in/api/v1/messages';
   const apiKey = (process.env.CLICK2API_KEY || 'c3ViaGFzaHBhdGlsMjAwOUBnbWFpbC5jb20=').trim();
-  const channelId = (process.env.CLICK2API_CHANNEL_ID || '6a9fbc5e2bf1bac6247116b7').trim();
+  const channelId = (process.env.CLICK2API_CHANNEL_ID || '6aa16bc30b8db2699cdcd274').trim();
   const templateName = (process.env.CLICK2API_TEMPLATE_NAME || 'login').trim();
 
-  // Clean payload matching official Click2API / Meta Cloud API template specification
+  // Clean payload matching official Click2API template specification
   const payload = {
-    messaging_product: 'whatsapp',
-    channel_id: channelId,
     to: formattedPhone,
     recipient_type: 'individual',
     type: 'template',

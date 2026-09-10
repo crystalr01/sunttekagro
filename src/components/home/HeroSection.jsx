@@ -46,6 +46,9 @@ const HeroSection = () => {
     <section
       className="hero-section"
       aria-label="Hero"
+      style={{
+        backgroundImage: `url(${heroSettings.imageUrl || defaultDesktopHero})`
+      }}
     >
       <div className="container hero-grid">
         {/* ═══ LEFT PART: Text Content (Styles and Text preserved untouched) ═══ */}
@@ -116,12 +119,16 @@ const HeroSection = () => {
           position: relative;
           overflow: hidden;
           width: 100%;
-          min-height: clamp(520px, calc(100vh - 145px), 660px);
+          height: clamp(430px, calc(100vh - 142px), 620px);
+          min-height: 430px;
           display: flex;
           flex-direction: column;
           justifyContent: center;
           padding: 0;
-          background: #FEFBE7 url('/images/hero_main.jpg') no-repeat right center / contain;
+          background-color: #FEFBE7;
+          background-repeat: no-repeat;
+          background-position: right bottom;
+          background-size: cover;
         }
 
         .hero-grid {
@@ -139,7 +146,7 @@ const HeroSection = () => {
         /* ═══ LEFT CONTENT ═══ */
         .hero-text-container {
           max-width: 480px;
-          margin-left: clamp(20px, 6vw, 100px);
+          margin-left: clamp(16px, 4.5vw, 70px);
           position: relative;
           z-index: 3;
         }
@@ -213,8 +220,8 @@ const HeroSection = () => {
           display: flex;
           align-items: center;
           gap: 8px;
-          margin-bottom: 24px;
-          flex-wrap: nowrap;
+          margin-bottom: 20px;
+          flex-wrap: wrap;
         }
 
         .hero-badge {
@@ -322,8 +329,10 @@ const HeroSection = () => {
         /* ═══ RESPONSIVE ═══ */
         @media (max-width: 960px) {
           .hero-section {
+            height: auto;
+            min-height: 480px;
             padding: clamp(16px, 3.5vw, 28px) 0;
-            background-position: 70% center;
+            background-position: right bottom;
           }
           .hero-grid {
             padding: 0 24px !important;
@@ -337,8 +346,9 @@ const HeroSection = () => {
         @media (max-width: 680px) {
           .hero-section {
             aspect-ratio: auto;
-            min-height: 540px;
-            background-position: 78% center;
+            height: auto;
+            min-height: 520px;
+            background-position: 78% bottom;
             background-size: cover;
             padding: 24px 12px;
           }
