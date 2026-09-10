@@ -459,7 +459,11 @@ const CheckoutPage = () => {
             image: item.image,
             quantity: item.quantity
           })),
-          shippingAddress: selectedAddressId === 'new' ? address : savedAddresses.find(a => a.id === selectedAddressId),
+          shippingAddress: {
+            ...(selectedAddressId === 'new' ? address : (savedAddresses.find(a => a.id === selectedAddressId) || address)),
+            phone: otpTargetPhone || (selectedAddressId === 'new' ? address.phone : (savedAddresses.find(a => a.id === selectedAddressId)?.mobile || savedAddresses.find(a => a.id === selectedAddressId)?.phone || user?.phone || address.phone)),
+            mobile: otpTargetPhone || (selectedAddressId === 'new' ? address.phone : (savedAddresses.find(a => a.id === selectedAddressId)?.mobile || savedAddresses.find(a => a.id === selectedAddressId)?.phone || user?.phone || address.phone))
+          },
           paymentMethod: paymentMethod,
           totalAmount: finalTotal,
           pointsUsed: pointsToUse,

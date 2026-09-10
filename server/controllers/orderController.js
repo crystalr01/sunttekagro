@@ -272,14 +272,18 @@ export const createOrder = async (req, res, next) => {
     res.status(201).json(orderResult);
 
     // Dispatch WhatsApp Order Confirmation for COD/direct placed orders (fire-and-forget)
-    if (!isOnline && orderResult.status === 'PLACED') {
+    if (!isOnline) {
       setImmediate(async () => {
         try {
           const fullOrder = await prisma.order.findUnique({
             where: { id: orderResult.id },
             include: { items: true, user: true }
           });
-          const result = await sendWhatsAppOrderConfirmation(fullOrder);
+          const fallbackPhone = shippingAddress?.phone || shippingAddress?.mobile || req.body?.phone || user?.phone;
+          const result = await sendWhatsAppOrderConfirmation({
+            ...(fullOrder || orderResult),
+            directPhone: fallbackPhone
+          });
           console.log(`[WHATSAPP COD CONFIRMATION] Order #${orderResult.orderId} dispatch result:`, result);
         } catch (err) {
           console.error('[WHATSAPP COD CONFIRMATION ERROR]', err.message);

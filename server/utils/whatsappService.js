@@ -169,7 +169,7 @@ export const sendWhatsAppOrderConfirmation = async (order) => {
     ? (() => { try { return JSON.parse(order.shippingAddress); } catch(e) { return {}; } })()
     : (order.shippingAddress || {});
 
-  const phone = addr.phone || addr.mobile || order.user?.phone;
+  const phone = order.phone || order.directPhone || addr.phone || addr.mobile || addr.contactNumber || order.user?.phone;
   if (!phone) {
     console.warn('[WHATSAPP ORDER] No phone found for order:', order.orderId || order.id);
     return;
@@ -198,7 +198,7 @@ export const sendWhatsAppOrderConfirmation = async (order) => {
                 String(order.paymentMethod || '').toLowerCase().includes('cash');
   const paymentMethodLabel = isCod ? 'Cash on Delivery' : 'Online Paid';
 
-  const trackingUrl = `${process.env.SITE_URL || 'https://sunttekagro.com'}/profile`;
+  const trackingUrl = 'https://www.sunttekagro.com/account/orders';
   const templateName = (process.env.CLICK2API_ORDER_TEMPLATE_NAME || 'order_placed').trim();
 
   return sendTemplate({
@@ -224,7 +224,7 @@ export const sendWhatsAppOrderCancelled = async (order) => {
     ? (() => { try { return JSON.parse(order.shippingAddress); } catch(e) { return {}; } })()
     : (order.shippingAddress || {});
 
-  const phone = addr.phone || addr.mobile || order.user?.phone;
+  const phone = order.phone || order.directPhone || addr.phone || addr.mobile || addr.contactNumber || order.user?.phone;
   if (!phone) {
     console.warn('[WHATSAPP CANCEL] No phone found for order:', order.orderId || order.id);
     return;
@@ -234,7 +234,7 @@ export const sendWhatsAppOrderCancelled = async (order) => {
   const customerName = String(rawName).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 40);
   const orderId = String(order.orderId || order.id).replace(/[\r\n\t]+/g, ' ').trim();
   const amount = Number(order.totalAmount || 0).toLocaleString('en-IN');
-  const supportLink = `${process.env.SITE_URL || 'https://sunttekagro.com'}/contact`;
+  const supportLink = 'https://www.sunttekagro.com/pages/contacts';
   const templateName = (process.env.CLICK2API_CANCEL_TEMPLATE_NAME || 'order_cancelled').trim();
 
   return sendTemplate({
