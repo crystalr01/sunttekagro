@@ -123,7 +123,15 @@ const ProfilePage = () => {
               <h1 style={{ fontSize: 'clamp(1.5rem, 4vw, 2.2rem)', fontFamily: 'var(--font-display)', margin: '0 0 8px 0', fontWeight: 700 }}>
                 Hi, {user?.name || 'Fertilizer Lover'}! 🌿
               </h1>
-              <p style={{ margin: 0, color: 'rgba(255,255,255,0.8)', fontSize: '1rem', letterSpacing: '0.02em' }}>{user?.email}</p>
+              <p style={{ margin: 0, color: 'rgba(255,255,255,0.85)', fontSize: '0.95rem', letterSpacing: '0.02em', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span>{user?.email}</span>
+                {user?.phone && (
+                  <>
+                    <span style={{ opacity: 0.5 }}>•</span>
+                    <span>📱 {user.phone.startsWith('+') ? user.phone : `+91 ${user.phone}`}</span>
+                  </>
+                )}
+              </p>
             </div>
           </div>
           <button 

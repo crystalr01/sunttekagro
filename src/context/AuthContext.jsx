@@ -17,8 +17,29 @@ export const AuthProvider = ({ children }) => {
     const storedToken = sessionStorage.getItem('userToken');
 
     if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser));
-      setToken(storedToken);
+      try {
+        const parsed = JSON.parse(storedUser);
+        setUser(parsed);
+        setToken(storedToken);
+
+        // Background sync to ensure latest profile data (like mobile number) is populated
+        fetch(`${API_URL}/profile`, {
+          headers: { Authorization: `Bearer ${storedToken}` }
+        })
+          .then(res => res.ok ? res.json() : null)
+          .then(profile => {
+            if (profile) {
+              setUser(prev => {
+                const merged = { ...(prev || {}), ...profile };
+                sessionStorage.setItem('userInfo', JSON.stringify(merged));
+                return merged;
+              });
+            }
+          })
+          .catch(() => {});
+      } catch (e) {
+        console.error('Error restoring session:', e);
+      }
     }
     setLoading(false);
   }, []);
@@ -158,6 +179,34 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateProfile = async ({ name, phone, password }) => {
+    try {
+      const response = await fetch(`${API_URL}/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ name, phone, password }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to update profile');
+      }
+
+      setUser(prev => {
+        const merged = { ...(prev || {}), ...data };
+        sessionStorage.setItem('userInfo', JSON.stringify(merged));
+        return merged;
+      });
+
+      return { success: true, data };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  };
+
   const logout = () => {
     setUser(null);
     setToken(null);
@@ -176,6 +225,7 @@ export const AuthProvider = ({ children }) => {
       sendRegistrationOtp, 
       verifyRegistrationOtp, 
       resendRegistrationOtp, 
+      updateProfile, 
       logout, 
       deactivateAccount 
     }}>

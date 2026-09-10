@@ -70,7 +70,7 @@ const CheckoutPage = () => {
   const [address, setAddress] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    phone: '',
+    phone: user?.phone || '',
     flatNo: '',
     street: '',
     city: '',
@@ -78,6 +78,18 @@ const CheckoutPage = () => {
     pincode: '',
     landmark: ''
   });
+
+  // Sync address defaults if user loads or updates
+  useEffect(() => {
+    if (user) {
+      setAddress(prev => ({
+        ...prev,
+        name: prev.name || user.name || '',
+        email: prev.email || user.email || '',
+        phone: prev.phone || user.phone || ''
+      }));
+    }
+  }, [user]);
 
   // WhatsApp Mobile Verification OTP State
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);

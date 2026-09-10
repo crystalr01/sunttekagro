@@ -6,6 +6,7 @@ import {
   resendRegistrationOtp, 
   loginUser, 
   getUserProfile, 
+  updateUserProfile, 
   deactivateAccount, 
   forgotPassword, 
   resetPassword 
@@ -21,7 +22,9 @@ router.post('/resend-registration-otp', resendRegistrationOtp);
 router.post('/login', loginUser);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
-router.get('/profile', protect, getUserProfile);
+router.route('/profile')
+  .get(protect, getUserProfile)
+  .put(protect, updateUserProfile);
 router.post('/deactivate', protect, deactivateAccount);
 
 export default router;

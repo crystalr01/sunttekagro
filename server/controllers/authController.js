@@ -51,6 +51,7 @@ export const registerUser = async (req, res, next) => {
       id: user.id,
       name: user.name,
       email: user.email,
+      phone: user.phone,
       role: user.role,
       token: generateToken(user.id)
     });
@@ -282,6 +283,7 @@ export const loginUser = async (req, res, next) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        phone: user.phone,
         role: user.role,
         token: generateToken(user.id)
       });
@@ -308,6 +310,63 @@ export const getUserProfile = async (req, res, next) => {
       res.status(404);
       throw new Error('User not found');
     }
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update user profile
+// @route   PUT /api/auth/profile
+export const updateUserProfile = async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id }
+    });
+
+    if (!user) {
+      res.status(404);
+      throw new Error('User not found');
+    }
+
+    const { name, phone, password } = req.body;
+    const updateData = {};
+
+    if (name !== undefined && name.trim()) {
+      updateData.name = name.trim();
+    }
+
+    if (phone !== undefined) {
+      const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
+      updateData.phone = cleanPhone || null;
+    }
+
+    if (password) {
+      const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]).{8,}$/;
+      if (!passwordRegex.test(password)) {
+        res.status(400);
+        throw new Error('Password must be at least 8 characters long and include uppercase, lowercase, number, and special character.');
+      }
+      const salt = await bcrypt.genSalt(10);
+      updateData.password = await bcrypt.hash(password, salt);
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: req.user.id },
+      data: updateData,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        walletPoints: true
+      }
+    });
+
+    res.json({
+      ...updatedUser,
+      token: generateToken(updatedUser.id)
+    });
   } catch (error) {
     next(error);
   }
