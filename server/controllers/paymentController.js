@@ -1,5 +1,6 @@
 import axios from 'axios';
 import prisma from '../config/prisma.js';
+import { sendWhatsAppOrderConfirmation } from '../utils/whatsappService.js';
 
 const getCashfreeUrl = () => {
   return process.env.CASHFREE_ENVIRONMENT === 'PROD' || process.env.CASHFREE_ENVIRONMENT === 'PRODUCTION'
@@ -178,6 +179,19 @@ export const verifyPayment = async (req, res, next) => {
                   description: `Earned points from order ${order.orderId}`
                 }
               });
+            }
+          });
+
+          // Dispatch WhatsApp Order Confirmation for paid online order (fire-and-forget)
+          setImmediate(async () => {
+            try {
+              const fullOrder = await prisma.order.findUnique({
+                where: { id: order.id },
+                include: { items: true, user: true }
+              });
+              await sendWhatsAppOrderConfirmation(fullOrder);
+            } catch (err) {
+              console.error('[WHATSAPP PAID ORDER CONFIRMATION ERROR]', err.message);
             }
           });
         } catch (dbErr) {

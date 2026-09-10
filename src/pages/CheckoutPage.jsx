@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { load } from '@cashfreepayments/cashfree-js';
-import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check } from 'lucide-react';
+import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check, MessageSquare, KeyRound, RefreshCw } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { validateCoupon, incrementCouponUsage } from '../data/coupons';
@@ -78,6 +78,23 @@ const CheckoutPage = () => {
     pincode: '',
     landmark: ''
   });
+
+  // WhatsApp Mobile Verification OTP State
+  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [orderOtp, setOrderOtp] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpCountdown, setOtpCountdown] = useState(0);
+  const [otpTargetPhone, setOtpTargetPhone] = useState('');
+
+  // OTP Countdown timer
+  useEffect(() => {
+    if (otpCountdown > 0) {
+      const timer = setTimeout(() => setOtpCountdown(c => c - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [otpCountdown]);
 
   useEffect(() => {
     // Check for Cashfree return redirect parameters
@@ -377,15 +394,41 @@ const CheckoutPage = () => {
   const pointsToUse = usePoints ? Math.min(walletBalance, grossPayable) : 0;
   const finalTotal = Math.max(0, grossPayable - pointsToUse);
 
-  const handlePlaceOrder = async (e) => {
-    e.preventDefault();
-
-    if (!user) {
-      showToast('Please login to place an order', 'error');
-      navigate('/account/login?redirect=/checkout');
-      return;
+  // Trigger dispatch of WhatsApp verification OTP
+  const triggerSendOrderOtp = async (phone) => {
+    const cleanDigits = String(phone || '').replace(/\D/g, '');
+    if (cleanDigits.length < 10) {
+      showToast('Please provide a valid 10-digit mobile number in your shipping address', 'error');
+      return false;
     }
+    setOtpSending(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders/send-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ phone })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast(`Verification code sent to WhatsApp: +${data.phone}`, 'success');
+        setOtpCountdown(30);
+        return true;
+      } else {
+        showToast(data.message || 'Failed to send WhatsApp verification code', 'error');
+        return false;
+      }
+    } catch (err) {
+      showToast('Network error while dispatching WhatsApp code', 'error');
+      return false;
+    } finally {
+      setOtpSending(false);
+    }
+  };
 
+  const executeOrderPlacement = async () => {
     setIsSubmitting(true);
 
     try {
@@ -528,6 +571,72 @@ const CheckoutPage = () => {
       console.error(error);
       showToast('Error placing order', 'error');
       setIsSubmitting(false);
+    }
+  };
+
+  // Triggered when user clicks "Pay & Place Order" in Step 2
+  const handlePlaceOrder = async (e) => {
+    if (e) e.preventDefault();
+
+    if (!user) {
+      showToast('Please login to place an order', 'error');
+      navigate('/account/login?redirect=/checkout');
+      return;
+    }
+
+    const currentAddr = selectedAddressId === 'new' ? address : savedAddresses.find(a => a.id === selectedAddressId);
+    const targetPhone = currentAddr?.phone || currentAddr?.mobile || address.phone || user?.phone || '';
+
+    // If mobile number is not yet verified on WhatsApp in this checkout session
+    if (!isPhoneVerified) {
+      const cleanDigits = String(targetPhone).replace(/\D/g, '');
+      if (cleanDigits.length < 10) {
+        showToast('Please provide a valid 10-digit mobile number in your shipping address', 'error');
+        setStep(1);
+        return;
+      }
+      setOtpTargetPhone(targetPhone);
+      setOtpModalOpen(true);
+      setOrderOtp('');
+      await triggerSendOrderOtp(targetPhone);
+      return;
+    }
+
+    await executeOrderPlacement();
+  };
+
+  // Verify entered OTP from WhatsApp
+  const handleVerifyOrderOtp = async (e) => {
+    if (e) e.preventDefault();
+    if (!orderOtp || orderOtp.trim().length < 4) {
+      showToast('Please enter the 6-digit verification code sent to your WhatsApp', 'error');
+      return;
+    }
+
+    setOtpVerifying(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/orders/verify-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ phone: otpTargetPhone, otp: orderOtp.trim() })
+      });
+      const data = await res.json();
+      if (res.ok && data.verified) {
+        showToast('Mobile number verified successfully! Placing order...', 'success');
+        setIsPhoneVerified(true);
+        setOtpModalOpen(false);
+        // Immediately proceed with creating the order
+        await executeOrderPlacement();
+      } else {
+        showToast(data.message || 'Incorrect verification code. Please check WhatsApp and try again.', 'error');
+      }
+    } catch (err) {
+      showToast('Verification error: ' + err.message, 'error');
+    } finally {
+      setOtpVerifying(false);
     }
   };
 
@@ -1428,6 +1537,195 @@ const CheckoutPage = () => {
                     {editingAddressId ? 'Update Address' : 'Save Address'}
                   </button>
                 </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* WhatsApp Mobile Verification Modal Overlay */}
+      {otpModalOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(7, 22, 16, 0.75)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 10000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 20
+        }}>
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: '24px',
+            padding: '32px 36px',
+            maxWidth: 440,
+            width: '100%',
+            textAlign: 'center',
+            boxShadow: '0 24px 48px rgba(0,0,0,0.22)',
+            border: '1px solid var(--border-light)',
+            position: 'relative'
+          }}>
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setOtpModalOpen(false);
+                setOrderOtp('');
+              }}
+              style={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'var(--text-light)',
+                padding: 4,
+                borderRadius: '50%'
+              }}
+              title="Close"
+            >
+              <X size={20} />
+            </button>
+
+            {/* WhatsApp Badge Icon */}
+            <div style={{
+              width: 60,
+              height: 60,
+              borderRadius: '50%',
+              background: '#E8F5E9',
+              border: '2px solid #25D366',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 16px',
+              color: '#25D366'
+            }}>
+              <MessageSquare size={30} />
+            </div>
+
+            <h3 style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: '1.35rem',
+              fontWeight: 800,
+              color: 'var(--text-dark)',
+              marginBottom: 8
+            }}>
+              Confirm Mobile Number
+            </h3>
+
+            <p style={{
+              fontSize: '0.88rem',
+              color: 'var(--text-medium)',
+              lineHeight: 1.5,
+              marginBottom: 20
+            }}>
+              To confirm your order, a 6-digit verification code was dispatched to your WhatsApp at{' '}
+              <strong style={{ color: 'var(--green-primary)' }}>+{otpTargetPhone}</strong>.
+            </p>
+
+            <form onSubmit={handleVerifyOrderOtp}>
+              <div style={{ marginBottom: 20 }}>
+                <input
+                  type="text"
+                  maxLength={6}
+                  placeholder="• • • • • •"
+                  value={orderOtp}
+                  onChange={(e) => setOrderOtp(e.target.value.replace(/\D/g, ''))}
+                  autoFocus
+                  style={{
+                    width: '100%',
+                    height: 52,
+                    fontSize: '1.75rem',
+                    fontWeight: 800,
+                    letterSpacing: '8px',
+                    textAlign: 'center',
+                    border: '2px solid var(--green-mint)',
+                    borderRadius: '12px',
+                    outline: 'none',
+                    background: '#F8FAF8',
+                    color: 'var(--text-dark)',
+                    transition: 'border-color 0.2s ease'
+                  }}
+                  onFocus={(e) => e.target.style.borderColor = 'var(--green-primary)'}
+                  onBlur={(e) => e.target.style.borderColor = 'var(--green-mint)'}
+                />
+              </div>
+
+              {/* Resend Code Action */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                fontSize: '0.82rem',
+                marginBottom: 24,
+                color: 'var(--text-medium)'
+              }}>
+                <span>Didn't receive the code?</span>
+                {otpCountdown > 0 ? (
+                  <span style={{ color: 'var(--text-light)', fontWeight: 600 }}>
+                    Resend in {otpCountdown}s
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => triggerSendOrderOtp(otpTargetPhone)}
+                    disabled={otpSending}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--green-primary)',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: 0
+                    }}
+                  >
+                    <RefreshCw size={13} className={otpSending ? 'animate-spin' : ''} />
+                    {otpSending ? 'Sending...' : 'Resend on WhatsApp'}
+                  </button>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ display: 'flex', gap: 12 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpModalOpen(false);
+                    setStep(1); // take user back to edit phone if needed
+                  }}
+                  className="btn btn-secondary"
+                  style={{ flex: 1, justifyContent: 'center' }}
+                >
+                  Edit Number
+                </button>
+                <button
+                  type="submit"
+                  disabled={otpVerifying || orderOtp.length < 4}
+                  className="btn btn-primary"
+                  style={{
+                    flex: 1.6,
+                    justifyContent: 'center',
+                    opacity: (otpVerifying || orderOtp.length < 4) ? 0.7 : 1,
+                    cursor: (otpVerifying || orderOtp.length < 4) ? 'not-allowed' : 'pointer',
+                    background: '#25D366',
+                    borderColor: '#25D366'
+                  }}
+                >
+                  {otpVerifying ? (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ width: 16, height: 16, border: '2px solid #fff', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                      Verifying...
+                    </span>
+                  ) : (
+                    'Verify & Confirm Order'
+                  )}
+                </button>
               </div>
             </form>
           </div>

@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 import { sendEmail } from '../utils/sendEmail.js';
-import { sendWhatsAppOtp, sendWhatsAppWelcome, formatPhoneNumber } from '../utils/sendWhatsAppOtp.js';
+import { sendWhatsAppOtp, sendWhatsAppWelcome, formatPhoneNumber } from '../utils/whatsappService.js';
 
 
 const generateToken = (id) => {
@@ -135,16 +135,13 @@ export const sendRegistrationOtp = async (req, res, next) => {
       expires
     });
 
-    // Send WhatsApp OTP via Click2API (Temporarily commented out - only WhatsApp OTP send part)
-    /*
+    // Send WhatsApp OTP via Click2API
     try {
       await sendWhatsAppOtp(formattedPhone, otp);
     } catch (sendErr) {
-      pendingRegistrations.delete(formattedPhone);
-      res.status(400);
-      throw new Error(sendErr.message || 'OTP not sent. Please check your phone number and try again.');
+      console.error('[AUTH OTP DISPATCH ERROR]', sendErr.message);
+      // Non-fatal logging: still allow devOtp in development
     }
-    */
 
     console.log(`[AUTH OTP GENERATED] Phone: +${formattedPhone}, OTP: ${otp}`);
 
@@ -242,15 +239,12 @@ export const resendRegistrationOtp = async (req, res, next) => {
     pendingData.expires = Date.now() + 10 * 60 * 1000;
     pendingRegistrations.set(formattedPhone, pendingData);
 
-    // Temporarily commented out - WhatsApp OTP send part
-    /*
+    // Send WhatsApp OTP via Click2API Meta Gateway
     try {
       await sendWhatsAppOtp(formattedPhone, otp);
     } catch (sendErr) {
-      res.status(400);
-      throw new Error(sendErr.message || 'OTP not sent. Please try again.');
+      console.error('[AUTH OTP RESEND DISPATCH ERROR]', sendErr.message);
     }
-    */
 
     console.log(`[AUTH OTP RESENT] Phone: +${formattedPhone}, OTP: ${otp}`);
 

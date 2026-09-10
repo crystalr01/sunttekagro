@@ -1,4 +1,99 @@
 import prisma from '../config/prisma.js';
+import { 
+  sendWhatsAppOtp, 
+  sendWhatsAppOrderConfirmation, 
+  sendWhatsAppOrderCancelled, 
+  formatPhoneNumber 
+} from '../utils/whatsappService.js';
+
+// In-memory store for pending checkout order OTP verifications
+const pendingOrderOtps = new Map();
+
+// @desc    Send WhatsApp OTP to verify customer phone before placing order
+// @route   POST /api/orders/send-otp
+export const sendOrderOtp = async (req, res, next) => {
+  try {
+    const { phone } = req.body;
+    if (!phone) {
+      res.status(400);
+      throw new Error('Phone number is required');
+    }
+
+    const formattedPhone = formatPhoneNumber(phone);
+    if (!formattedPhone || formattedPhone.length < 10) {
+      res.status(400);
+      throw new Error('Please enter a valid 10-digit mobile number');
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    pendingOrderOtps.set(formattedPhone, {
+      phone: formattedPhone,
+      otp,
+      expires,
+      verified: false
+    });
+
+    console.log(`[ORDER OTP] Generated for +${formattedPhone}: ${otp}`);
+
+    // Dispatch WhatsApp OTP
+    const sendResult = await sendWhatsAppOtp(formattedPhone, otp);
+
+    res.status(200).json({
+      success: true,
+      message: `Verification code sent to WhatsApp (+${formattedPhone})`,
+      phone: formattedPhone,
+      // In development fallback if gateway pending
+      devOtp: process.env.NODE_ENV === 'development' ? otp : undefined
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Verify WhatsApp OTP before placing order
+// @route   POST /api/orders/verify-otp
+export const verifyOrderOtp = async (req, res, next) => {
+  try {
+    const { phone, otp } = req.body;
+    if (!phone || !otp) {
+      res.status(400);
+      throw new Error('Phone number and verification code are required');
+    }
+
+    const formattedPhone = formatPhoneNumber(phone);
+    const session = pendingOrderOtps.get(formattedPhone);
+
+    if (!session) {
+      res.status(400);
+      throw new Error('No pending verification found. Please request a new code.');
+    }
+
+    if (Date.now() > session.expires) {
+      pendingOrderOtps.delete(formattedPhone);
+      res.status(400);
+      throw new Error('Verification code has expired. Please request a new code.');
+    }
+
+    if (String(session.otp).trim() !== String(otp).trim()) {
+      res.status(400);
+      throw new Error('Incorrect verification code. Please check your WhatsApp and try again.');
+    }
+
+    session.verified = true;
+    pendingOrderOtps.set(formattedPhone, session);
+
+    res.status(200).json({
+      success: true,
+      verified: true,
+      message: 'Mobile number verified successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Create new order
 // @route   POST /api/orders
@@ -175,6 +270,21 @@ export const createOrder = async (req, res, next) => {
     });
 
     res.status(201).json(orderResult);
+
+    // Dispatch WhatsApp Order Confirmation for COD/direct placed orders (fire-and-forget)
+    if (!isOnline && orderResult.status === 'PLACED') {
+      setImmediate(async () => {
+        try {
+          const fullOrder = await prisma.order.findUnique({
+            where: { id: orderResult.id },
+            include: { items: true, user: true }
+          });
+          await sendWhatsAppOrderConfirmation(fullOrder);
+        } catch (err) {
+          console.error('[WHATSAPP COD CONFIRMATION ERROR]', err.message);
+        }
+      });
+    }
   } catch (error) {
     if (error.message && (error.message.includes('Insufficient') || error.message.includes('Must be logged') || error.message.includes('Invalid points'))) {
       res.status(400);
@@ -285,6 +395,20 @@ export const updateOrderStatus = async (req, res, next) => {
     });
 
     res.json(orderResult);
+
+    if (status === 'CANCELLED') {
+      setImmediate(async () => {
+        try {
+          const fullOrder = await prisma.order.findUnique({
+            where: { id: orderResult.id },
+            include: { items: true, user: true }
+          });
+          await sendWhatsAppOrderCancelled(fullOrder);
+        } catch (err) {
+          console.error('[WHATSAPP ADMIN CANCEL ALERT ERROR]', err.message);
+        }
+      });
+    }
   } catch (error) {
     if (error.message === 'Order not found') res.status(404);
     next(error);
@@ -358,6 +482,19 @@ export const cancelOrder = async (req, res, next) => {
     });
     
     res.json(orderResult);
+
+    // Dispatch WhatsApp Order Cancelled Alert (fire-and-forget)
+    setImmediate(async () => {
+      try {
+        const fullOrder = await prisma.order.findUnique({
+          where: { id: orderResult.id },
+          include: { items: true, user: true }
+        });
+        await sendWhatsAppOrderCancelled(fullOrder);
+      } catch (err) {
+        console.error('[WHATSAPP USER CANCEL ALERT ERROR]', err.message);
+      }
+    });
   } catch (error) {
     if (error.message === 'Order not found') res.status(404);
     else if (error.message === 'Not authorized to cancel this order') res.status(403);
