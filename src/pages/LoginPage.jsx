@@ -421,29 +421,14 @@ const LoginPage = () => {
                   <label className="auth-label" htmlFor="auth-phone">
                     Mobile Number <span className="req">*</span>
                   </label>
-                  <div className="auth-input-box" style={{ display: 'flex', alignItems: 'center' }}>
-                    <div style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '0 9px',
-                      background: '#F3F4F6',
-                      borderRight: '1px solid #E5E7EB',
-                      color: '#4B5563',
-                      fontWeight: 700,
-                      fontSize: '0.85rem',
-                      userSelect: 'none',
-                      whiteSpace: 'nowrap',
-                      height: '100%'
-                    }}>
-                      <span>🇮🇳 +91</span>
-                    </div>
+                  <div className="auth-phone-group">
+                    <span className="auth-phone-prefix">🇮🇳 +91</span>
                     <input
                       id="auth-phone"
                       type="tel"
-                      className="auth-input"
-                      style={{ paddingLeft: 12 }}
-                      placeholder="Enter 10-digit mobile number"
+                      maxLength={10}
+                      className="auth-phone-input"
+                      placeholder="98765 43210"
                       value={form.phone}
                       onChange={e => {
                         let val = e.target.value.replace(/\D/g, '');
@@ -1169,6 +1154,61 @@ const LoginPage = () => {
           background: #FFFFFF;
           border-color: #0B4736;
           box-shadow: 0 0 0 3px rgba(11, 71, 54, 0.1);
+        }
+
+        .auth-phone-group {
+          display: flex;
+          align-items: center;
+          height: 38px;
+          background: #F8FAFC;
+          border: 1.5px solid #E2E8F0;
+          border-radius: 10px;
+          transition: all 0.2s ease;
+          overflow: hidden;
+          box-sizing: border-box;
+        }
+
+        .auth-phone-group:focus-within {
+          background: #FFFFFF;
+          border-color: #0B4736;
+          box-shadow: 0 0 0 3px rgba(11, 71, 54, 0.1);
+        }
+
+        .auth-phone-prefix {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0 8px;
+          height: 100%;
+          background: #EEF2F6;
+          border-right: 1.5px solid #E2E8F0;
+          color: #334155;
+          font-weight: 700;
+          font-size: 0.78rem;
+          letter-spacing: 0.02em;
+          user-select: none;
+          flex-shrink: 0;
+          white-space: nowrap;
+        }
+
+        .auth-phone-input {
+          flex: 1;
+          min-width: 0;
+          height: 100%;
+          border: none;
+          background: transparent;
+          padding: 0 8px;
+          font-size: 0.84rem;
+          font-weight: 600;
+          color: #12241E;
+          outline: none;
+          font-family: inherit;
+        }
+
+        .auth-phone-input::placeholder {
+          color: #94A3B8;
+          font-weight: 400;
+          font-size: 0.78rem;
         }
 
         .auth-eye {
