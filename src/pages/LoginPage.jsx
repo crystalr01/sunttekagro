@@ -36,10 +36,14 @@ const LoginPage = () => {
   // Forgot Password Modal State
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
   const [resetStep, setResetStep] = useState(1);
-  const [resetForm, setResetForm] = useState({ email: '', otp: '', newPassword: '', confirmNewPassword: '' });
+  const [resetForm, setResetForm] = useState({ identifier: '', email: '', otp: '', newPassword: '', confirmNewPassword: '', resetKey: '', maskedPhone: '' });
+  const [showResetPass, setShowResetPass] = useState(false);
+  const [showResetConfirmPass, setShowResetConfirmPass] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [resetMsg, setResetMsg] = useState('');
   const [resetError, setResetError] = useState('');
+  const [resetTimer, setResetTimer] = useState(60);
+  const [canResetResend, setCanResetResend] = useState(false);
   
   // WhatsApp Registration OTP Modal State
   const [otpModalOpen, setOtpModalOpen] = useState(false);
@@ -55,7 +59,6 @@ const LoginPage = () => {
   const { login, register, sendRegistrationOtp, verifyRegistrationOtp, resendRegistrationOtp, user } = useAuth();
 
   useEffect(() => {
-    // If user is already logged in, redirect them
     if (user) {
       if (user.role === 'ADMIN') navigate('/admin');
       else navigate('/');
@@ -75,10 +78,24 @@ const LoginPage = () => {
     return () => clearInterval(interval);
   }, [otpModalOpen, otpTimer]);
 
+  // Countdown timer for Forgot Password OTP resend
+  useEffect(() => {
+    let interval;
+    if (forgotModalOpen && resetStep === 2 && resetTimer > 0) {
+      interval = setInterval(() => {
+        setResetTimer(prev => prev - 1);
+      }, 1000);
+    } else if (resetTimer === 0) {
+      setCanResetResend(true);
+    }
+    return () => clearInterval(interval);
+  }, [forgotModalOpen, resetStep, resetTimer]);
+
   const handleSendResetCode = async (e) => {
-    e.preventDefault();
-    if (!resetForm.email) {
-      setResetError('Please enter your email address');
+    if (e) e.preventDefault();
+    const input = (resetForm.identifier || resetForm.email || '').trim();
+    if (!input) {
+      setResetError('Please enter your registered mobile number or email address');
       return;
     }
     setResetLoading(true);
@@ -89,16 +106,24 @@ const LoginPage = () => {
       const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: resetForm.email })
+        body: JSON.stringify({ identifier: input })
       });
       const data = await res.json();
       setResetLoading(false);
 
       if (res.ok && data.success) {
         setResetMsg(data.message);
-        setResetForm(prev => ({ ...prev, otp: '' }));
+        setResetForm(prev => ({
+          ...prev,
+          otp: '',
+          resetKey: data.resetKey || '',
+          maskedPhone: data.maskedPhone || '',
+          email: data.email || prev.email
+        }));
         setResetStep(2);
-        showToast('🔑 Verification code sent to your email address.', 'cart');
+        setResetTimer(60);
+        setCanResetResend(false);
+        showToast(data.message || '🔑 Verification code sent on WhatsApp!', 'cart');
       } else {
         setResetError(data.message || 'Failed to send verification code');
         showToast(data.message || 'Failed to send verification code', 'error');
@@ -111,7 +136,13 @@ const LoginPage = () => {
   };
 
   const handleResetPasswordSubmit = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
+    if (!resetForm.otp || resetForm.otp.trim().length !== 6) {
+      setResetError('Please enter the 6-digit verification code received on WhatsApp');
+      showToast('Enter 6-digit OTP code', 'error');
+      return;
+    }
+
     if (resetForm.newPassword !== resetForm.confirmNewPassword) {
       setResetError('New passwords do not match');
       showToast('Passwords do not match', 'error');
@@ -133,8 +164,9 @@ const LoginPage = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: resetForm.email,
-          otp: resetForm.otp,
+          resetKey: resetForm.resetKey,
+          identifier: resetForm.identifier || resetForm.email,
+          otp: resetForm.otp.trim(),
           newPassword: resetForm.newPassword
         })
       });
@@ -143,7 +175,9 @@ const LoginPage = () => {
 
       if (res.ok && data.success) {
         showToast('🎉 Password reset successfully! Please log in.', 'cart');
-        setForm(prev => ({ ...prev, email: resetForm.email }));
+        if (data.email) {
+          setForm(prev => ({ ...prev, email: data.email, password: '' }));
+        }
         setForgotModalOpen(false);
         setIsLogin(true);
       } else {
@@ -655,16 +689,16 @@ const LoginPage = () => {
             </button>
 
             <div style={{ textAlign: 'center', marginBottom: 16 }}>
-              <div className="auth-modal-icon-circle">
+              <div className="auth-modal-icon-circle" style={{ background: '#E8F5E9', color: '#0B4736', border: '1.5px solid #A7F3D0' }}>
                 <KeyRound size={22} />
               </div>
               <h3 className="auth-modal-title">
-                Reset Password
+                {resetStep === 1 ? 'Reset Password via WhatsApp' : 'Verify Code & Set Password'}
               </h3>
               <p className="auth-modal-desc">
                 {resetStep === 1
-                  ? 'Enter your registered email address to receive an OTP code.'
-                  : `Enter the 6-digit verification code sent to ${resetForm.email} and set your new password.`}
+                  ? 'Enter your registered mobile number or email address. We will dispatch a 6-digit OTP verification code to your WhatsApp.'
+                  : `Enter the 6-digit verification code sent to your WhatsApp ${resetForm.maskedPhone ? `(${resetForm.maskedPhone})` : ''} and choose a new password.`}
               </p>
             </div>
 
@@ -683,16 +717,17 @@ const LoginPage = () => {
             {resetStep === 1 ? (
               <form onSubmit={handleSendResetCode} className="auth-form-grid">
                 <div className="auth-field">
-                  <label className="auth-label">Registered Email <span className="req">*</span></label>
+                  <label className="auth-label">Registered Mobile Number or Email <span className="req">*</span></label>
                   <div className="auth-input-box">
-                    <Mail size={15} className="auth-icon" />
+                    <User size={15} className="auth-icon" />
                     <input
-                      type="email"
+                      type="text"
                       className="auth-input"
-                      placeholder="farmer@example.com"
-                      value={resetForm.email}
-                      onChange={e => setResetForm({ ...resetForm, email: e.target.value })}
+                      placeholder="e.g. 9876543210 or farmer@example.com"
+                      value={resetForm.identifier}
+                      onChange={e => setResetForm({ ...resetForm, identifier: e.target.value })}
                       required
+                      autoFocus
                     />
                   </div>
                 </div>
@@ -706,7 +741,7 @@ const LoginPage = () => {
                   {resetLoading ? (
                     <>
                       <Loader2 size={16} className="spin-fast" />
-                      <span>Sending Code...</span>
+                      <span>Sending OTP...</span>
                     </>
                   ) : (
                     <span>Send Verification Code</span>
@@ -716,17 +751,35 @@ const LoginPage = () => {
             ) : (
               <form onSubmit={handleResetPasswordSubmit} className="auth-form-grid">
                 <div className="auth-field">
-                  <label className="auth-label">6-Digit OTP Code <span className="req">*</span></label>
+                  <label className="auth-label">6-Digit WhatsApp OTP Code <span className="req">*</span></label>
                   <input
                     type="text"
                     maxLength={6}
                     className="auth-input text-center"
                     placeholder="••••••"
                     value={resetForm.otp}
-                    onChange={e => setResetForm({ ...resetForm, otp: e.target.value })}
+                    onChange={e => setResetForm({ ...resetForm, otp: e.target.value.replace(/\D/g, '') })}
                     required
-                    style={{ letterSpacing: '0.3em', fontWeight: 800, textAlign: 'center', fontSize: '1.1rem' }}
+                    autoFocus
+                    style={{ letterSpacing: '0.3em', fontWeight: 800, textAlign: 'center', fontSize: '1.25rem', height: 48 }}
                   />
+                </div>
+
+                {/* Resend Action */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: '#6B7280', margin: '-4px 0 6px' }}>
+                  <span>Didn't receive the code?</span>
+                  {resetTimer > 0 ? (
+                    <span style={{ fontWeight: 600, color: '#9CA3AF' }}>Resend in {resetTimer}s</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleSendResetCode}
+                      disabled={resetLoading}
+                      style={{ background: 'none', border: 'none', color: '#0B4736', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                    >
+                      Resend on WhatsApp
+                    </button>
+                  )}
                 </div>
 
                 <div className="auth-field">
@@ -734,13 +787,21 @@ const LoginPage = () => {
                   <div className="auth-input-box">
                     <Lock size={15} className="auth-icon" />
                     <input
-                      type="password"
+                      type={showResetPass ? 'text' : 'password'}
                       className="auth-input"
-                      placeholder="Min 8 characters"
+                      placeholder="Min 8 chars with uppercase, number & symbol"
                       value={resetForm.newPassword}
                       onChange={e => setResetForm({ ...resetForm, newPassword: e.target.value })}
                       required
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPass(!showResetPass)}
+                      className="auth-eye"
+                      aria-label="Toggle password visibility"
+                    >
+                      {showResetPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
                   </div>
                 </div>
 
@@ -749,17 +810,25 @@ const LoginPage = () => {
                   <div className="auth-input-box">
                     <ShieldCheck size={15} className="auth-icon" />
                     <input
-                      type="password"
+                      type={showResetConfirmPass ? 'text' : 'password'}
                       className="auth-input"
-                      placeholder="Repeat password"
+                      placeholder="Repeat new password"
                       value={resetForm.confirmNewPassword}
                       onChange={e => setResetForm({ ...resetForm, confirmNewPassword: e.target.value })}
                       required
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetConfirmPass(!showResetConfirmPass)}
+                      className="auth-eye"
+                      aria-label="Toggle password visibility"
+                    >
+                      {showResetConfirmPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+                <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
                   <button
                     type="button"
                     className="auth-modal-back-btn"
@@ -773,7 +842,14 @@ const LoginPage = () => {
                     disabled={resetLoading}
                     style={{ flex: 1.5 }}
                   >
-                    {resetLoading ? 'Updating...' : 'Set Password'}
+                    {resetLoading ? (
+                      <>
+                        <Loader2 size={16} className="spin-fast" />
+                        <span>Updating...</span>
+                      </>
+                    ) : (
+                      <span>Reset Password & Sign In</span>
+                    )}
                   </button>
                 </div>
               </form>

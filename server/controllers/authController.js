@@ -406,69 +406,114 @@ export const deactivateAccount = async (req, res, next) => {
 // In-memory OTP store for password reset
 const otpStore = new Map();
 
-// @desc    Initiate forgot password (send OTP)
+// @desc    Initiate forgot password (send WhatsApp & Email OTP)
 // @route   POST /api/auth/forgot-password
 export const forgotPassword = async (req, res, next) => {
   try {
-    const { email } = req.body;
-    if (!email) {
+    const { identifier, email, phone } = req.body;
+    const input = String(identifier || email || phone || '').trim();
+    if (!input) {
       res.status(400);
-      throw new Error('Email address is required');
+      throw new Error('Please enter your registered mobile number or email address');
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const cleanPhone = input.replace(/\D/g, '').slice(-10);
+    const normalizedEmail = input.toLowerCase();
+
     const user = await prisma.user.findFirst({
-      where: { email: { equals: normalizedEmail, mode: 'insensitive' } }
+      where: {
+        OR: [
+          { email: { equals: normalizedEmail, mode: 'insensitive' } },
+          ...(cleanPhone.length === 10 ? [{ phone: cleanPhone }] : [])
+        ]
+      }
     });
 
     if (!user) {
       res.status(404);
-      throw new Error('No account found with this email address.');
+      throw new Error('No account found with this mobile number or email address.');
     }
 
     // Generate 6-digit OTP code
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expires = Date.now() + 15 * 60 * 1000; // 15 mins validity
 
-    otpStore.set(normalizedEmail, { otp, expires });
+    const resetKey = user.id;
+    otpStore.set(resetKey, { otp, expires, userId: user.id });
+    if (user.email) {
+      otpStore.set(user.email.toLowerCase(), { otp, expires, userId: user.id });
+    }
+
+    let sentViaWhatsApp = false;
+    const targetPhone = user.phone || (cleanPhone.length === 10 ? cleanPhone : null);
+
+    // Send WhatsApp OTP via Click2API Meta Cloud Gateway
+    if (targetPhone) {
+      try {
+        const waRes = await sendWhatsAppOtp(targetPhone, otp);
+        if (waRes && waRes.success) {
+          sentViaWhatsApp = true;
+        }
+      } catch (err) {
+        console.error('[FORGOT PASS WHATSAPP ERROR]', err.message);
+      }
+    }
 
     // Send Email via Nodemailer SMTP if configured
-    const htmlContent = `
-      <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e0e0e0; border-radius: 16px; background-color: #ffffff;">
-        <div style="text-align: center; margin-bottom: 24px; border-bottom: 2px solid #0B3C2D; padding-bottom: 16px;">
-          <h2 style="color: #0B3C2D; margin: 0; font-size: 24px;">Sunttek Agro</h2>
-          <p style="color: #666; font-size: 14px; margin: 4px 0 0 0;">Password Reset Verification Code</p>
-        </div>
-        <div style="padding: 24px; background-color: #F8FAF8; border-radius: 12px; text-align: center; border: 1px solid #E2EBF0;">
-          <p style="font-size: 15px; color: #333333; margin-bottom: 16px; font-weight: 600;">
-            Hello ${user.name || 'Valued Customer'},
-          </p>
-          <p style="font-size: 14px; color: #555555; margin-bottom: 20px; line-height: 1.5;">
-            We received a request to reset your Sunttek Agro account password. Please use the 6-digit verification code below to complete your password reset:
-          </p>
-          <div style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #E8612C; padding: 14px 28px; background: #ffffff; border: 2px dashed #E8612C; display: inline-block; border-radius: 10px; box-shadow: 0 4px 12px rgba(232,97,44,0.15);">
-            ${otp}
+    if (user.email) {
+      try {
+        const htmlContent = `
+          <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e0e0e0; border-radius: 16px; background-color: #ffffff;">
+            <div style="text-align: center; margin-bottom: 24px; border-bottom: 2px solid #0B3C2D; padding-bottom: 16px;">
+              <h2 style="color: #0B3C2D; margin: 0; font-size: 24px;">Sunttek Agro</h2>
+              <p style="color: #666; font-size: 14px; margin: 4px 0 0 0;">Password Reset Verification Code</p>
+            </div>
+            <div style="padding: 24px; background-color: #F8FAF8; border-radius: 12px; text-align: center; border: 1px solid #E2EBF0;">
+              <p style="font-size: 15px; color: #333333; margin-bottom: 16px; font-weight: 600;">
+                Hello ${user.name || 'Valued Customer'},
+              </p>
+              <p style="font-size: 14px; color: #555555; margin-bottom: 20px; line-height: 1.5;">
+                We received a request to reset your Sunttek Agro account password. Please use the 6-digit verification code below to complete your password reset:
+              </p>
+              <div style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #E8612C; padding: 14px 28px; background: #ffffff; border: 2px dashed #E8612C; display: inline-block; border-radius: 10px; box-shadow: 0 4px 12px rgba(232,97,44,0.15);">
+                ${otp}
+              </div>
+              <p style="font-size: 13px; color: #777777; margin-top: 20px; line-height: 1.4;">
+                This verification code is valid for <strong>15 minutes</strong>.<br />
+                If you did not request a password reset, please ignore this message.
+              </p>
+            </div>
+            <div style="text-align: center; margin-top: 24px; font-size: 12px; color: #999999;">
+              © 2026 Sunttek Agro Private Limited.
+            </div>
           </div>
-          <p style="font-size: 13px; color: #777777; margin-top: 20px; line-height: 1.4;">
-            This verification code is valid for <strong>15 minutes</strong>.<br />
-            If you did not request a password reset, please ignore this email.
-          </p>
-        </div>
-        <div style="text-align: center; margin-top: 24px; font-size: 12px; color: #999999;">
-          © 2026 Sunttek Agro Private Limited. 100 Footi Road, Sangli, Maharashtra.
-        </div>
-      </div>
-    `;
+        `;
 
-    await sendEmail({
-      to: normalizedEmail,
-      subject: '🔑 Your Sunttek Agro Password Reset Code',
-      html: htmlContent
-    });
+        await sendEmail({
+          to: user.email,
+          subject: '🔑 Your Sunttek Agro Password Reset Code',
+          html: htmlContent
+        });
+      } catch (emailErr) {
+        // Non-fatal if SMTP is not set up
+      }
+    }
+
+    const maskedPhone = targetPhone ? `+91 ******${targetPhone.slice(-4)}` : null;
+    const message = sentViaWhatsApp
+      ? `Verification code dispatched to your WhatsApp (${maskedPhone})`
+      : `Verification code sent to ${user.email}. Please check your inbox.`;
+
+    console.log(`[PASSWORD RESET OTP] Target: ${user.email} (${targetPhone}), Code: ${otp}`);
 
     res.json({
       success: true,
-      message: `Verification code sent to ${normalizedEmail}. Please check your email inbox.`
+      resetKey,
+      email: user.email,
+      maskedPhone,
+      sentViaWhatsApp,
+      message,
+      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
     });
   } catch (error) {
     next(error);
@@ -479,24 +524,49 @@ export const forgotPassword = async (req, res, next) => {
 // @route   POST /api/auth/reset-password
 export const resetPassword = async (req, res, next) => {
   try {
-    const { email, otp, newPassword } = req.body;
+    const { resetKey, identifier, email, otp, newPassword } = req.body;
 
-    if (!email || !otp || !newPassword) {
+    if (!otp || !newPassword) {
       res.status(400);
-      throw new Error('Email, verification code, and new password are required');
+      throw new Error('Verification code and new password are required');
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-    const storedData = otpStore.get(normalizedEmail);
+    let storedData = null;
+    let userId = null;
+
+    if (resetKey && otpStore.has(resetKey)) {
+      storedData = otpStore.get(resetKey);
+      userId = storedData.userId;
+    } else {
+      const input = String(identifier || email || '').trim().toLowerCase();
+      const cleanPhone = input.replace(/\D/g, '').slice(-10);
+
+      const user = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: { equals: input, mode: 'insensitive' } },
+            ...(cleanPhone.length === 10 ? [{ phone: cleanPhone }] : [])
+          ]
+        }
+      });
+
+      if (user && otpStore.has(user.id)) {
+        storedData = otpStore.get(user.id);
+        userId = user.id;
+      } else if (user && user.email && otpStore.has(user.email.toLowerCase())) {
+        storedData = otpStore.get(user.email.toLowerCase());
+        userId = user.id;
+      }
+    }
 
     if (!storedData || storedData.expires < Date.now()) {
       res.status(400);
       throw new Error('Verification code has expired or is invalid. Please request a new code.');
     }
 
-    if (storedData.otp !== String(otp).trim()) {
+    if (String(storedData.otp).trim() !== String(otp).trim()) {
       res.status(400);
-      throw new Error('Invalid verification code. Please check and try again.');
+      throw new Error('Invalid verification code. Please check your WhatsApp/Email and try again.');
     }
 
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]).{8,}$/;
@@ -508,25 +578,18 @@ export const resetPassword = async (req, res, next) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
-    const user = await prisma.user.findFirst({
-      where: { email: { equals: normalizedEmail, mode: 'insensitive' } }
-    });
-
-    if (!user) {
-      res.status(404);
-      throw new Error('User not found');
-    }
-
-    await prisma.user.update({
-      where: { id: user.id },
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
       data: { password: hashedPassword }
     });
 
-    // Delete used OTP
-    otpStore.delete(normalizedEmail);
+    if (resetKey) otpStore.delete(resetKey);
+    if (userId) otpStore.delete(userId);
+    if (updatedUser.email) otpStore.delete(updatedUser.email.toLowerCase());
 
     res.json({
       success: true,
+      email: updatedUser.email,
       message: 'Password reset successful! You can now sign in with your new password.'
     });
   } catch (error) {
