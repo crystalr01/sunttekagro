@@ -348,6 +348,17 @@ const HeroSection = () => {
         }
 
         /* ═══ RESPONSIVE ═══ */
+        @media (min-width: 1600px) {
+          .hero-section {
+            height: auto !important;
+            aspect-ratio: 2272 / 940 !important;
+            min-height: unset !important;
+            max-height: unset !important;
+            background-size: 100% 100% !important;
+            background-position: center !important;
+          }
+        }
+
         @media (max-width: 960px) {
           .hero-section {
             height: auto;
