@@ -82,13 +82,22 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
     }
   }, [isOpen, order]);
 
-  // Validate destination pincode and fetch tariff when destination or weight changes
+  // Validate destination pincode when pincode changes
   useEffect(() => {
     if (receiverPincode && receiverPincode.length === 6) {
       validateDestinationPincode(receiverPincode);
-      fetchTariff(receiverPincode, weightGrams, serviceType);
     }
-  }, [receiverPincode, serviceType]);
+  }, [receiverPincode]);
+
+  // Debounced live tariff calculation whenever destination, weight, service, or dimensions change
+  useEffect(() => {
+    if (receiverPincode && receiverPincode.length === 6) {
+      const timer = setTimeout(() => {
+        fetchTariff(receiverPincode, weightGrams, serviceType, dimensions);
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [receiverPincode, weightGrams, serviceType, dimensions.length, dimensions.width, dimensions.height]);
 
   const validateDestinationPincode = async (pin) => {
     try {
@@ -104,18 +113,18 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
     }
   };
 
-  const fetchTariff = async (pin, weight, service) => {
+  const fetchTariff = async (pin, weight, service, dims = dimensions) => {
     try {
       setTariffLoading(true);
       const res = await apiFetch('/india-post/tariff', {
         method: 'POST',
         body: JSON.stringify({
           destinationPincode: pin,
-          weightGrams: weight,
+          weightGrams: Number(weight) || 500,
           serviceType: service,
-          length: dimensions.length,
-          width: dimensions.width,
-          height: dimensions.height,
+          length: Number(dims.length) || 20,
+          width: Number(dims.width) || 15,
+          height: Number(dims.height) || 10,
           isCod: order?.paymentMethod === 'COD',
           codAmount: order?.paymentMethod === 'COD' ? order?.totalAmount : 0
         })
@@ -131,9 +140,8 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
   };
 
   const handleWeightChange = (newWeight) => {
-    const val = Number(newWeight) || 500;
+    const val = newWeight === '' ? '' : Math.max(0, Number(newWeight));
     setWeightGrams(val);
-    fetchTariff(receiverPincode, val, serviceType);
   };
 
   const getFullReceiverAddressLine = () => {
@@ -849,8 +857,8 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
                         type="number"
                         className="form-input"
                         value={dimensions.length}
-                        onChange={(e) => setDimensions({ ...dimensions, length: Number(e.target.value) || 20 })}
-                        min={10}
+                        onChange={(e) => setDimensions(prev => ({ ...prev, length: Number(e.target.value) || 0 }))}
+                        min={1}
                         style={{ fontSize: '0.82rem', height: 36 }}
                       />
                     </div>
@@ -863,8 +871,8 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
                         type="number"
                         className="form-input"
                         value={dimensions.width}
-                        onChange={(e) => setDimensions({ ...dimensions, width: Number(e.target.value) || 15 })}
-                        min={10}
+                        onChange={(e) => setDimensions(prev => ({ ...prev, width: Number(e.target.value) || 0 }))}
+                        min={1}
                         style={{ fontSize: '0.82rem', height: 36 }}
                       />
                     </div>
@@ -877,8 +885,8 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
                         type="number"
                         className="form-input"
                         value={dimensions.height}
-                        onChange={(e) => setDimensions({ ...dimensions, height: Number(e.target.value) || 10 })}
-                        min={5}
+                        onChange={(e) => setDimensions(prev => ({ ...prev, height: Number(e.target.value) || 0 }))}
+                        min={1}
                         style={{ fontSize: '0.82rem', height: 36 }}
                       />
                     </div>
@@ -918,33 +926,57 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
                     </div>
 
                     {tariffResult ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8, background: '#FFF', padding: 10, borderRadius: 8, border: '1px solid #CBD5E1' }}>
-                        <div>
-                          <div style={{ fontSize: '0.68rem', color: '#64748B' }}>Base Tariff</div>
-                          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1E293B' }}>₹{tariffResult.baseTariff || tariffResult.postageTariff || 45}</div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '0.68rem', color: '#64748B' }}>GST (18%)</div>
-                          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1E293B' }}>₹{tariffResult.taxAmount || 8.1}</div>
-                        </div>
-                        {order?.paymentMethod === 'COD' && (
+                      <div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8, background: '#FFF', padding: 10, borderRadius: 8, border: '1px solid #CBD5E1' }}>
                           <div>
-                            <div style={{ fontSize: '0.68rem', color: '#64748B' }}>COD Fee</div>
-                            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#D97706' }}>₹{tariffResult.codCharges || 50}</div>
+                            <div style={{ fontSize: '0.68rem', color: '#64748B' }}>Base Tariff</div>
+                            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1E293B' }}>
+                              ₹{Number(tariffResult.baseTariff ?? tariffResult.postageTariff ?? 0).toLocaleString('en-IN')}
+                            </div>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '0.68rem', color: '#64748B' }}>GST (18%)</div>
+                            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1E293B' }}>
+                              ₹{Number(tariffResult.taxAmount ?? tariffResult.totalTax ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </div>
+                          </div>
+                          {order?.paymentMethod === 'COD' && (
+                            <div>
+                              <div style={{ fontSize: '0.68rem', color: '#64748B' }}>COD Fee</div>
+                              <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#D97706' }}>
+                                ₹{Number(tariffResult.codCharges ?? tariffResult.codFee ?? 0).toLocaleString('en-IN')}
+                              </div>
+                            </div>
+                          )}
+                          <div>
+                            <div style={{ fontSize: '0.68rem', color: '#64748B' }}>Est. Transit</div>
+                            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#059669' }}>
+                              {tariffResult.estimatedTransitDays ? `${tariffResult.estimatedTransitDays} Days` : '2-4 Days'}
+                            </div>
+                          </div>
+                          <div style={{ borderLeft: '1px solid #CBD5E1', paddingLeft: 8 }}>
+                            <div style={{ fontSize: '0.68rem', color: '#991B1B', fontWeight: 700 }}>Total Postage</div>
+                            <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#991B1B' }}>
+                              ₹{Number(tariffResult.totalTariff ?? tariffResult.finalAmount ?? tariffResult.totalPostage ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </div>
+                          </div>
+                        </div>
+
+                        {tariffResult.chargeableWeight && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, fontSize: '0.7rem', color: '#64748B', padding: '0 4px', flexWrap: 'wrap', gap: 4 }}>
+                            <span>
+                              Chargeable Weight: <strong>{(tariffResult.chargeableWeight / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} kg</strong>
+                              {tariffResult.volumetricWeight > tariffResult.weight && (
+                                <span style={{ color: '#D97706', marginLeft: 4 }}>
+                                  (Volumetric {(tariffResult.volumetricWeight / 1000).toFixed(2)} kg exceeds physical {(tariffResult.weight / 1000).toFixed(2)} kg)
+                                </span>
+                              )}
+                            </span>
+                            <span style={{ color: '#059669', fontWeight: 600 }}>
+                              ✓ Live Contract Rate
+                            </span>
                           </div>
                         )}
-                        <div>
-                          <div style={{ fontSize: '0.68rem', color: '#64748B' }}>Est. Transit</div>
-                          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#059669' }}>
-                            {tariffResult.estimatedTransitDays ? `${tariffResult.estimatedTransitDays} Days` : '3-4 Days'}
-                          </div>
-                        </div>
-                        <div style={{ borderLeft: '1px solid #CBD5E1', paddingLeft: 8 }}>
-                          <div style={{ fontSize: '0.68rem', color: '#991B1B', fontWeight: 700 }}>Total Postage</div>
-                          <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#991B1B' }}>
-                            ₹{tariffResult.totalTariff || tariffResult.totalPostage || 53.1}
-                          </div>
-                        </div>
                       </div>
                     ) : (
                       <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Calculating postage rates for {receiverPincode}...</div>

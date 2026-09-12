@@ -145,29 +145,36 @@ export const searchPincode = async (pincode) => {
 /**
  * Calculate Domestic Postage Tariff (Speed Post or Business Parcel)
  */
-export const calculateTariff = async ({
-  serviceType = 'SP', // 'SP' (Speed Post) or 'BP' (Business Parcel)
-  weight = 500, // weight in grams
-  sourcePincode = CONFIG.originPincode,
-  destPincode,
-  length = 20,
-  width = 15,
-  height = 5,
-  insuranceValue = 0,
-  isCod = false,
-  codValue = 0
-}) => {
+export const calculateTariff = async (params = {}) => {
   const token = await getAccessToken();
-  const cleanWeight = Math.max(1, Math.round(Number(weight) || 500));
-  const cleanSource = parseInt(sourcePincode || CONFIG.originPincode, 10);
-  const cleanDest = parseInt(destPincode, 10);
+  const serviceType = params.serviceType || 'Speed Post';
+  const isSpeedPost = !serviceType || serviceType === 'SP' || serviceType.toLowerCase().includes('speed');
+
+  const rawWeight = Number(params.weightGrams ?? params.weight ?? 500);
+  const cleanWeight = Math.max(1, isNaN(rawWeight) ? 500 : Math.round(rawWeight));
+
+  const destPin = String(params.destinationPincode || params.destPincode || '416416').trim();
+  const cleanDest = parseInt(destPin, 10) || 416416;
+  const sourcePin = String(params.sourcePincode || CONFIG.originPincode || '416416').trim();
+  const cleanSource = parseInt(sourcePin, 10) || 416416;
+
+  const length = Math.max(1, Number(params.length || 20));
+  const width = Math.max(1, Number(params.width || 15));
+  const height = Math.max(1, Number(params.height || 10));
+  const insuranceValue = Number(params.insuredValue || params.insuranceValue || 0);
+  const isCod = Boolean(params.isCod);
+  const codAmount = Number(params.codAmount || params.codValue || 0);
+
+  // Volumetric weight in grams = (Length * Width * Height / 5000) * 1000 = (L * W * H) / 5
+  const volumetricWeightGrams = Math.round((length * width * height) / 5);
+  const chargeableWeight = Math.max(cleanWeight, volumetricWeightGrams);
 
   try {
     let url;
-    if (serviceType === 'BP' || serviceType === 'BUSINESS_PARCEL') {
-      url = `${CONFIG.baseUrl}/beextcustomer/v1/business-parcel-tariff/calculate?product-code=BP&weight=${cleanWeight}&source-pincode=${cleanSource}&destination-pincode=${cleanDest}&length=${length}&width=${width}&height=${height}&ins=${insuranceValue}`;
+    if (!isSpeedPost) {
+      url = `${CONFIG.baseUrl}/beextcustomer/v1/business-parcel-tariff/calculate?product-code=BP&weight=${chargeableWeight}&source-pincode=${cleanSource}&destination-pincode=${cleanDest}&length=${length}&width=${width}&height=${height}&ins=${insuranceValue}`;
     } else {
-      url = `${CONFIG.baseUrl}/beextcustomer/v1/speed-post/tariffs?product-code=SP&weight=${cleanWeight}&source-pincode=${cleanSource}&destination-pincode=${cleanDest}&length=${length}&width=${width}&height=${height}&INS=${insuranceValue}&POD=NO`;
+      url = `${CONFIG.baseUrl}/beextcustomer/v1/speed-post/tariffs?product-code=SP&weight=${chargeableWeight}&source-pincode=${cleanSource}&destination-pincode=${cleanDest}&length=${length}&width=${width}&height=${height}&INS=${insuranceValue}&POD=NO`;
     }
 
     const res = await fetch(url, {
@@ -176,18 +183,29 @@ export const calculateTariff = async ({
 
     if (res.ok) {
       const data = await res.json();
-      if (data.success) {
+      if (data.success && (data.final_amount || data.base_tariff)) {
+        const base = Number(data.base_tariff || 0);
+        const tax = Number(data.total_tax || (data.cgst || 0) + (data.sgst || 0) || Math.round(base * 0.18));
+        const finalTot = Number(data.final_amount || (base + tax));
         return {
           success: true,
-          serviceType,
+          serviceType: isSpeedPost ? 'Speed Post' : 'Business Parcel',
           weight: cleanWeight,
-          chargeableWeight: data.chargeable_weight || cleanWeight,
-          baseTariff: data.base_tariff || 0,
-          cgst: data.cgst || 0,
-          sgst: data.sgst || 0,
-          totalTax: data.total_tax || (data.cgst || 0) + (data.sgst || 0),
-          finalAmount: data.final_amount || 0,
+          chargeableWeight: data.chargeable_weight || chargeableWeight,
+          volumetricWeight: volumetricWeightGrams,
+          baseTariff: base,
+          postageTariff: base,
+          cgst: data.cgst || Math.round(tax / 2),
+          sgst: data.sgst || Math.round(tax / 2),
+          totalTax: tax,
+          taxAmount: tax,
+          codCharges: isCod ? 50 : 0,
+          codFee: isCod ? 50 : 0,
+          finalAmount: finalTot,
+          totalTariff: finalTot,
+          totalPostage: finalTot,
           assuredDeliveryDay: data.assured_delivery_day || null,
+          estimatedTransitDays: isSpeedPost ? '2-3' : '3-5',
           currency: 'INR',
           isRealtime: true
         };
@@ -197,26 +215,48 @@ export const calculateTariff = async ({
     console.warn('[INDIA POST] CEPT Tariff calculation error:', err.message);
   }
 
-  // Domestic Standard Tariff Estimation formula based on Distance & Weight bands
+  // Domestic Standard Tariff Calculation based on India Post Contract bands
   const isLocal = String(cleanSource).slice(0, 2) === String(cleanDest).slice(0, 2);
-  let baseRate = isLocal ? 35 : 70;
-  if (cleanWeight > 500) {
-    const additional500gUnits = Math.ceil((cleanWeight - 500) / 500);
-    baseRate += additional500gUnits * (isLocal ? 15 : 30);
+  let baseRate = 0;
+
+  if (isSpeedPost) {
+    // Speed Post: Local (within state/zone) ₹35 base (500g), then ₹15 per 500g
+    // National/Inter-state: ₹70 base (500g), then ₹30 per 500g
+    const baseFirst500g = isLocal ? 35 : 70;
+    const ratePerAdd500g = isLocal ? 15 : 30;
+    const additionalUnits = chargeableWeight > 500 ? Math.ceil((chargeableWeight - 500) / 500) : 0;
+    baseRate = baseFirst500g + (additionalUnits * ratePerAdd500g);
+  } else {
+    // Business Parcel: Local ₹45 first 2kg, then ₹12 per kg
+    // National: ₹80 first 2kg, then ₹20 per kg
+    const baseFirst2kg = isLocal ? 45 : 80;
+    const ratePerAddKg = isLocal ? 12 : 20;
+    const additionalKg = chargeableWeight > 2000 ? Math.ceil((chargeableWeight - 2000) / 1000) : 0;
+    baseRate = baseFirst2kg + (additionalKg * ratePerAddKg);
   }
-  const tax = Math.round(baseRate * 0.18);
-  const codFee = isCod ? 25 : 0;
+
+  const tax = Math.round(baseRate * 0.18 * 100) / 100;
+  const codFee = isCod ? (codAmount > 0 ? Math.max(25, Math.round(codAmount * 0.015)) : 50) : 0;
+  const totalAmount = Math.round((baseRate + tax + codFee) * 100) / 100;
 
   return {
     success: true,
-    serviceType,
+    serviceType: isSpeedPost ? 'Speed Post' : 'Business Parcel',
     weight: cleanWeight,
-    chargeableWeight: cleanWeight,
+    chargeableWeight,
+    volumetricWeight: volumetricWeightGrams,
     baseTariff: baseRate,
-    cgst: Math.round(tax / 2),
-    sgst: Math.round(tax / 2),
+    postageTariff: baseRate,
+    cgst: Math.round((tax / 2) * 100) / 100,
+    sgst: Math.round((tax / 2) * 100) / 100,
     totalTax: tax,
-    finalAmount: baseRate + tax + codFee,
+    taxAmount: tax,
+    codCharges: codFee,
+    codFee,
+    finalAmount: totalAmount,
+    totalTariff: totalAmount,
+    totalPostage: totalAmount,
+    estimatedTransitDays: isLocal ? (isSpeedPost ? '1-2' : '2-3') : (isSpeedPost ? '2-4' : '3-5'),
     assuredDeliveryDay: new Date(Date.now() + (isLocal ? 2 : 4) * 86400000).toISOString().split('T')[0],
     currency: 'INR',
     isRealtime: false
