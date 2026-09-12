@@ -1115,101 +1115,154 @@ const AdminPage = () => {
     <div className="admin-layout" style={{ display: 'flex', height: '100vh', background: '#F4F7F6', fontFamily: 'var(--font-sans)', overflow: 'hidden' }}>
       
       {/* ═══ SIDEBAR ═══ */}
-      <aside className={`admin-sidebar ${isMobileSidebarOpen ? 'open' : ''}`} style={{ width: 320, maxWidth: '85vw', background: '#F8FAFC', display: 'flex', flexDirection: 'column', zIndex: 1000, flexShrink: 0 }}>
+      <aside className={`admin-sidebar ${isMobileSidebarOpen ? 'open' : ''}`} style={{ width: 260, maxWidth: '85vw', background: '#FFFFFF', borderRight: '1px solid #EEF2F6', display: 'flex', flexDirection: 'column', zIndex: 1000, flexShrink: 0 }}>
         
-        {/* Header / Admin Card */}
-        <div style={{ padding: '24px 16px 16px 16px', background: '#FFFFFF', borderBottom: '1px solid #EEF2F6' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, padding: '0 4px' }}>
-            <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }} onClick={() => setIsMobileSidebarOpen(false)}>
-              <img src="/logo.png" alt="Sunttekagro" style={{ height: 36, width: 'auto', objectFit: 'contain' }} />
-            </Link>
-            <button className="mobile-close-btn" onClick={() => setIsMobileSidebarOpen(false)} style={{ width: 36, height: 36, borderRadius: '50%', background: '#F1F5F9', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-              <X size={20} color="#334155" />
-            </button>
-          </div>
-
-          <div style={{ background: 'linear-gradient(135deg, #0B4736 0%, #12241E 100%)', borderRadius: 16, padding: '20px', color: '#FFFFFF', boxShadow: '0 8px 20px rgba(11, 71, 54, 0.2)' }}>
-            <span style={{ fontSize: '0.7rem', color: '#FF8C1A', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 800 }}>Welcome to Admin Panel</span>
-            <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '4px 0 12px 0', color: '#FFF' }}>Manage Live Store</h4>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#FF6A00', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', fontWeight: 800, fontSize: '1rem', boxShadow: '0 4px 10px rgba(255,106,0,0.3)' }}>A</div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#FFF' }}>Admin User</span>
-                <span style={{ fontSize: '0.7rem', color: '#A0B3A8', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Full Access</span>
-              </div>
-            </div>
-          </div>
+        {/* Brand / Logo Header */}
+        <div style={{ height: 64, padding: '0 18px', background: '#FFFFFF', borderBottom: '1px solid #EEF2F6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }} onClick={() => setIsMobileSidebarOpen(false)}>
+            <img src="/logo.png" alt="Sunttekagro" style={{ height: 32, width: 'auto', objectFit: 'contain' }} />
+          </Link>
+          <button className="mobile-close-btn" onClick={() => setIsMobileSidebarOpen(false)} style={{ width: 32, height: 32, borderRadius: '50%', background: '#F1F5F9', border: 'none', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <X size={18} color="#334155" />
+          </button>
         </div>
 
         {/* Links Navigation */}
-        <div style={{ padding: '20px 16px 12px 16px', fontSize: '0.75rem', fontWeight: 800, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.05em', background: '#FFFFFF' }}>
+        <div style={{ padding: '14px 16px 6px 16px', fontSize: '0.68rem', fontWeight: 800, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.08em', background: '#FFFFFF' }}>
           Main Menu
         </div>
         
-        <nav style={{ padding: '0 16px 20px 16px', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, background: '#FFFFFF' }}>
+        <nav style={{ padding: '0 8px 12px 8px', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 3, background: '#FFFFFF' }}>
           {[
-            { id: 'overview', label: 'Dashboard', icon: <LayoutDashboard size={18} />, count: null },
-            { id: 'reports', label: 'Sales Analytics', icon: <BarChart2 size={18} />, count: null },
-            { id: 'products', label: 'Products', icon: <ShoppingBag size={18} />, count: productsList.length },
-            { id: 'qrcodes', label: 'Product QR Codes', icon: <QrCode size={18} />, count: productsList.length },
-            { id: 'orders', label: 'Orders', icon: <Package size={18} />, count: ordersList.length },
-            { id: 'india-post', label: 'India Post Logistics', icon: <Truck size={18} />, count: null },
-            { id: 'customers', label: 'Customers', icon: <Users size={18} />, count: customersList.length },
-            { id: 'coupons', label: 'Coupons', icon: <Tag size={18} />, count: couponsList.length },
-            { id: 'stores', label: 'Stores', icon: <MapPin size={18} />, count: storesList.length },
-            { id: 'blogs', label: 'Blogs', icon: <FileText size={18} />, count: blogsList.length },
-            { id: 'offers', label: 'Offers', icon: <Gift size={18} />, count: offersList.length },
-            { id: 'messages', label: 'Inquiries', icon: <Mail size={18} />, count: messagesList.filter(m => m.status === 'UNREAD').length || null },
-            { id: 'subscribers', label: 'Subscribers', icon: <Mail size={18} />, count: subscribersList.length },
-            { id: 'navigation', label: 'Navigation', icon: <Menu size={18} />, count: navList.length },
-            { id: 'settings', label: 'Settings', icon: <Settings size={18} />, count: null },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => { setActiveTab(tab.id); setIsMobileSidebarOpen(false); }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 16px',
-                borderRadius: 14,
-                border: activeTab === tab.id ? '1px solid #10B981' : '1px solid #EEF2F6',
-                background: '#FFFFFF',
-                color: activeTab === tab.id ? '#0F172A' : '#475569',
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                width: '100%',
-                textAlign: 'left',
-                fontSize: '0.9rem',
-                boxShadow: activeTab === tab.id ? '0 4px 12px rgba(16, 185, 129, 0.1)' : '0 2px 8px rgba(0,0,0,0.02)'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 10, background: activeTab === tab.id ? '#D1FAE5' : '#F1F5F9', color: activeTab === tab.id ? '#10B981' : '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {tab.icon}
+            { id: 'overview', label: 'Dashboard', icon: <LayoutDashboard size={16} />, count: null },
+            { id: 'reports', label: 'Sales Analytics', icon: <BarChart2 size={16} />, count: null },
+            { id: 'products', label: 'Products', icon: <ShoppingBag size={16} />, count: productsList.length },
+            { id: 'qrcodes', label: 'Product QR Codes', icon: <QrCode size={16} />, count: productsList.length },
+            { id: 'orders', label: 'Orders', icon: <Package size={16} />, count: ordersList.length },
+            { id: 'india-post', label: 'India Post Logistics', icon: <Truck size={16} />, count: null },
+            { id: 'customers', label: 'Customers', icon: <Users size={16} />, count: customersList.length },
+            { id: 'coupons', label: 'Coupons', icon: <Tag size={16} />, count: couponsList.length },
+            { id: 'stores', label: 'Stores', icon: <MapPin size={16} />, count: storesList.length },
+            { id: 'blogs', label: 'Blogs', icon: <FileText size={16} />, count: blogsList.length },
+            { id: 'offers', label: 'Offers', icon: <Gift size={16} />, count: offersList.length },
+            { id: 'messages', label: 'Inquiries', icon: <Mail size={16} />, count: messagesList.filter(m => m.status === 'UNREAD').length || null },
+            { id: 'subscribers', label: 'Subscribers', icon: <Mail size={16} />, count: subscribersList.length },
+            { id: 'navigation', label: 'Navigation', icon: <Menu size={16} />, count: navList.length },
+            { id: 'settings', label: 'Settings', icon: <Settings size={16} />, count: null },
+          ].map(tab => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => { setActiveTab(tab.id); setIsMobileSidebarOpen(false); }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '7px 10px',
+                  borderRadius: 8,
+                  border: isActive ? '1px solid #A7F3D0' : '1px solid transparent',
+                  background: isActive ? '#ECFDF5' : 'transparent',
+                  color: isActive ? '#065F46' : '#475569',
+                  fontWeight: isActive ? 700 : 500,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  width: '100%',
+                  textAlign: 'left',
+                  fontSize: '0.82rem',
+                  boxShadow: isActive ? '0 1px 3px rgba(16, 185, 129, 0.08)' : 'none'
+                }}
+                onMouseEnter={e => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = '#F1F5F9';
+                    e.currentTarget.style.color = '#0F172A';
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = '#475569';
+                  }
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                  <div style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 6,
+                    background: isActive ? '#D1FAE5' : '#F1F5F9',
+                    color: isActive ? '#059669' : '#64748B',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}>
+                    {tab.icon}
+                  </div>
+                  <span>{tab.label}</span>
                 </div>
-                {tab.label}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {tab.count !== null && (
-                  <span style={{ background: '#F1F5F9', color: '#64748B', padding: '2px 8px', borderRadius: 20, fontSize: '0.7rem', fontWeight: 800 }}>
-                    {tab.count}
-                  </span>
-                )}
-                <ChevronRight size={16} color="#CBD5E1" />
-              </div>
-            </button>
-          ))}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {tab.count !== null && (
+                    <span style={{
+                      background: isActive ? '#A7F3D0' : '#F1F5F9',
+                      color: isActive ? '#065F46' : '#64748B',
+                      padding: '1px 6px',
+                      borderRadius: 10,
+                      fontSize: '0.67rem',
+                      fontWeight: 700
+                    }}>
+                      {tab.count}
+                    </span>
+                  )}
+                  <ChevronRight size={13} color={isActive ? '#10B981' : '#CBD5E1'} />
+                </div>
+              </button>
+            );
+          })}
         </nav>
         
         {/* Footer actions */}
-        <div style={{ padding: '20px 16px', borderTop: '1px solid #EEF2F6', display: 'flex', flexDirection: 'column', gap: 10, background: '#FFFFFF' }}>
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: '#F1F5F9', color: '#334155', textDecoration: 'none', padding: '14px', borderRadius: 14, fontWeight: 700, fontSize: '0.85rem', border: '1px solid #E2E8F0', transition: 'background 0.2s' }} onClick={() => setIsMobileSidebarOpen(false)}>
-            <ArrowUpRight size={16} /> Exit to Live Store
+        <div style={{ padding: '10px 12px', borderTop: '1px solid #EEF2F6', display: 'flex', flexDirection: 'column', gap: 6, background: '#FFFFFF', flexShrink: 0 }}>
+          <Link
+            to="/"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              background: '#F8FAFC',
+              color: '#334155',
+              textDecoration: 'none',
+              padding: '7px 10px',
+              borderRadius: 8,
+              fontWeight: 600,
+              fontSize: '0.78rem',
+              border: '1px solid #E2E8F0',
+              transition: 'background 0.2s'
+            }}
+            onClick={() => setIsMobileSidebarOpen(false)}
+          >
+            <ArrowUpRight size={14} /> Exit to Live Store
           </Link>
-          <button onClick={() => { logout(); navigate('/'); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA', padding: '14px', borderRadius: 14, fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s' }}>
-            <LogOut size={16} /> Logout
+          <button
+            onClick={() => { logout(); navigate('/'); }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              background: '#FEF2F2',
+              color: '#991B1B',
+              border: '1px solid #FECACA',
+              padding: '7px 10px',
+              borderRadius: 8,
+              fontWeight: 600,
+              fontSize: '0.78rem',
+              cursor: 'pointer',
+              transition: 'all 0.2s'
+            }}
+          >
+            <LogOut size={14} /> Logout
           </button>
         </div>
       </aside>
@@ -3327,9 +3380,9 @@ const AdminPage = () => {
 
       <style>{`
         /* Desktop styles for new elements */
-        .mobile-menu-btn { display: none; }
-        .mobile-close-btn { display: none; }
-        .admin-sidebar-overlay { display: none; }
+        .mobile-menu-btn { display: none !important; }
+        .mobile-close-btn { display: none !important; }
+        .admin-sidebar-overlay { display: none !important; }
 
         @keyframes spin {
           0% { transform: rotate(0deg); }
