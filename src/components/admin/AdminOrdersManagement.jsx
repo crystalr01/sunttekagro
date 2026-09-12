@@ -4,6 +4,7 @@ import { apiFetch } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
 import OrderInvoiceModal from '../ui/OrderInvoiceModal';
 import AdminIndiaPostModal from './AdminIndiaPostModal';
+import { parseAddress } from '../../utils/addressUtils';
 
 const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
   const { showToast } = useToast();
@@ -217,14 +218,31 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
               {/* Left Column: Details */}
               <div>
                 <h4 style={{ fontSize: '0.9rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Customer Details</h4>
-                <div style={{ background: 'var(--off-white)', padding: 16, borderRadius: 12, marginBottom: 24 }}>
-                  <p style={{ margin: '0 0 4px', fontWeight: 700 }}>{selectedOrder.shippingAddress?.name || selectedOrder.user?.name || 'N/A'}</p>
-                  <p style={{ margin: '0 0 4px', fontSize: '0.85rem' }}>{selectedOrder.shippingAddress?.email || selectedOrder.user?.email || 'N/A'}</p>
-                  <p style={{ margin: '0 0 12px', fontSize: '0.85rem' }}>{selectedOrder.shippingAddress?.phone || selectedOrder.user?.phone || 'N/A'}</p>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-medium)', lineHeight: 1.5 }}>
-                    {selectedOrder.shippingAddress?.street}, {selectedOrder.shippingAddress?.city}, {selectedOrder.shippingAddress?.state} {selectedOrder.shippingAddress?.zipcode}
-                  </div>
-                </div>
+                {(() => {
+                  const parsed = parseAddress(selectedOrder.shippingAddress, selectedOrder.user);
+                  return (
+                    <div style={{ background: 'var(--off-white)', padding: 16, borderRadius: 12, marginBottom: 24, border: '1px solid var(--border-light)' }}>
+                      <p style={{ margin: '0 0 4px', fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-dark)' }}>
+                        {parsed.name}
+                      </p>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: '0.82rem', color: 'var(--text-light)', marginBottom: 10 }}>
+                        {parsed.phone && <span>📞 <strong>{parsed.phone}</strong></span>}
+                        {parsed.email && <span>✉️ {parsed.email}</span>}
+                      </div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--text-medium)', lineHeight: 1.45, borderTop: '1px dashed var(--border-light)', paddingTop: 8 }}>
+                        <div style={{ fontWeight: 600, color: 'var(--text-dark)' }}>{parsed.premiseAndStreet}</div>
+                        {parsed.landmarkText && (
+                          <div style={{ color: 'var(--text-light)', fontStyle: 'italic', fontSize: '0.8rem' }}>
+                            {parsed.landmarkText}
+                          </div>
+                        )}
+                        <div style={{ marginTop: 2 }}>
+                          {parsed.cityStatePin}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <h4 style={{ fontSize: '0.9rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Order Items</h4>
                 <div style={{ background: 'var(--off-white)', padding: 16, borderRadius: 12, marginBottom: 24 }}>

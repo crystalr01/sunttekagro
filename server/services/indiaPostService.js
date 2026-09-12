@@ -256,7 +256,12 @@ export const bookConsignment = async (params = {}) => {
   const recipientName = receiver.name || shippingAddress.fullName || shippingAddress.name || order.user?.name || 'Customer';
   const recipientPhone = String(receiver.mobile || receiver.phone || shippingAddress.phone || shippingAddress.mobile || order.user?.phone || '9999999999').replace(/\D/g, '').slice(-10);
   const recipientPincode = String(receiver.pincode || shippingAddress.pincode || shippingAddress.postalCode || shippingAddress.zipcode || shippingAddress.zip || '416416').padStart(6, '0').slice(0, 6);
-  const recipientAddress1 = receiver.address1 || [shippingAddress.addressLine1 || shippingAddress.flatNo, shippingAddress.addressLine2 || shippingAddress.street].filter(Boolean).join(', ') || shippingAddress.address || 'Address Line 1';
+  const flatNo = shippingAddress.flatNo || shippingAddress.houseNo || shippingAddress.building || '';
+  const street = shippingAddress.street || shippingAddress.addressLine1 || shippingAddress.address || '';
+  const area = shippingAddress.area || shippingAddress.locality || shippingAddress.addressLine2 || '';
+  const landmark = shippingAddress.landmark ? (shippingAddress.landmark.toLowerCase().startsWith('near') ? shippingAddress.landmark : `Near ${shippingAddress.landmark}`) : '';
+  const fallbackAddress1 = [ [flatNo, street, area].filter(Boolean).join(', '), landmark ].filter(Boolean).join(', ') || 'Address Line 1';
+  const recipientAddress1 = receiver.address1 || fallbackAddress1;
   const recipientCity = receiver.city || shippingAddress.city || 'Sangli';
   const recipientState = receiver.state || shippingAddress.state || 'Maharashtra';
 
@@ -375,7 +380,12 @@ export const generateShippingLabel = async (params = {}) => {
   const receiver = params.receiver || {};
   const recipientName = receiver.name || shippingAddress.fullName || shippingAddress.name || order.user?.name || 'Customer';
   const recipientMobile = String(receiver.mobile || receiver.phone || shippingAddress.phone || shippingAddress.mobile || order.user?.phone || '9999999999').replace(/\D/g, '').slice(-10);
-  const recipientAddress1 = receiver.address1 || [shippingAddress.addressLine1 || shippingAddress.flatNo, shippingAddress.addressLine2 || shippingAddress.street].filter(Boolean).join(', ') || shippingAddress.address || 'Address';
+  const flatNo = shippingAddress.flatNo || shippingAddress.houseNo || shippingAddress.building || '';
+  const street = shippingAddress.street || shippingAddress.addressLine1 || shippingAddress.address || '';
+  const area = shippingAddress.area || shippingAddress.locality || shippingAddress.addressLine2 || '';
+  const landmark = shippingAddress.landmark ? (shippingAddress.landmark.toLowerCase().startsWith('near') ? shippingAddress.landmark : `Near ${shippingAddress.landmark}`) : '';
+  const fallbackAddress1 = [ [flatNo, street, area].filter(Boolean).join(', '), landmark ].filter(Boolean).join(', ') || 'Address';
+  const recipientAddress1 = receiver.address1 || fallbackAddress1;
   const recipientCity = receiver.city || shippingAddress.city || 'Sangli';
   const recipientState = receiver.state || shippingAddress.state || 'Maharashtra';
   const recipientPin = String(receiver.pincode || shippingAddress.pincode || shippingAddress.postalCode || shippingAddress.zipcode || shippingAddress.zip || '416416').padStart(6, '0').slice(0, 6);

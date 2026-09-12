@@ -151,13 +151,19 @@ export const bookConsignmentHandler = async (req, res, next) => {
         const customerName = order.user?.name || shipping.fullName || shipping.name || 'Valued Customer';
         const customerPhone = order.user?.phone || shipping.phone || shipping.mobile || '9999999999';
 
+        const flatNo = shipping.flatNo || shipping.houseNo || shipping.building || '';
+        const street = shipping.street || shipping.addressLine1 || shipping.address || '';
+        const area = shipping.area || shipping.locality || shipping.addressLine2 || '';
+        const landmark = shipping.landmark ? (shipping.landmark.toLowerCase().startsWith('near') ? shipping.landmark : `Near ${shipping.landmark}`) : '';
+        const fallbackAddress1 = [ [flatNo, street, area].filter(Boolean).join(', '), landmark ].filter(Boolean).join(', ') || 'Address Line 1';
+
         receiverData = {
-          name: customerName,
-          address1: [shipping.addressLine1 || shipping.flatNo, shipping.addressLine2 || shipping.street].filter(Boolean).join(', ') || shipping.address || 'Address Line 1',
-          city: shipping.city || 'Sangli',
-          state: shipping.state || 'Maharashtra',
-          pincode: String(shipping.pincode || shipping.postalCode || shipping.zipcode || shipping.zip || '416416'),
-          mobile: customerPhone,
+          name: req.body.receiver?.name || customerName,
+          address1: req.body.receiver?.address1 || fallbackAddress1,
+          city: req.body.receiver?.city || shipping.city || 'Sangli',
+          state: req.body.receiver?.state || shipping.state || 'Maharashtra',
+          pincode: String(req.body.receiver?.pincode || shipping.pincode || shipping.postalCode || shipping.zipcode || shipping.zip || '416416'),
+          mobile: req.body.receiver?.mobile || customerPhone,
           email: order.user?.email || ''
         };
 
@@ -272,6 +278,12 @@ export const generateLabelHandler = async (req, res, next) => {
           shipping = order.shippingAddress;
         }
 
+        const flatNo = shipping.flatNo || shipping.houseNo || shipping.building || '';
+        const street = shipping.street || shipping.addressLine1 || shipping.address || '';
+        const area = shipping.area || shipping.locality || shipping.addressLine2 || '';
+        const landmark = shipping.landmark ? (shipping.landmark.toLowerCase().startsWith('near') ? shipping.landmark : `Near ${shipping.landmark}`) : '';
+        const fallbackAddress1 = [ [flatNo, street, area].filter(Boolean).join(', '), landmark ].filter(Boolean).join(', ') || 'Address';
+
         consignmentData = {
           order,
           consignmentNumber: order.trackingNumber || consignmentNumber,
@@ -280,12 +292,12 @@ export const generateLabelHandler = async (req, res, next) => {
           totalAmount: order.totalAmount,
           isCod: order.paymentMethod?.toLowerCase() === 'cod',
           receiver: {
-            name: order.user?.name || shipping.fullName || shipping.name || 'Valued Customer',
-            address1: [shipping.addressLine1 || shipping.flatNo, shipping.addressLine2 || shipping.street].filter(Boolean).join(', ') || shipping.address || 'Address',
-            city: shipping.city || 'Sangli',
-            state: shipping.state || 'Maharashtra',
-            pincode: String(shipping.pincode || shipping.postalCode || shipping.zipcode || shipping.zip || '416416'),
-            mobile: order.user?.phone || shipping.phone || shipping.mobile || '9999999999'
+            name: req.body.receiver?.name || order.user?.name || shipping.fullName || shipping.name || 'Valued Customer',
+            address1: req.body.receiver?.address1 || fallbackAddress1,
+            city: req.body.receiver?.city || shipping.city || 'Sangli',
+            state: req.body.receiver?.state || shipping.state || 'Maharashtra',
+            pincode: String(req.body.receiver?.pincode || shipping.pincode || shipping.postalCode || shipping.zipcode || shipping.zip || '416416'),
+            mobile: req.body.receiver?.mobile || order.user?.phone || shipping.phone || shipping.mobile || '9999999999'
           }
         };
       }
