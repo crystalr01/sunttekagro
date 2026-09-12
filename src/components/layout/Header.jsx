@@ -6,6 +6,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import { navigationData } from '../../data/navigation';
 import PlantFinderModal from '../ui/PlantFinderModal';
+import InstagramLogo, { INSTAGRAM_URL } from '../ui/InstagramLogo';
 
 const getNavIcon = (label) => {
   const l = label.toLowerCase();
@@ -246,6 +247,28 @@ const Header = ({ onSearchOpen }) => {
               </div>
 
               <div className="mobile-group-bottom" style={{ display: 'contents' }}>
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Follow on Instagram"
+                  title="Follow us on Instagram @sunttekagricultureproducts"
+                  className="header-instagram-btn"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textDecoration: 'none',
+                    transition: 'transform 0.2s ease',
+                    cursor: 'pointer',
+                    padding: 0
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.12)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+                >
+                  <InstagramLogo size={26} />
+                </a>
+
                 <Link className="header-wishlist" to="/wishlist" aria-label="Wishlist" style={{ color: 'var(--text-dark)', display: 'flex', alignItems: 'center', position: 'relative' }}>
                   <Heart size={22} />
                   {wishlistItems.length > 0 && (
@@ -582,6 +605,20 @@ const Header = ({ onSearchOpen }) => {
               </a>
 
               <a 
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                style={{ background: '#FFF5F7', border: '1px solid #FFE4E6', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, gridColumn: 'span 2' }}
+              >
+                <InstagramLogo size={24} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#9D174D' }}>Follow Us on Instagram</div>
+                  <div style={{ fontSize: '0.72rem', color: '#BE185D' }}>@sunttekagricultureproducts</div>
+                </div>
+              </a>
+
+              <a 
                 href="tel:+919372219396" 
                 style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6, gridColumn: 'span 2' }}
               >
@@ -713,7 +750,7 @@ const Header = ({ onSearchOpen }) => {
           .header-logo-link { grid-area: logo; justify-self: start; }
           .header-search-form { grid-area: search; width: 100%; max-width: 100% !important; }
           
-          .header-user, .header-wishlist, .header-cart, .header-menu { grid-area: auto; justify-self: auto; }
+          .header-user, .header-wishlist, .header-cart, .header-instagram-btn, .header-menu { grid-area: auto; justify-self: auto; }
 
           .hide-on-mobile {
             display: none !important;
@@ -741,10 +778,6 @@ const Header = ({ onSearchOpen }) => {
           }
           #header-cart-btn {
             padding: 4px 8px !important;
-          }
-          .header-utilities svg {
-            width: 18px;
-            height: 18px;
           }
         }
       `}</style>

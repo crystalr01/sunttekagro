@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingBag, Users, Tag, Calendar, Plus, Search,
-  Edit, Trash2, CheckCircle2, AlertCircle, Printer, Download, Eye, X, ArrowUpRight, ShieldCheck, Filter, MapPin, FileText, Settings, Menu, Gift, BookOpen, Mail, QrCode, BarChart2, ChevronRight, LogOut, Leaf
+  Edit, Trash2, CheckCircle2, AlertCircle, Printer, Download, Eye, X, ArrowUpRight, ShieldCheck, Filter, MapPin, FileText, Settings, Menu, Gift, BookOpen, Mail, QrCode, BarChart2, ChevronRight, LogOut, Leaf, Truck
 } from 'lucide-react';
 import { products as initialProductsData } from '../data/products';
 import { coupons as initialCouponsData } from '../data/coupons';
@@ -17,6 +17,7 @@ import { apiFetch } from '../api/axios';
 import AdminOrdersManagement from '../components/admin/AdminOrdersManagement';
 import AdminQRCodesManagement from '../components/admin/AdminQRCodesManagement';
 import AdminSalesReports from '../components/admin/AdminSalesReports';
+import AdminIndiaPostDashboard from '../components/admin/AdminIndiaPostDashboard';
 import { getSiteChargesSettings, saveSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
 
 const initialOffersData = [
@@ -1152,12 +1153,12 @@ const AdminPage = () => {
             { id: 'products', label: 'Products', icon: <ShoppingBag size={18} />, count: productsList.length },
             { id: 'qrcodes', label: 'Product QR Codes', icon: <QrCode size={18} />, count: productsList.length },
             { id: 'orders', label: 'Orders', icon: <Package size={18} />, count: ordersList.length },
+            { id: 'india-post', label: 'India Post Logistics', icon: <Truck size={18} />, count: null },
             { id: 'customers', label: 'Customers', icon: <Users size={18} />, count: customersList.length },
             { id: 'coupons', label: 'Coupons', icon: <Tag size={18} />, count: couponsList.length },
             { id: 'stores', label: 'Stores', icon: <MapPin size={18} />, count: storesList.length },
             { id: 'blogs', label: 'Blogs', icon: <FileText size={18} />, count: blogsList.length },
             { id: 'offers', label: 'Offers', icon: <Gift size={18} />, count: offersList.length },
-            { id: 'policies', label: 'Store Policies', icon: <ShieldCheck size={18} />, count: policiesList.length },
             { id: 'messages', label: 'Inquiries', icon: <Mail size={18} />, count: messagesList.filter(m => m.status === 'UNREAD').length || null },
             { id: 'subscribers', label: 'Subscribers', icon: <Mail size={18} />, count: subscribersList.length },
             { id: 'navigation', label: 'Navigation', icon: <Menu size={18} />, count: navList.length },
@@ -1342,6 +1343,10 @@ const AdminPage = () => {
 
         {activeTab === 'orders' && (
           <AdminOrdersManagement ordersList={ordersList} fetchOrders={fetchOrders} />
+        )}
+
+        {activeTab === 'india-post' && (
+          <AdminIndiaPostDashboard ordersList={ordersList} fetchOrders={fetchOrders} />
         )}
 
         {activeTab === 'reports' && (

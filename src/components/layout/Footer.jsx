@@ -1,5 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { MessageCircle, Phone, Mail, Leaf, MapPin } from 'lucide-react';
+import InstagramLogo, { INSTAGRAM_URL } from '../ui/InstagramLogo';
 
 const InstagramIcon = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -140,14 +141,29 @@ const Footer = () => {
             </p>
 
             {/* Social Links */}
-            <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
-              {[
-                { icon: <InstagramIcon size={18} />, href: 'https://www.instagram.com/sunttekagricultureproducts?igsi=MW1raGN1bGVrZjBzaA==', label: 'Instagram' }
-              ].map((s, i) => (
-                <a key={i} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="footer-social-link">
-                  {s.icon}
-                </a>
-              ))}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Follow Sunttekagro on Instagram"
+                title="Follow us on Instagram"
+                className="footer-social-link"
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  transition: 'all 0.3s ease',
+                  textDecoration: 'none'
+                }}
+              >
+                <InstagramLogo size={28} />
+              </a>
             </div>
           </div>
 
@@ -286,9 +302,9 @@ const Footer = () => {
         transition: all 0.3s ease;
       }
       .footer-social-link:hover {
-        background: #E8612C;
-        color: #FFF;
+        background: rgba(255,255,255,0.14) !important;
         transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(225,48,108,0.35);
       }
       .footer-contact-column {
         grid-column: 1 / -1;

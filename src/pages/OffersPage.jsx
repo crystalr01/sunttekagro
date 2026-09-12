@@ -1,57 +1,73 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tag, ArrowRight, Copy, CheckCircle } from 'lucide-react';
+import { Tag, ArrowRight, Copy, CheckCircle, Gift, Sparkles, Flame, Check, HelpCircle, ShoppingCart } from 'lucide-react';
 import { apiFetch } from '../api/axios';
-import { coupons } from '../data/coupons';
+import { getAdminCoupons } from '../data/coupons';
 import { useToast } from '../context/ToastContext';
 import ProductCard from '../components/ui/ProductCard';
 
-const offersList = [
+const defaultPromotionalOffers = [
   {
     id: 1,
-    title: '10% OFF on Orders Above ₹1,499',
-    desc: 'Use code Sunttekagro10 at checkout. Valid on all fertilizers, seeds, and pots.',
-    code: 'Sunttekagro10',
-    badge: 'Popular',
+    tag: 'BUY ANY BUNDLE',
+    title: 'Buy Any 4 @ ₹799',
+    subtitle: 'WITH GROPOT INCLUDED',
+    desc: 'Pick any 4 high-yield liquid or organic fertilizer packs and receive a free GroPot container.',
+    badge: 'Best Value',
     badgeColor: '#E8773E',
-    bg: 'linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%)',
-    borderColor: '#FFB74D'
+    img: '/images/bundle_offer_1.png',
+    link: '/collections/fertilizers',
+    discount: 'Save ₹350'
   },
   {
     id: 2,
-    title: '15% OFF on Orders Above ₹1,999',
-    desc: 'Use code PLANT15 at checkout. Maximum savings for fertilizer lovers.',
-    code: 'PLANT15',
-    badge: 'Best Savings',
+    tag: 'KRISH POT SPECIAL',
+    title: 'Buy Any 4 @ ₹999',
+    subtitle: 'WITH KRISH POT INCLUDED',
+    desc: 'Bestseller combo: choose any 4 items and receive Krish Pot at no additional cost.',
+    badge: 'Popular',
     badgeColor: '#2D5A27',
-    bg: 'linear-gradient(135deg, #EEF7EC 0%, #C5E8C0 100%)',
-    borderColor: '#7BAF6E'
+    img: '/images/bundle_offer_2.png',
+    link: '/collections/fertilizers',
+    discount: 'Save ₹450'
   },
   {
     id: 3,
-    title: '20% OFF for New Fertilizer Parents',
-    desc: 'Use code WELCOME20 on your order above ₹999.',
-    code: 'WELCOME20',
-    badge: 'New User',
-    badgeColor: '#4A7C59',
-    bg: 'linear-gradient(135deg, #F0FFF4 0%, #D4EDDA 100%)',
-    borderColor: '#4A7C59'
+    tag: 'LAGOS POT COMBO',
+    title: 'Buy Any 4 @ ₹1,199',
+    subtitle: 'WITH LAGOS POT INCLUDED',
+    desc: 'Premium care bundle: 4 high-performance plant nutrition packs paired with designer Lagos Pot.',
+    badge: 'Super Saver',
+    badgeColor: '#7C3AED',
+    img: 'https://images.unsplash.com/photo-1545241047-6083a3684587?w=800&h=600&fit=crop',
+    link: '/collections/fertilizers',
+    discount: 'Save ₹600'
   },
   {
     id: 4,
+    tag: 'FREE SHIPPING',
     title: 'Free Delivery on Orders Above ₹499',
-    desc: 'Shop for ₹499 or more and get free home delivery across India. No code needed.',
-    code: 'AUTO',
-    badge: 'Always On',
-    badgeColor: '#2B7FAD',
-    bg: 'linear-gradient(135deg, #E8F4FD 0%, #BEE3F8 100%)',
-    borderColor: '#4299E1'
+    subtitle: 'NO COUPON CODE NEEDED',
+    desc: 'Order ₹499 or more and enjoy complimentary home delivery across India. Applied automatically at checkout.',
+    badge: 'Always Active',
+    badgeColor: '#0284C7',
+    img: '/images/fertilizers-banner.png',
+    link: '/collections/fertilizers',
+    discount: 'Free Delivery'
   }
 ];
 
 const OffersPage = () => {
   const [products, setProducts] = useState([]);
+  const [offers, setOffers] = useState(defaultPromotionalOffers);
+  const [couponsList, setCouponsList] = useState([]);
+  const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'offers' | 'coupons' | 'sale'
+  const [copiedCode, setCopiedCode] = useState(null);
 
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+
+  // Load products
   useEffect(() => {
     apiFetch('/products')
       .then(data => {
@@ -60,25 +76,55 @@ const OffersPage = () => {
       .catch(console.error);
   }, []);
 
+  // Load admin offers and coupons
+  useEffect(() => {
+    // 1. Promotional Offers
+    try {
+      const savedOffers = localStorage.getItem('Sunttekagro_admin_offers');
+      if (savedOffers) {
+        const parsed = JSON.parse(savedOffers);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setOffers(parsed);
+        }
+      }
+    } catch (e) {
+      console.error('Error loading admin offers:', e);
+    }
+
+    // 2. Active Coupons
+    try {
+      const activeCoupons = getAdminCoupons();
+      if (Array.isArray(activeCoupons) && activeCoupons.length > 0) {
+        setCouponsList(activeCoupons);
+      }
+    } catch (e) {
+      console.error('Error loading coupons:', e);
+    }
+  }, []);
+
   const discountedProducts = products.filter(p => p.mrp && p.mrp > p.price).slice(0, 8);
 
-  const { showToast } = useToast();
-  const navigate = useNavigate();
-  const [copiedCode, setCopiedCode] = useState(null);
-
   const handleCopyCode = (code) => {
+    if (!code) return;
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
-    showToast(`🎉 Coupon code ${code} copied to clipboard!`, 'cart');
+    showToast(`🎉 Coupon code "${code}" copied! Paste at checkout for discount.`, 'cart');
     setTimeout(() => setCopiedCode(null), 3000);
   };
 
+  const couponColorMap = [
+    { bg: 'linear-gradient(135deg, #FFF8E7 0%, #FFECC7 100%)', border: '#F59E0B', badgeBg: '#D97706', textColor: '#92400E' },
+    { bg: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)', border: '#4ADE80', badgeBg: '#16A34A', textColor: '#166534' },
+    { bg: 'linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%)', border: '#38BDF8', badgeBg: '#0284C7', textColor: '#075985' },
+    { bg: 'linear-gradient(135deg, #FAF5FF 0%, #F3E8FF 100%)', border: '#C084FC', badgeBg: '#9333EA', textColor: '#6B21A8' },
+  ];
+
   return (
     <div style={{ background: 'var(--off-white)', minHeight: '80vh' }}>
-      {/* Hero */}
+      {/* Hero Banner */}
       <div style={{
         width: '100vw',
-        height: 'clamp(400px, 50vh, 600px)',
+        height: 'clamp(380px, 48vh, 520px)',
         position: 'relative',
         left: '50%',
         right: '50%',
@@ -101,128 +147,572 @@ const OffersPage = () => {
         }} />
 
         <div style={{ position: 'relative', zIndex: 2, textAlign: 'left', color: '#FFF', padding: '0 24px 0 clamp(24px, 8vw, 120px)', maxWidth: 800, opacity: 0, animation: 'revealText 1s cubic-bezier(0.25, 1, 0.5, 1) 0.2s forwards' }}>
-          <span style={{ background: 'rgba(255,255,255,0.15)', color: '#fff', padding: '6px 18px', borderRadius: 'var(--radius-full)', fontSize: '0.8rem', fontWeight: 600, display: 'inline-block', marginBottom: 16 }}>
-            ⚡ Exclusive Coupon Codes & Deals
-          </span>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 700, color: '#fff', marginBottom: 14 }}>
-            Deals That Make <br></br> You Happy
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.18)', backdropFilter: 'blur(8px)', color: '#fff', padding: '6px 18px', borderRadius: 'var(--radius-full)', fontSize: '0.82rem', fontWeight: 600, marginBottom: 16 }}>
+            <Sparkles size={15} color="#FBBF24" /> Special Offers & Discount Coupons Hub
+          </div>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.2rem, 5vw, 3.2rem)', fontWeight: 800, color: '#fff', marginBottom: 14, lineHeight: 1.15 }}>
+            Best Deals & Coupons <br />For Maximum Harvest
           </h1>
-          <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1.1rem', maxWidth: 480, margin: '0' }}>
-            Click to copy any coupon code and apply it instantly at checkout!
+          <p style={{ color: 'rgba(255,255,255,0.9)', fontSize: '1.05rem', maxWidth: 520, margin: '0 0 20px 0', lineHeight: 1.5 }}>
+            Discover our curated promotional offers and copy exclusive discount coupons to save on your orders!
           </p>
+
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <button
+              onClick={() => {
+                setActiveFilter('offers');
+                document.getElementById('promotions-content')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              style={{
+                background: 'var(--green-primary)',
+                color: '#fff',
+                border: 'none',
+                padding: '10px 20px',
+                borderRadius: 8,
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                boxShadow: '0 4px 14px rgba(0,0,0,0.2)'
+              }}
+            >
+              <Gift size={16} /> View Offers ({offers.length})
+            </button>
+            <button
+              onClick={() => {
+                setActiveFilter('coupons');
+                document.getElementById('promotions-content')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              style={{
+                background: 'rgba(255,255,255,0.92)',
+                color: 'var(--text-dark)',
+                border: 'none',
+                padding: '10px 20px',
+                borderRadius: 8,
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8
+              }}
+            >
+              <Tag size={16} color="#D97706" /> View Coupons ({couponsList.length})
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="container" style={{ padding: 'clamp(32px,5vw,60px) var(--container-padding)' }}>
+      <div id="promotions-content" className="container" style={{ padding: 'clamp(28px,4vw,50px) var(--container-padding)' }}>
 
-        {/* Offer Cards */}
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 700, marginBottom: 24, color: 'var(--text-dark)' }}>
-          Active Coupon Codes
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16, marginBottom: 56 }} className="offers-grid">
-          {offersList.map(offer => (
-            <div
-              key={offer.id}
-              style={{
-                background: offer.bg,
-                borderRadius: 'var(--radius-xl)',
-                padding: 'clamp(16px, 3vw, 28px) clamp(16px, 4vw, 32px)',
-                border: `2px solid ${offer.borderColor}`,
-                position: 'relative',
-                overflow: 'hidden',
-                transition: 'transform 0.4s ease, box-shadow 0.4s ease'
-              }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.03)'; e.currentTarget.style.boxShadow = '0 20px 40px rgba(0,0,0,0.08)'; }}
-              onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
-            >
-              <div style={{ position: 'absolute', top: 16, right: 16 }}>
-                <span style={{ background: offer.badgeColor, color: '#fff', padding: '4px 12px', borderRadius: 'var(--radius-full)', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.05em' }}>
-                  {offer.badge}
-                </span>
+        {/* Category Navigation Tabs */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          overflowX: 'auto',
+          paddingBottom: 12,
+          marginBottom: 36,
+          borderBottom: '1px solid var(--border-light)',
+          scrollbarWidth: 'none'
+        }} className="filter-tab-bar">
+          <button
+            onClick={() => setActiveFilter('all')}
+            style={{
+              padding: '10px 20px',
+              borderRadius: 'var(--radius-full)',
+              border: activeFilter === 'all' ? '2px solid var(--green-primary)' : '1px solid var(--border-light)',
+              background: activeFilter === 'all' ? 'var(--green-primary)' : '#FFFFFF',
+              color: activeFilter === 'all' ? '#FFFFFF' : 'var(--text-dark)',
+              fontWeight: 700,
+              fontSize: '0.9rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              whiteSpace: 'nowrap',
+              transition: 'all 0.2s ease',
+              boxShadow: activeFilter === 'all' ? '0 4px 12px rgba(45,90,39,0.25)' : 'none'
+            }}
+          >
+            <Sparkles size={16} /> All Promotions ({offers.length + couponsList.length})
+          </button>
+
+          <button
+            onClick={() => setActiveFilter('offers')}
+            style={{
+              padding: '10px 20px',
+              borderRadius: 'var(--radius-full)',
+              border: activeFilter === 'offers' ? '2px solid #E8773E' : '1px solid var(--border-light)',
+              background: activeFilter === 'offers' ? '#E8773E' : '#FFFFFF',
+              color: activeFilter === 'offers' ? '#FFFFFF' : 'var(--text-dark)',
+              fontWeight: 700,
+              fontSize: '0.9rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              whiteSpace: 'nowrap',
+              transition: 'all 0.2s ease',
+              boxShadow: activeFilter === 'offers' ? '0 4px 12px rgba(232,119,62,0.25)' : 'none'
+            }}
+          >
+            <Gift size={16} /> 🎁 Special Offers ({offers.length})
+          </button>
+
+          <button
+            onClick={() => setActiveFilter('coupons')}
+            style={{
+              padding: '10px 20px',
+              borderRadius: 'var(--radius-full)',
+              border: activeFilter === 'coupons' ? '2px solid #0284C7' : '1px solid var(--border-light)',
+              background: activeFilter === 'coupons' ? '#0284C7' : '#FFFFFF',
+              color: activeFilter === 'coupons' ? '#FFFFFF' : 'var(--text-dark)',
+              fontWeight: 700,
+              fontSize: '0.9rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              whiteSpace: 'nowrap',
+              transition: 'all 0.2s ease',
+              boxShadow: activeFilter === 'coupons' ? '0 4px 12px rgba(2,132,199,0.25)' : 'none'
+            }}
+          >
+            <Tag size={16} /> 🎟️ Coupon Codes ({couponsList.length})
+          </button>
+
+          <button
+            onClick={() => setActiveFilter('sale')}
+            style={{
+              padding: '10px 20px',
+              borderRadius: 'var(--radius-full)',
+              border: activeFilter === 'sale' ? '2px solid #DC2626' : '1px solid var(--border-light)',
+              background: activeFilter === 'sale' ? '#DC2626' : '#FFFFFF',
+              color: activeFilter === 'sale' ? '#FFFFFF' : 'var(--text-dark)',
+              fontWeight: 700,
+              fontSize: '0.9rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              whiteSpace: 'nowrap',
+              transition: 'all 0.2s ease',
+              boxShadow: activeFilter === 'sale' ? '0 4px 12px rgba(220,38,38,0.25)' : 'none'
+            }}
+          >
+            <Flame size={16} /> 🔥 On Sale Products ({discountedProducts.length})
+          </button>
+        </div>
+
+        {/* SECTION 1: SPECIAL PROMOTIONAL OFFERS & BUNDLES */}
+        {(activeFilter === 'all' || activeFilter === 'offers') && (
+          <section style={{ marginBottom: 56 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FEF3C7', color: '#92400E', padding: '4px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700, marginBottom: 6 }}>
+                  <Gift size={13} /> PROMOTIONAL PACKS & BUNDLES
+                </div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
+                  🎁 Special Promotional Offers
+                </h2>
+                <p style={{ color: 'var(--text-medium)', fontSize: '0.9rem', margin: '4px 0 0 0' }}>
+                  Bundle deals, combo savings, and seasonal packages — no coupon code required!
+                </p>
               </div>
 
-              <Tag size={28} color={offer.badgeColor} style={{ marginBottom: 12 }} />
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1rem, 3vw, 1.2rem)', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 10, paddingRight: 'clamp(8px, 15%, 80px)' }}>
-                {offer.title}
-              </h3>
-              <p style={{ color: 'var(--text-medium)', fontSize: '0.88rem', lineHeight: 1.6, marginBottom: 20 }}>
-                {offer.desc}
-              </p>
-
-              {offer.code !== 'AUTO' ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <button
-                    onClick={() => handleCopyCode(offer.code)}
-                    style={{
-                      background: 'rgba(0,0,0,0.06)',
-                      border: `1.5px dashed ${offer.badgeColor}`,
-                      borderRadius: 8,
-                      padding: 'clamp(4px, 1.5vw, 8px) clamp(8px, 2vw, 16px)',
-                      fontFamily: 'monospace',
-                      fontWeight: 800,
-                      fontSize: 'clamp(0.85rem, 2vw, 1.1rem)',
-                      letterSpacing: '0.1em',
-                      color: offer.badgeColor,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8
-                    }}
-                    title="Click to copy code"
-                  >
-                    {copiedCode === offer.code ? <CheckCircle size={16} color="var(--green-primary)" /> : <Copy size={16} />}
-                    {copiedCode === offer.code ? 'COPIED!' : offer.code}
-                  </button>
-                  <Link to="/collections/fertilizers" className="btn btn-primary btn-sm">
-                    Shop Fertilizers <ArrowRight size={14} />
-                  </Link>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--green-primary)', fontWeight: 600 }}>✅ Auto-applied at checkout</span>
-                  <Link to="/collections/fertilizers" className="btn btn-primary btn-sm">
-                    Shop Fertilizers <ArrowRight size={14} />
-                  </Link>
-                </div>
-              )}
+              <Link to="/collections/fertilizers" className="view-all-link" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--green-primary)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                Shop All Fertilizers <ArrowRight size={16} />
+              </Link>
             </div>
-          ))}
-        </div>
 
-        {/* Discounted Products */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-          <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 6 }}>
-              🔥 On Sale Right Now
-            </h2>
-            <p style={{ color: 'var(--text-light)', fontSize: '0.9rem' }}>Grab these before they sell out</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 18 }} className="offers-grid">
+              {offers.map((offer, idx) => (
+                <div
+                  key={offer.id || idx}
+                  style={{
+                    background: '#FFFFFF',
+                    borderRadius: 16,
+                    border: '1px solid #E2E8F0',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+                    position: 'relative'
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 28px rgba(0,0,0,0.08)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.04)'; }}
+                >
+                  <div style={{ display: 'flex', flex: 1, flexDirection: 'row', minHeight: 180 }} className="offer-card-inner">
+                    {/* Left: Visual Image or Gradient Banner */}
+                    <div style={{
+                      width: '38%',
+                      minWidth: 140,
+                      background: '#F8FAF8',
+                      position: 'relative',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      overflow: 'hidden'
+                    }}>
+                      <img
+                        src={offer.img || '/images/bundle_offer_1.png'}
+                        alt={offer.title}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover'
+                        }}
+                        onError={(e) => {
+                          e.currentTarget.src = '/images/bundle_offer_1.png';
+                        }}
+                      />
+                      <div style={{
+                        position: 'absolute',
+                        top: 10,
+                        left: 10,
+                        background: 'rgba(15, 23, 42, 0.75)',
+                        backdropFilter: 'blur(4px)',
+                        color: '#FFF',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '3px 8px',
+                        borderRadius: 4,
+                        letterSpacing: '0.04em'
+                      }}>
+                        {offer.tag || 'PROMO'}
+                      </div>
+                    </div>
+
+                    {/* Right: Offer Info */}
+                    <div style={{ padding: '20px 22px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                          <span style={{
+                            background: offer.badgeColor ? `${offer.badgeColor}18` : '#EBF8FF',
+                            color: offer.badgeColor || '#0284C7',
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            padding: '3px 10px',
+                            borderRadius: 'var(--radius-full)',
+                            letterSpacing: '0.03em'
+                          }}>
+                            {offer.badge || 'Active Offer'}
+                          </span>
+                          {offer.discount && (
+                            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--green-primary)' }}>
+                              ⚡ {offer.discount}
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-dark)', margin: '0 0 4px 0', lineHeight: 1.3 }}>
+                          {offer.title}
+                        </h3>
+
+                        {offer.subtitle && (
+                          <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#D97706', letterSpacing: '0.05em', marginBottom: 8 }}>
+                            {offer.subtitle}
+                          </div>
+                        )}
+
+                        <p style={{ color: 'var(--text-medium)', fontSize: '0.84rem', lineHeight: 1.5, margin: 0 }}>
+                          {offer.desc || 'Exclusive promotion for high-quality fertilizers and plant nutrients.'}
+                        </p>
+                      </div>
+
+                      <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--green-primary)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Check size={14} /> Auto-applied at checkout
+                        </span>
+                        <Link
+                          to={offer.link || '/collections/fertilizers'}
+                          className="btn btn-primary btn-sm"
+                          style={{
+                            padding: '6px 14px',
+                            fontSize: '0.82rem',
+                            fontWeight: 700,
+                            borderRadius: 6,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6
+                          }}
+                        >
+                          Claim Offer <ArrowRight size={14} />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* SECTION 2: EXCLUSIVE COUPON CODES */}
+        {(activeFilter === 'all' || activeFilter === 'coupons') && (
+          <section style={{ marginBottom: 56 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#EFF6FF', color: '#1D4ED8', padding: '4px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700, marginBottom: 6 }}>
+                  <Tag size={13} /> VOUCHERS & PROMO CODES
+                </div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
+                  🎟️ Exclusive Coupon Codes
+                </h2>
+                <p style={{ color: 'var(--text-medium)', fontSize: '0.9rem', margin: '4px 0 0 0' }}>
+                  Click to copy any coupon code and paste it at checkout for instant savings!
+                </p>
+              </div>
+
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-medium)', background: '#FFFFFF', border: '1px solid var(--border-light)', padding: '5px 14px', borderRadius: 20, fontWeight: 600 }}>
+                  {couponsList.length} Active Codes
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 18 }} className="coupons-grid">
+              {couponsList.map((coupon, idx) => {
+                const colorTheme = couponColorMap[idx % couponColorMap.length];
+                const isCopied = copiedCode === coupon.code;
+                const isFreeShipping = coupon.type === 'shipping' || coupon.discountPercent === 0;
+
+                return (
+                  <div
+                    key={coupon.code || idx}
+                    style={{
+                      background: colorTheme.bg,
+                      borderRadius: 16,
+                      border: `2px dashed ${colorTheme.border}`,
+                      padding: 'clamp(18px, 2.5vw, 24px)',
+                      position: 'relative',
+                      overflow: 'hidden',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      transition: 'transform 0.3s ease, box-shadow 0.3s ease'
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.06)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
+                  >
+                    {/* Top row: Badge and Discount Value */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{
+                          background: colorTheme.badgeBg,
+                          color: '#FFF',
+                          width: 36,
+                          height: 36,
+                          borderRadius: 8,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 800
+                        }}>
+                          <Tag size={18} />
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: colorTheme.textColor, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                            {coupon.badge || (isFreeShipping ? 'Free Delivery' : 'Discount Voucher')}
+                          </div>
+                          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-dark)', lineHeight: 1.2 }}>
+                            {isFreeShipping ? 'FREE SHIPPING' : `${coupon.discountPercent}% OFF`}
+                          </div>
+                        </div>
+                      </div>
+
+                      <span style={{
+                        background: '#FFFFFF',
+                        border: `1px solid ${colorTheme.border}`,
+                        color: colorTheme.textColor,
+                        padding: '4px 10px',
+                        borderRadius: 20,
+                        fontSize: '0.72rem',
+                        fontWeight: 700
+                      }}>
+                        {coupon.minSpend > 0 ? `Min. ₹${coupon.minSpend}` : 'No Min. Order'}
+                      </span>
+                    </div>
+
+                    {/* Middle: Description */}
+                    <p style={{ color: 'var(--text-dark)', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: 18, fontWeight: 500 }}>
+                      {coupon.description || (isFreeShipping ? 'Free home delivery on your complete order.' : `Enjoy ${coupon.discountPercent}% discount on fertilizers, seeds, and nutrients.`)}
+                    </p>
+
+                    {/* Bottom: Copy Code box & Action Button */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, background: '#FFFFFF', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(0,0,0,0.06)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-light)', fontWeight: 600 }}>CODE:</span>
+                        <span style={{
+                          fontFamily: 'monospace',
+                          fontWeight: 800,
+                          fontSize: '1rem',
+                          letterSpacing: '0.08em',
+                          color: colorTheme.textColor
+                        }}>
+                          {coupon.code}
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <button
+                          onClick={() => handleCopyCode(coupon.code)}
+                          style={{
+                            background: isCopied ? 'var(--green-primary)' : colorTheme.badgeBg,
+                            color: '#FFFFFF',
+                            border: 'none',
+                            borderRadius: 6,
+                            padding: '6px 14px',
+                            fontWeight: 700,
+                            fontSize: '0.78rem',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            transition: 'all 0.2s ease'
+                          }}
+                          title="Click to copy coupon code"
+                        >
+                          {isCopied ? <CheckCircle size={14} /> : <Copy size={14} />}
+                          {isCopied ? 'COPIED!' : 'COPY CODE'}
+                        </button>
+                        <Link
+                          to="/collections/fertilizers"
+                          style={{
+                            color: 'var(--text-dark)',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            textDecoration: 'none',
+                            padding: '4px 6px'
+                          }}
+                        >
+                          Apply <ArrowRight size={13} />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* SECTION 3: HOW TO APPLY OFFERS & COUPONS */}
+        <div style={{
+          background: '#FFFFFF',
+          borderRadius: 16,
+          border: '1px solid var(--border-light)',
+          padding: 'clamp(20px, 3vw, 32px)',
+          marginBottom: 56,
+          boxShadow: '0 2px 12px rgba(0,0,0,0.03)'
+        }}>
+          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <HelpCircle size={20} color="var(--green-primary)" /> How Offers & Coupons Work
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }} className="how-it-works-grid">
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#FEF3C7', color: '#B45309', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.88rem', flexShrink: 0 }}>
+                1
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>Select Items</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-medium)', lineHeight: 1.4 }}>
+                  Add your desired fertilizers, seeds, or garden boosters to your shopping cart.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#E0F2FE', color: '#0369A1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.88rem', flexShrink: 0 }}>
+                2
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>Copy Coupon Code</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-medium)', lineHeight: 1.4 }}>
+                  Click "Copy Code" on any active coupon card above to save it to your clipboard.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#DCFCE7', color: '#15803D', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.88rem', flexShrink: 0 }}>
+                3
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>Paste & Save</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-medium)', lineHeight: 1.4 }}>
+                  Paste the code in your cart or checkout page to watch your total order price drop!
+                </div>
+              </div>
+            </div>
           </div>
-          <Link to="/collections/fertilizers" className="view-all-link">
-            View all <ArrowRight size={16} />
-          </Link>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }} className="offers-products-grid">
-          {discountedProducts.map(p => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        {/* SECTION 4: DISCOUNTED PRODUCTS (ON SALE) */}
+        {(activeFilter === 'all' || activeFilter === 'sale') && (
+          <section>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FEE2E2', color: '#B91C1C', padding: '4px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700, marginBottom: 6 }}>
+                  <Flame size={13} /> LIMITED TIME DISCOUNTS
+                </div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
+                  🔥 On Sale Right Now
+                </h2>
+                <p style={{ color: 'var(--text-medium)', fontSize: '0.9rem', margin: '4px 0 0 0' }}>
+                  Top fertilizers and agricultural essentials at direct markdown prices
+                </p>
+              </div>
+              <Link to="/collections/fertilizers" className="view-all-link" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--green-primary)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                View All Sale Items <ArrowRight size={16} />
+              </Link>
+            </div>
+
+            {discountedProducts.length > 0 ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }} className="offers-products-grid">
+                {discountedProducts.map(p => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            ) : (
+              <div style={{
+                background: '#FFFFFF',
+                borderRadius: 12,
+                padding: '36px 20px',
+                textAlign: 'center',
+                border: '1px solid var(--border-light)'
+              }}>
+                <p style={{ color: 'var(--text-medium)', margin: '0 0 12px 0' }}>Explore all available fertilizers in our catalog.</p>
+                <Link to="/collections/fertilizers" className="btn btn-primary btn-sm">
+                  Browse Catalog <ArrowRight size={14} />
+                </Link>
+              </div>
+            )}
+          </section>
+        )}
       </div>
 
       <style>{`
-        @keyframes revealFromBottom {
-          0% { opacity: 0; transform: translateY(50px); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes revealOverlay {
-          0% { opacity: 0; }
-          100% { opacity: 1; }
-        }
         @keyframes revealText {
           0% { opacity: 0; transform: translateY(20px); }
           100% { opacity: 1; transform: translateY(0); }
         }
-        @media (max-width: 1024px) { .offers-products-grid { grid-template-columns: repeat(2, 1fr) !important; } }
+        @media (max-width: 1024px) { 
+          .offers-products-grid { grid-template-columns: repeat(2, 1fr) !important; } 
+          .offers-grid, .coupons-grid { grid-template-columns: 1fr !important; }
+        }
+        @media (max-width: 768px) {
+          .how-it-works-grid { grid-template-columns: 1fr !important; }
+          .offer-card-inner { flex-direction: column !important; }
+          .offer-card-inner > div:first-child { width: 100% !important; height: 160px !important; }
+        }
         @media (max-width: 640px) { 
           .offers-products-grid { 
             grid-template-columns: repeat(2, 1fr) !important; 
@@ -233,25 +723,11 @@ const OffersPage = () => {
             padding-right: 8px !important;
             width: calc(100% + 32px);
           }
-          .offers-grid {
-            display: flex !important;
-            overflow-x: auto !important;
-            scroll-snap-type: x mandatory;
-            padding-bottom: 8px;
+          .filter-tab-bar {
             margin-left: -16px;
             margin-right: -16px;
             padding-left: 16px;
             padding-right: 16px;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-          }
-          .offers-grid::-webkit-scrollbar {
-            display: none;
-          }
-          .offers-grid > div {
-            min-width: 85% !important;
-            flex: 0 0 85%;
-            scroll-snap-align: center;
           }
         }
       `}</style>

@@ -3,11 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, Check, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import { coupons, validateCoupon } from '../data/coupons';
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 
 const CartPage = () => {
   const { items, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
+  const { user } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -273,7 +275,14 @@ const CartPage = () => {
                 <button
                   className="btn btn-primary btn-lg"
                   style={{ width: '100%', justifyContent: 'center', marginBottom: 14 }}
-                  onClick={() => navigate('/checkout')}
+                  onClick={() => {
+                    if (!user) {
+                      showToast('Please login or register first to proceed to checkout', 'error');
+                      navigate('/account/login?redirect=/checkout');
+                      return;
+                    }
+                    navigate('/checkout');
+                  }}
                   id="cart-page-checkout-btn"
                 >
                   Proceed to Checkout <ArrowRight size={18} />

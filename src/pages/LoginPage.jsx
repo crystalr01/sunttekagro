@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Eye, 
   EyeOff, 
@@ -55,15 +55,18 @@ const LoginPage = () => {
   const [devOtp, setDevOtp] = useState('');
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get('redirect');
   const { showToast } = useToast();
   const { login, register, sendRegistrationOtp, verifyRegistrationOtp, resendRegistrationOtp, user } = useAuth();
 
   useEffect(() => {
     if (user) {
       if (user.role === 'ADMIN') navigate('/admin');
+      else if (redirect) navigate(redirect);
       else navigate('/');
     }
-  }, [user, navigate]);
+  }, [user, navigate, redirect]);
 
   // Countdown timer for WhatsApp OTP resend
   useEffect(() => {

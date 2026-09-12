@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { load } from '@cashfreepayments/cashfree-js';
-import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check, MessageSquare, KeyRound, RefreshCw } from 'lucide-react';
+import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check, MessageSquare, KeyRound, RefreshCw, User } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { validateCoupon, incrementCouponUsage } from '../data/coupons';
@@ -49,7 +49,7 @@ const customSelectStyles = {
 const CheckoutPage = () => {
   const [searchParams] = useSearchParams();
   const { items, totalPrice, totalItems, clearCart } = useCart();
-  const { user, token } = useAuth();
+  const { user, token, loading: authLoading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -687,6 +687,99 @@ const CheckoutPage = () => {
       setOtpVerifying(false);
     }
   };
+
+  // Toast reminder if user lands on checkout while not logged in
+  useEffect(() => {
+    if (!authLoading && !user && !orderComplete) {
+      showToast('Please login or register first to proceed to checkout', 'error');
+    }
+  }, [authLoading, user, orderComplete]);
+
+  if (authLoading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+        <div style={{ width: 40, height: 40, border: '3px solid #E2E8F0', borderTopColor: 'var(--green-primary)', borderRadius: '50%', animation: 'checkout-spin 0.8s linear infinite' }} />
+        <style>{`@keyframes checkout-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
+
+  if (!user && !orderComplete) {
+    return (
+      <div style={{ background: 'var(--off-white)', minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 16px' }}>
+        <div style={{
+          background: '#FFFFFF',
+          borderRadius: 20,
+          maxWidth: 480,
+          width: '100%',
+          padding: 'clamp(28px, 5vw, 44px) clamp(20px, 4vw, 36px)',
+          textAlign: 'center',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.06)',
+          border: '1px solid #E2E8F0'
+        }}>
+          <div style={{
+            width: 72,
+            height: 72,
+            borderRadius: '50%',
+            background: '#FEF3C7',
+            color: '#D97706',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: 20,
+            boxShadow: '0 4px 14px rgba(217,119,6,0.18)'
+          }}>
+            <Lock size={34} />
+          </div>
+
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-dark)', marginBottom: 12 }}>
+            Please Login or Register First
+          </h2>
+
+          <p style={{ color: 'var(--text-medium)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: 28 }}>
+            To securely access the checkout page, manage delivery addresses, and complete your order, please login or register your account first.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <Link
+              to="/account/login?redirect=/checkout"
+              className="btn btn-primary btn-lg"
+              style={{
+                width: '100%',
+                justifyContent: 'center',
+                padding: '14px 20px',
+                fontSize: '1rem',
+                fontWeight: 700,
+                borderRadius: 10,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8
+              }}
+            >
+              <User size={18} /> Login / Register First
+            </Link>
+
+            <Link
+              to="/cart"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                padding: '10px',
+                color: 'var(--text-medium)',
+                fontSize: '0.88rem',
+                fontWeight: 600,
+                textDecoration: 'none'
+              }}
+            >
+              <ArrowLeft size={16} /> Return to Cart
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (items.length === 0 && !orderComplete) {
     return (

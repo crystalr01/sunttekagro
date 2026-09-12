@@ -267,6 +267,11 @@ const ProductPage = () => {
 
   const handleBuyNow = () => {
     addToCart(product, quantity, activeVariant);
+    if (!user) {
+      showToast('Please login or register first to proceed to checkout', 'error');
+      navigate('/account/login?redirect=/checkout');
+      return;
+    }
     navigate('/checkout');
   };
 

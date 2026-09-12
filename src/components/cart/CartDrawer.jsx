@@ -1,9 +1,13 @@
 import { X, ShoppingCart, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 
 const CartDrawer = () => {
   const { items, isOpen, setIsOpen, removeFromCart, updateQuantity, totalItems, totalPrice, totalCourierCharges = 0 } = useCart();
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   // Milestones: ₹499 Free Delivery, ₹999 Free Fertilizer Food
@@ -13,6 +17,11 @@ const CartDrawer = () => {
 
   const handleProceedToCheckout = () => {
     setIsOpen(false);
+    if (!user) {
+      showToast('Please login or register first to proceed to checkout', 'error');
+      navigate('/account/login?redirect=/checkout');
+      return;
+    }
     navigate('/checkout');
   };
 

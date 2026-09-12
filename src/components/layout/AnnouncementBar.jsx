@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Calendar } from 'lucide-react';
+import InstagramLogo, { INSTAGRAM_URL } from '../ui/InstagramLogo';
 
 const defaultAnnouncements = [
   { text: '🚚 Free Shipping on Orders Above ₹999', href: '/collections/fertilizers' },
@@ -62,8 +63,25 @@ const AnnouncementBar = () => {
           </Link>
         </div>
 
-        <div className="hide-mobile-announce" style={{ opacity: 0.9, fontWeight: 500 }}>
-          Need Help? +91 9372219396
+        <div className="hide-mobile-announce" style={{ display: 'inline-flex', alignItems: 'center', gap: 12, opacity: 0.95, fontWeight: 500 }}>
+          <span>Need Help? +91 9372219396</span>
+          <span style={{ opacity: 0.4 }}>|</span>
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Follow us on Instagram @sunttekagricultureproducts"
+            style={{
+              color: '#FFF',
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontWeight: 600
+            }}
+          >
+            <InstagramLogo size={16} /> @sunttekagricultureproducts
+          </a>
         </div>
       </div>
     </div>

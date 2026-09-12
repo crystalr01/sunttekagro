@@ -3,6 +3,7 @@ import { Search, Eye, X, Check, Truck, Package, Clock, Calendar, Printer } from 
 import { apiFetch } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
 import OrderInvoiceModal from '../ui/OrderInvoiceModal';
+import AdminIndiaPostModal from './AdminIndiaPostModal';
 
 const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
   const { showToast } = useToast();
@@ -10,6 +11,7 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+  const [isIndiaPostModalOpen, setIsIndiaPostModalOpen] = useState(false);
 
   const [trackingNumber, setTrackingNumber] = useState('');
   const [courierName, setCourierName] = useState('');
@@ -360,6 +362,51 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
                   {selectedOrder.status}
                 </div>
 
+                <div style={{ background: '#FEF2F2', border: '1.5px solid #FCA5A5', borderRadius: 14, padding: 16, marginBottom: 20 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: '1.4rem' }}>📮</span>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991B1B' }}>India Post Logistics</div>
+                        <div style={{ fontSize: '0.72rem', color: '#7F1D1D' }}>Sandbox ID: 9999731486 • Sangli HPO (416416)</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {selectedOrder.trackingNumber && (selectedOrder.courierName?.includes('India Post') || selectedOrder.trackingNumber.endsWith('IN')) ? (
+                    <div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: 4 }}>Booked Consignment AWB:</div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <code style={{ background: '#FFF', padding: '4px 8px', borderRadius: 6, border: '1px solid #FECACA', fontWeight: 800, color: '#991B1B', fontSize: '0.9rem' }}>
+                          {selectedOrder.trackingNumber}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => setIsIndiaPostModalOpen(true)}
+                          className="btn btn-sm"
+                          style={{ background: '#991B1B', color: '#FFF', padding: '6px 12px', fontSize: '0.75rem', fontWeight: 700, gap: 6 }}
+                        >
+                          <Printer size={14} /> Print Label
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <p style={{ margin: '0 0 10px', fontSize: '0.78rem', color: '#7F1D1D', lineHeight: 1.4 }}>
+                        Dispatch this order directly through India Post Speed Post or Business Parcel with automated barcode and CEPT booking.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setIsIndiaPostModalOpen(true)}
+                        className="btn btn-sm"
+                        style={{ width: '100%', background: '#991B1B', color: '#FFF', padding: '8px 14px', fontSize: '0.8rem', fontWeight: 800, gap: 6, justifyContent: 'center' }}
+                      >
+                        Book with India Post 🚀
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <h4 style={{ fontSize: '0.9rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Update Order</h4>
                 <div style={{ background: 'var(--off-white)', padding: 20, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 16 }}>
                   
@@ -415,6 +462,25 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
           order={selectedOrder} 
           isOpen={isInvoiceOpen} 
           onClose={() => setIsInvoiceOpen(false)} 
+        />
+      )}
+
+      {isIndiaPostModalOpen && selectedOrder && (
+        <AdminIndiaPostModal
+          order={selectedOrder}
+          isOpen={isIndiaPostModalOpen}
+          onClose={() => setIsIndiaPostModalOpen(false)}
+          onBookingSuccess={async (bookingData) => {
+            if (fetchOrders) await fetchOrders();
+            setTrackingNumber(bookingData.consignmentNumber);
+            setCourierName(`India Post (${bookingData.serviceType})`);
+            setSelectedOrder(prev => prev ? {
+              ...prev,
+              trackingNumber: bookingData.consignmentNumber,
+              courierName: `India Post (${bookingData.serviceType})`,
+              status: 'SHIPPED'
+            } : prev);
+          }}
         />
       )}
     </div>
