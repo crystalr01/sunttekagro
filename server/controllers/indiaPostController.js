@@ -215,14 +215,14 @@ export const bookConsignmentHandler = async (req, res, next) => {
             trackingNumber: bookingResult.consignmentNumber,
             courierName: `India Post (${bookingResult.serviceType})`,
             status: 'SHIPPED',
-            shippedAt: new Date(),
             estimatedDelivery: bookingResult.estimatedDeliveryDays 
               ? new Date(Date.now() + bookingResult.estimatedDeliveryDays * 24 * 3600 * 1000)
               : new Date(Date.now() + 4 * 24 * 3600 * 1000)
           }
         });
+        console.log(`[INDIA POST] Order ${order.orderId || order.id} updated to SHIPPED in DB with AWB ${bookingResult.consignmentNumber}`);
       } catch (dbErr) {
-        console.warn('Could not update order status in DB:', dbErr.message);
+        console.error('Could not update order status in DB:', dbErr);
       }
     }
 
@@ -351,8 +351,7 @@ export const handleWebhookHandler = async (req, res, next) => {
           await prisma.order.update({
             where: { id: order.id },
             data: {
-              status: 'DELIVERED',
-              deliveredAt: new Date()
+              status: 'DELIVERED'
             }
           });
           console.log(`[INDIA POST WEBHOOK] Order #${order.id} marked as DELIVERED via webhook.`);

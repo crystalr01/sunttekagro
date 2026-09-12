@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Eye, X, Check, Truck, Package, Clock, Calendar, Printer } from 'lucide-react';
 import { apiFetch } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
@@ -18,6 +18,19 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
   const [estimatedDelivery, setEstimatedDelivery] = useState('');
   const [statusNote, setStatusNote] = useState('');
   const [updating, setUpdating] = useState(false);
+
+  // Keep selectedOrder in sync when ordersList updates
+  useEffect(() => {
+    if (selectedOrder) {
+      const freshOrder = ordersList.find(o => o.id === selectedOrder.id || o.orderId === selectedOrder.orderId);
+      if (freshOrder) {
+        setSelectedOrder(freshOrder);
+        setTrackingNumber(freshOrder.trackingNumber || '');
+        setCourierName(freshOrder.courierName || '');
+        setEstimatedDelivery(freshOrder.estimatedDelivery ? freshOrder.estimatedDelivery.split('T')[0] : '');
+      }
+    }
+  }, [ordersList]);
 
   const filteredOrders = ordersList.filter(order => {
     // Exclude abandoned uncompleted online payment attempts from the admin order list

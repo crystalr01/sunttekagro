@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingBag, Users, Tag, Calendar, Plus, Search,
   Edit, Trash2, CheckCircle2, AlertCircle, Printer, Download, Eye, X, ArrowUpRight, ShieldCheck, Filter, MapPin, FileText, Settings, Menu, Gift, BookOpen, Mail, QrCode, BarChart2, ChevronRight, LogOut, Leaf, Truck
@@ -216,7 +216,46 @@ const AdminPage = () => {
   const { showToast } = useToast();
   const { logout, user, loading } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const validTabs = [
+    'overview', 'reports', 'products', 'qrcodes', 'orders', 'india-post',
+    'customers', 'coupons', 'stores', 'blogs', 'offers', 'messages',
+    'subscribers', 'navigation', 'settings', 'care_guides', 'policies', 'categories'
+  ];
+
+  // Initialize active tab from URL query param or localStorage so page refresh stays on current page
+  const [activeTab, setActiveTab] = useState(() => {
+    const urlTab = searchParams.get('tab');
+    if (urlTab && validTabs.includes(urlTab)) return urlTab;
+    try {
+      const savedTab = localStorage.getItem('sunttek_admin_active_tab');
+      if (savedTab && validTabs.includes(savedTab)) return savedTab;
+    } catch (e) {}
+    return 'overview';
+  });
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    setSearchParams({ tab: tabId }, { replace: true });
+    try {
+      localStorage.setItem('sunttek_admin_active_tab', tabId);
+    } catch (e) {}
+  };
+
+  // Sync state if URL search params change (e.g. back/forward browser navigation)
+  useEffect(() => {
+    const urlTab = searchParams.get('tab');
+    if (urlTab && validTabs.includes(urlTab) && urlTab !== activeTab) {
+      setActiveTab(urlTab);
+      try {
+        localStorage.setItem('sunttek_admin_active_tab', urlTab);
+      } catch (e) {}
+    } else if (!urlTab && activeTab) {
+      setSearchParams({ tab: activeTab }, { replace: true });
+    }
+  }, [searchParams]);
+
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const [ordersList, setOrdersList] = useState([]);
@@ -1139,7 +1178,7 @@ const AdminPage = () => {
             { id: 'products', label: 'Products', icon: <ShoppingBag size={16} />, count: productsList.length },
             { id: 'qrcodes', label: 'Product QR Codes', icon: <QrCode size={16} />, count: productsList.length },
             { id: 'orders', label: 'Orders', icon: <Package size={16} />, count: ordersList.length },
-            { id: 'india-post', label: 'India Post Logistics', icon: <Truck size={16} />, count: null },
+            { id: 'india-post', label: 'India Post Logistics', icon: <Truck size={16} />, count: ordersList.filter(o => o.courierName?.includes('India Post') || (o.trackingNumber && o.trackingNumber.endsWith('IN'))).length || null },
             { id: 'customers', label: 'Customers', icon: <Users size={16} />, count: customersList.length },
             { id: 'coupons', label: 'Coupons', icon: <Tag size={16} />, count: couponsList.length },
             { id: 'stores', label: 'Stores', icon: <MapPin size={16} />, count: storesList.length },
@@ -1154,7 +1193,7 @@ const AdminPage = () => {
             return (
               <button
                 key={tab.id}
-                onClick={() => { setActiveTab(tab.id); setIsMobileSidebarOpen(false); }}
+                onClick={() => { handleTabChange(tab.id); setIsMobileSidebarOpen(false); }}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -1311,7 +1350,13 @@ const AdminPage = () => {
           {activeTab === 'overview' && (
             <>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 24 }}>
-                <div style={{ background: '#fff', padding: '20px', borderRadius: 16, border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.03)' }}>
+                <div 
+                  onClick={() => handleTabChange('reports')}
+                  style={{ background: '#fff', padding: '20px', borderRadius: 16, border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.03)', cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                  onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                  onMouseLeave={e => e.currentTarget.style.transform = 'none'}
+                  title="Click to view Sales Analytics"
+                >
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 800, textTransform: 'uppercase', display: 'block', letterSpacing: '0.05em', marginBottom: 4 }}>Total Revenue</span>
                     <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--green-primary)', lineHeight: 1.2 }}>₹{totalRevenue.toLocaleString()}</div>
@@ -1320,7 +1365,13 @@ const AdminPage = () => {
                   <div style={{ background: 'var(--green-pale)', padding: 14, borderRadius: 12, color: 'var(--green-primary)' }}><ShoppingBag size={24} /></div>
                 </div>
 
-                <div style={{ background: '#fff', padding: '20px', borderRadius: 16, border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.03)' }}>
+                <div 
+                  onClick={() => handleTabChange('orders')}
+                  style={{ background: '#fff', padding: '20px', borderRadius: 16, border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.03)', cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                  onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                  onMouseLeave={e => e.currentTarget.style.transform = 'none'}
+                  title="Click to manage Orders"
+                >
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 800, textTransform: 'uppercase', display: 'block', letterSpacing: '0.05em', marginBottom: 4 }}>Total Orders</span>
                     <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--text-dark)', lineHeight: 1.2 }}>{ordersList.length}</div>
@@ -1329,7 +1380,13 @@ const AdminPage = () => {
                   <div style={{ background: 'var(--off-white)', padding: 14, borderRadius: 12, color: 'var(--text-dark)' }}><Package size={24} /></div>
                 </div>
 
-                <div style={{ background: '#fff', padding: '20px', borderRadius: 16, border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.03)' }}>
+                <div 
+                  onClick={() => handleTabChange('products')}
+                  style={{ background: '#fff', padding: '20px', borderRadius: 16, border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.03)', cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                  onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                  onMouseLeave={e => e.currentTarget.style.transform = 'none'}
+                  title="Click to manage Products"
+                >
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 800, textTransform: 'uppercase', display: 'block', letterSpacing: '0.05em', marginBottom: 4 }}>Active Products</span>
                     <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--text-dark)', lineHeight: 1.2 }}>{productsList.length}</div>
@@ -1338,7 +1395,13 @@ const AdminPage = () => {
                   <div style={{ background: 'var(--green-pale)', padding: 14, borderRadius: 12, color: 'var(--green-primary)' }}><LayoutDashboard size={24} /></div>
                 </div>
 
-                <div style={{ background: '#fff', padding: '20px', borderRadius: 16, border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.03)' }}>
+                <div 
+                  onClick={() => handleTabChange('customers')}
+                  style={{ background: '#fff', padding: '20px', borderRadius: 16, border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.03)', cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                  onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                  onMouseLeave={e => e.currentTarget.style.transform = 'none'}
+                  title="Click to view Customers"
+                >
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontWeight: 800, textTransform: 'uppercase', display: 'block', letterSpacing: '0.05em', marginBottom: 4 }}>Customers</span>
                     <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--text-dark)', lineHeight: 1.2 }}>{customersList.length}</div>

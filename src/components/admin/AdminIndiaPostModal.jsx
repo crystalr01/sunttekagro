@@ -43,15 +43,24 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
 
   // If order already has tracking number, allow viewing label directly
   useEffect(() => {
-    if (order?.trackingNumber && (order?.courierName?.includes('India Post') || order.trackingNumber.endsWith('IN'))) {
-      setBookingResult({
-        consignmentNumber: order.trackingNumber,
-        serviceType: order.courierName || 'Speed Post',
-        orderNumber: order.orderId || order.id
-      });
-      fetchLabel(order.trackingNumber);
+    if (isOpen) {
+      if (order?.trackingNumber && (order?.courierName?.includes('India Post') || order.trackingNumber.endsWith('IN'))) {
+        const cleanService = order.courierName?.includes('Business') ? 'Business Parcel' : 'Speed Post';
+        setServiceType(cleanService);
+        setBookingResult({
+          consignmentNumber: order.trackingNumber,
+          serviceType: cleanService,
+          orderNumber: order.orderId || order.id
+        });
+        setActiveView('label');
+        fetchLabel(order.trackingNumber);
+      } else {
+        setActiveView('book');
+        setBookingResult(null);
+        setLabelData(null);
+      }
     }
-  }, [order]);
+  }, [isOpen, order]);
 
   // Validate destination pincode
   useEffect(() => {
