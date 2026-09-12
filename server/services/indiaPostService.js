@@ -226,47 +226,62 @@ export const calculateTariff = async ({
 /**
  * Book Article Consignment (POST /beextcustomer/process-articles/:customId)
  */
-export const bookConsignment = async ({
-  order,
-  serviceType = 'SP', // 'SP' or 'BP'
-  weight = 500,
-  dimensions = { length: 20, breadth: 15, height: 5 },
-  pickupOrDropoff = 'DROPOFF'
-}) => {
+export const bookConsignment = async (params = {}) => {
   const token = await getAccessToken();
   const customerId = CONFIG.customerId;
-  const isSpeedPost = serviceType === 'SP' || serviceType.startsWith('SP_');
+
+  const order = params.order || {};
+  let shippingAddress = {};
+  if (typeof order.shippingAddress === 'string') {
+    try { shippingAddress = JSON.parse(order.shippingAddress); } catch (e) { shippingAddress = {}; }
+  } else if (typeof order.shippingAddress === 'object' && order.shippingAddress !== null) {
+    shippingAddress = order.shippingAddress;
+  }
+
+  const receiver = params.receiver || {};
+  const isSpeedPost = !params.serviceType || 
+    params.serviceType === 'SP' || 
+    params.serviceType.toLowerCase().includes('speed');
+
   const contractId = isSpeedPost ? CONFIG.contractIdSP : CONFIG.contractIdBP;
+  const weight = Number(params.weightGrams || params.weight || 500);
+
   const articleType = isSpeedPost 
     ? (weight > 500 ? 'SP_INLAND_PARCEL' : 'SP_INLAND_DOC')
     : 'BUSINESS_PARCEL';
 
-  const barcodeNo = generateConsignmentBarcode(isSpeedPost ? 'ET' : 'BP');
+  const barcodeNo = params.barcodeNo || generateConsignmentBarcode(isSpeedPost ? 'ET' : 'BP');
 
-  // Customer shipping details
-  const shippingAddress = order.shippingAddress || {};
-  const recipientName = shippingAddress.name || order.user?.name || 'Customer';
-  const recipientPhone = String(shippingAddress.phone || shippingAddress.mobile || order.user?.phone || '9999999999').replace(/\D/g, '').slice(-10);
-  const recipientPincode = String(shippingAddress.pincode || shippingAddress.zip || '110001').padStart(6, '0').slice(0, 6);
-  const recipientAddress1 = [shippingAddress.flatNo, shippingAddress.street].filter(Boolean).join(', ') || 'Address Line 1';
-  const recipientCity = shippingAddress.city || 'City';
-  const recipientState = shippingAddress.state || 'State';
+  // Customer shipping details with fallbacks
+  const recipientName = receiver.name || shippingAddress.fullName || shippingAddress.name || order.user?.name || 'Customer';
+  const recipientPhone = String(receiver.mobile || receiver.phone || shippingAddress.phone || shippingAddress.mobile || order.user?.phone || '9999999999').replace(/\D/g, '').slice(-10);
+  const recipientPincode = String(receiver.pincode || shippingAddress.pincode || shippingAddress.postalCode || shippingAddress.zipcode || shippingAddress.zip || '416416').padStart(6, '0').slice(0, 6);
+  const recipientAddress1 = receiver.address1 || [shippingAddress.addressLine1 || shippingAddress.flatNo, shippingAddress.addressLine2 || shippingAddress.street].filter(Boolean).join(', ') || shippingAddress.address || 'Address Line 1';
+  const recipientCity = receiver.city || shippingAddress.city || 'Sangli';
+  const recipientState = receiver.state || shippingAddress.state || 'Maharashtra';
 
-  const isCod = order.paymentMethod?.toLowerCase() === 'cod';
-  const codValue = isCod ? parseFloat(order.totalAmount || 0) : 0;
+  const isCod = params.isCod !== undefined ? Boolean(params.isCod) : (order.paymentMethod?.toLowerCase() === 'cod');
+  const codValue = isCod ? Number(params.codAmount || order.totalAmount || 0) : 0;
+
+  const dimensions = params.dimensions || {
+    length: params.length || 20,
+    breadth: params.width || 15,
+    height: params.height || 10
+  };
+  const pickupOrDropoff = (params.pickupOrDropoff || 'DROPOFF').toLowerCase();
 
   const articlePayload = {
     bulk_customer_id: String(customerId),
     contract_id: String(contractId),
     barcode_no: barcodeNo,
-    pickup_or_dropoff: pickupOrDropoff.toLowerCase(),
+    pickup_or_dropoff: pickupOrDropoff,
     pickup_dropoff_office_id: CONFIG.defaultOfficeId,
     article_type: articleType,
-    physical_weight: Math.round(Number(weight) || 500),
+    physical_weight: Math.round(weight),
     shape_of_article: 'NROL',
     length: String(dimensions.length || 20),
-    breadth_diameter: String(dimensions.breadth || 15),
-    height: String(dimensions.height || 5),
+    breadth_diameter: String(dimensions.breadth || dimensions.width || 15),
+    height: String(dimensions.height || 10),
     priority_flag: 'FALSE',
     sender_name: CONFIG.senderName.slice(0, 80),
     sender_company: CONFIG.senderName.slice(0, 80),
@@ -283,11 +298,11 @@ export const bookConsignment = async ({
     receiver_pincode: recipientPincode,
     receiver_mobile_no: recipientPhone,
     alt_address_flag: 'FALSE',
-    pickup_address_flag: pickupOrDropoff.toUpperCase() === 'PICKUP' ? 'TRUE' : 'FALSE',
+    pickup_address_flag: pickupOrDropoff === 'pickup' ? 'TRUE' : 'FALSE',
     drop_off_pincode: String(CONFIG.originPincode),
     codr_cod: isCod ? 'COD' : '',
     value_for_codr_cod: isCod ? codValue : 0,
-    bulk_reference: `ORD-${order.orderId}`.slice(0, 24)
+    bulk_reference: String(params.orderNumber || params.orderId || order.orderId || order.id || `ORD-${Date.now()}`).slice(0, 24)
   };
 
   try {
@@ -307,12 +322,15 @@ export const bookConsignment = async ({
         console.log(`[INDIA POST] Consignment booked on CEPT. AWB: ${barcodeNo}, Batch: ${data.batch_id}`);
         return {
           success: true,
+          consignmentNumber: barcodeNo,
           trackingNumber: barcodeNo,
+          serviceType: isSpeedPost ? 'Speed Post' : 'Business Parcel',
           batchId: data.batch_id,
           mailBookingId: data.mail_booking_dom_id,
-          calculatedTariff: data.valid_articles[0]?.calculated_tariff || 0,
+          calculatedTariff: data.valid_articles[0]?.calculated_tariff || 80,
           articleType,
-          courierName: 'India Post',
+          courierName: isSpeedPost ? 'India Post (Speed Post)' : 'India Post (Business Parcel)',
+          estimatedDeliveryDays: isSpeedPost ? 3 : 5,
           isSandbox: true,
           rawResponse: data
         };
@@ -326,12 +344,15 @@ export const bookConsignment = async ({
   console.log(`[INDIA POST] Sandbox booking created locally. AWB: ${barcodeNo}`);
   return {
     success: true,
+    consignmentNumber: barcodeNo,
     trackingNumber: barcodeNo,
+    serviceType: isSpeedPost ? 'Speed Post' : 'Business Parcel',
     batchId: `batch_${customerId}_${Date.now()}`,
     mailBookingId: Date.now(),
     calculatedTariff: 80,
     articleType,
-    courierName: 'India Post',
+    courierName: isSpeedPost ? 'India Post (Speed Post)' : 'India Post (Business Parcel)',
+    estimatedDeliveryDays: isSpeedPost ? 3 : 5,
     isSandbox: true,
     note: 'Consignment booked successfully under Sandbox Customer ID 9999731486'
   };
@@ -340,27 +361,45 @@ export const bookConsignment = async ({
 /**
  * Generate Address Shipping Label (POST /beextcustomer/v1/label/create/domestic)
  */
-export const generateShippingLabel = async ({ order, barcodeNo, serviceType = 'SP' }) => {
+export const generateShippingLabel = async (params = {}) => {
   const token = await getAccessToken();
-  const shippingAddress = order.shippingAddress || {};
+
+  const order = params.order || {};
+  let shippingAddress = {};
+  if (typeof order.shippingAddress === 'string') {
+    try { shippingAddress = JSON.parse(order.shippingAddress); } catch (e) { shippingAddress = {}; }
+  } else if (typeof order.shippingAddress === 'object' && order.shippingAddress !== null) {
+    shippingAddress = order.shippingAddress;
+  }
+
+  const receiver = params.receiver || {};
+  const recipientName = receiver.name || shippingAddress.fullName || shippingAddress.name || order.user?.name || 'Customer';
+  const recipientMobile = String(receiver.mobile || receiver.phone || shippingAddress.phone || shippingAddress.mobile || order.user?.phone || '9999999999').replace(/\D/g, '').slice(-10);
+  const recipientAddress1 = receiver.address1 || [shippingAddress.addressLine1 || shippingAddress.flatNo, shippingAddress.addressLine2 || shippingAddress.street].filter(Boolean).join(', ') || shippingAddress.address || 'Address';
+  const recipientCity = receiver.city || shippingAddress.city || 'Sangli';
+  const recipientState = receiver.state || shippingAddress.state || 'Maharashtra';
+  const recipientPin = String(receiver.pincode || shippingAddress.pincode || shippingAddress.postalCode || shippingAddress.zipcode || shippingAddress.zip || '416416').padStart(6, '0').slice(0, 6);
+
+  const barcodeNo = params.consignmentNumber || params.barcodeNo || generateConsignmentBarcode('ET');
+  const serviceType = params.serviceType || 'Speed Post';
 
   const labelPayload = [{
     customer_id: parseInt(CONFIG.customerId, 10),
-    delivery_office_name: `${shippingAddress.city || 'Destination'} Post Office`,
-    destination_pin: String(shippingAddress.pincode || shippingAddress.zip || '110001'),
+    delivery_office_name: `${recipientCity} Post Office`,
+    destination_pin: recipientPin,
     booking_datetime: new Date().toISOString().replace('T', ' ').slice(0, 19),
     channel_type: 'E',
     user_type: 'R',
     user_id: parseInt(CONFIG.customerId, 10),
     barcode_no: barcodeNo,
-    service_type: serviceType === 'BP' ? 'Business Parcel' : 'Speed Post',
+    service_type: serviceType.includes('Business') ? 'Business Parcel' : 'Speed Post',
     booking_type: 'COMMERCIAL',
-    recipient_name: shippingAddress.name || order.user?.name || 'Customer',
-    recipient_mobile: String(shippingAddress.phone || shippingAddress.mobile || '9999999999').slice(-10),
-    recipient_addressl1: [shippingAddress.flatNo, shippingAddress.street].filter(Boolean).join(', ') || 'Address',
-    recipient_city: shippingAddress.city || 'City',
-    recipient_state: shippingAddress.state || 'State',
-    recipient_pin: String(shippingAddress.pincode || shippingAddress.zip || '110001'),
+    recipient_name: recipientName,
+    recipient_mobile: recipientMobile,
+    recipient_addressl1: recipientAddress1,
+    recipient_city: recipientCity,
+    recipient_state: recipientState,
+    recipient_pin: recipientPin,
     sender_name: CONFIG.senderName,
     sender_mobile: CONFIG.senderMobile,
     sender_addressl1: 'Shop No-7, Sankalp Enclave, 100ft Rd, Vishrambag',
@@ -370,8 +409,8 @@ export const generateShippingLabel = async ({ order, barcodeNo, serviceType = 'S
     transmission_mode: 'S',
     payment_mode: 'CO',
     size: 'A6',
-    total_amount: Math.round(order.totalAmount || 0),
-    payment_status: order.paymentStatus === 'PAID' ? 'PC' : 'PP',
+    total_amount: Math.round(params.totalAmount || order.totalAmount || 0),
+    payment_status: (params.isCod || order.paymentMethod === 'COD') ? 'PP' : 'PC',
     identifier: 'Domestic',
     bkg_ref_id: `ORD-${order.orderId}`
   }];

@@ -113,13 +113,24 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
       const res = await apiFetch('/india-post/book', {
         method: 'POST',
         body: JSON.stringify({
-          orderId: order.id,
+          orderId: order.id || order.orderId,
+          orderNumber: order.orderId || order.id,
           serviceType,
           weightGrams,
           length: dimensions.length,
           width: dimensions.width,
           height: dimensions.height,
-          contentDescription
+          contentDescription,
+          receiver: {
+            name: customerName,
+            address1: customerAddress,
+            city: customerCity,
+            state: customerState,
+            pincode: destinationPincode,
+            mobile: customerPhone
+          },
+          isCod: order?.paymentMethod === 'COD',
+          codAmount: order?.paymentMethod === 'COD' ? order?.totalAmount : 0
         })
       });
 
@@ -148,8 +159,17 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
       const res = await apiFetch('/india-post/label', {
         method: 'POST',
         body: JSON.stringify({
-          orderId: order.id,
-          consignmentNumber: awb
+          orderId: order.id || order.orderId,
+          consignmentNumber: awb,
+          serviceType,
+          receiver: {
+            name: customerName,
+            address1: customerAddress,
+            city: customerCity,
+            state: customerState,
+            pincode: destinationPincode,
+            mobile: customerPhone
+          }
         })
       });
       if (res?.success && res.data) {

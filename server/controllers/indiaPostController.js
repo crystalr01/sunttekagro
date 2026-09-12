@@ -123,8 +123,13 @@ export const bookConsignmentHandler = async (req, res, next) => {
     let itemValue = 0;
 
     if (orderId) {
-      order = await prisma.order.findUnique({
-        where: { id: orderId },
+      order = await prisma.order.findFirst({
+        where: {
+          OR: [
+            { id: String(orderId) },
+            { orderId: String(orderId) }
+          ]
+        },
         include: {
           items: {
             include: {
@@ -135,29 +140,43 @@ export const bookConsignmentHandler = async (req, res, next) => {
         }
       });
 
-      if (!order) {
-        res.status(404);
-        throw new Error(`Order #${orderId} not found`);
+      if (order) {
+        let shipping = {};
+        if (typeof order.shippingAddress === 'string') {
+          try { shipping = JSON.parse(order.shippingAddress); } catch (e) { shipping = {}; }
+        } else if (typeof order.shippingAddress === 'object' && order.shippingAddress !== null) {
+          shipping = order.shippingAddress;
+        }
+
+        const customerName = order.user?.name || shipping.fullName || shipping.name || 'Valued Customer';
+        const customerPhone = order.user?.phone || shipping.phone || shipping.mobile || '9999999999';
+
+        receiverData = {
+          name: customerName,
+          address1: [shipping.addressLine1 || shipping.flatNo, shipping.addressLine2 || shipping.street].filter(Boolean).join(', ') || shipping.address || 'Address Line 1',
+          city: shipping.city || 'Sangli',
+          state: shipping.state || 'Maharashtra',
+          pincode: String(shipping.pincode || shipping.postalCode || shipping.zipcode || shipping.zip || '416416'),
+          mobile: customerPhone,
+          email: order.user?.email || ''
+        };
+
+        isCod = order.paymentMethod?.toLowerCase() === 'cod';
+        codAmount = isCod ? order.totalAmount : 0;
+        itemValue = order.totalAmount;
+      } else {
+        receiverData = req.body.receiver || {
+          name: 'Customer',
+          address1: 'Delivery Address',
+          city: 'Sangli',
+          state: 'Maharashtra',
+          pincode: '416416',
+          mobile: '9999999999'
+        };
+        isCod = Boolean(req.body.isCod);
+        codAmount = Number(req.body.codAmount) || 0;
+        itemValue = Number(req.body.itemValue) || 1000;
       }
-
-      const shipping = order.shippingAddress || {};
-      const customerName = order.user?.name || shipping.fullName || 'Valued Customer';
-      const customerPhone = order.user?.phone || shipping.phone || '9999999999';
-
-      receiverData = {
-        name: customerName,
-        address1: shipping.addressLine1 || shipping.address || 'Address Line 1',
-        address2: shipping.addressLine2 || '',
-        city: shipping.city || 'Sangli',
-        state: shipping.state || 'Maharashtra',
-        pincode: shipping.pincode || shipping.postalCode || '416416',
-        mobile: customerPhone,
-        email: order.user?.email || ''
-      };
-
-      isCod = order.paymentMethod === 'COD';
-      codAmount = isCod ? order.totalAmount : 0;
-      itemValue = order.totalAmount;
     } else {
       receiverData = req.body.receiver;
       if (!receiverData || !receiverData.pincode) {
@@ -171,8 +190,9 @@ export const bookConsignmentHandler = async (req, res, next) => {
 
     // Call India Post Booking Service
     const bookingResult = await indiaPostService.bookConsignment({
-      orderId: order?.id || `ORD-${Date.now()}`,
-      orderNumber: order?.orderNumber || order?.id,
+      order,
+      orderId: order?.id || orderId || `ORD-${Date.now()}`,
+      orderNumber: order?.orderId || order?.id || orderId,
       serviceType,
       weightGrams: Number(weightGrams) || 500,
       length: Number(length) || 20,
@@ -188,18 +208,22 @@ export const bookConsignmentHandler = async (req, res, next) => {
     // Update order in database if linked to an order
     let updatedOrder = null;
     if (order) {
-      updatedOrder = await prisma.order.update({
-        where: { id: order.id },
-        data: {
-          trackingNumber: bookingResult.consignmentNumber,
-          courierName: `India Post (${bookingResult.serviceType})`,
-          status: 'SHIPPED',
-          shippedAt: new Date(),
-          estimatedDelivery: bookingResult.estimatedDeliveryDays 
-            ? new Date(Date.now() + bookingResult.estimatedDeliveryDays * 24 * 3600 * 1000)
-            : new Date(Date.now() + 4 * 24 * 3600 * 1000)
-        }
-      });
+      try {
+        updatedOrder = await prisma.order.update({
+          where: { id: order.id },
+          data: {
+            trackingNumber: bookingResult.consignmentNumber,
+            courierName: `India Post (${bookingResult.serviceType})`,
+            status: 'SHIPPED',
+            shippedAt: new Date(),
+            estimatedDelivery: bookingResult.estimatedDeliveryDays 
+              ? new Date(Date.now() + bookingResult.estimatedDeliveryDays * 24 * 3600 * 1000)
+              : new Date(Date.now() + 4 * 24 * 3600 * 1000)
+          }
+        });
+      } catch (dbErr) {
+        console.warn('Could not update order status in DB:', dbErr.message);
+      }
     }
 
     res.json({
@@ -230,26 +254,38 @@ export const generateLabelHandler = async (req, res, next) => {
     };
 
     if (orderId) {
-      const order = await prisma.order.findUnique({
-        where: { id: orderId },
+      const order = await prisma.order.findFirst({
+        where: {
+          OR: [
+            { id: String(orderId) },
+            { orderId: String(orderId) }
+          ]
+        },
         include: { user: true }
       });
 
       if (order) {
-        const shipping = order.shippingAddress || {};
+        let shipping = {};
+        if (typeof order.shippingAddress === 'string') {
+          try { shipping = JSON.parse(order.shippingAddress); } catch (e) { shipping = {}; }
+        } else if (typeof order.shippingAddress === 'object' && order.shippingAddress !== null) {
+          shipping = order.shippingAddress;
+        }
+
         consignmentData = {
+          order,
           consignmentNumber: order.trackingNumber || consignmentNumber,
-          orderId: order.orderNumber || order.id,
+          orderId: order.orderId || order.id,
           serviceType: order.courierName?.includes('Business') ? 'Business Parcel' : 'Speed Post',
           totalAmount: order.totalAmount,
-          isCod: order.paymentMethod === 'COD',
+          isCod: order.paymentMethod?.toLowerCase() === 'cod',
           receiver: {
-            name: order.user?.name || shipping.fullName || 'Valued Customer',
-            address1: shipping.addressLine1 || shipping.address || 'Address',
+            name: order.user?.name || shipping.fullName || shipping.name || 'Valued Customer',
+            address1: [shipping.addressLine1 || shipping.flatNo, shipping.addressLine2 || shipping.street].filter(Boolean).join(', ') || shipping.address || 'Address',
             city: shipping.city || 'Sangli',
             state: shipping.state || 'Maharashtra',
-            pincode: shipping.pincode || shipping.postalCode || '416416',
-            mobile: order.user?.phone || shipping.phone || '9999999999'
+            pincode: String(shipping.pincode || shipping.postalCode || shipping.zipcode || shipping.zip || '416416'),
+            mobile: order.user?.phone || shipping.phone || shipping.mobile || '9999999999'
           }
         };
       }
