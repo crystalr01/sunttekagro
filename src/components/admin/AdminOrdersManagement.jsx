@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Eye, X, Check, Truck, Package, Clock, Calendar, Printer } from 'lucide-react';
+import { Search, Eye, X, Check, Truck, Package, Clock, Calendar, Printer, Copy, CheckCircle2, ChevronDown, ChevronUp, FileText, Edit3 } from 'lucide-react';
 import { apiFetch } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
 import OrderInvoiceModal from '../ui/OrderInvoiceModal';
@@ -12,6 +12,8 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [isIndiaPostModalOpen, setIsIndiaPostModalOpen] = useState(false);
+  const [isManualOverrideOpen, setIsManualOverrideOpen] = useState(false);
+  const [copiedAwb, setCopiedAwb] = useState(false);
 
   const [trackingNumber, setTrackingNumber] = useState('');
   const [courierName, setCourierName] = useState('');
@@ -46,22 +48,24 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
     return matchesFilter && matchesSearch;
   });
 
-  const handleUpdateStatus = async (newStatus) => {
+  const handleUpdateStatus = async (newStatus, keepModalOpen = false) => {
     try {
       setUpdating(true);
       await apiFetch(`/orders/${selectedOrder.id}/status`, {
         method: 'PUT',
         body: JSON.stringify({
-          status: newStatus,
+          status: newStatus || selectedOrder.status,
           trackingNumber: trackingNumber || undefined,
           courierName: courierName || undefined,
           estimatedDelivery: estimatedDelivery || undefined,
           note: statusNote || undefined
         })
       });
-      showToast(`Order status updated to ${newStatus}`, 'cart');
-      await fetchOrders(); // Refresh list
-      setSelectedOrder(null); // Close modal
+      showToast(newStatus ? `Order status updated to ${newStatus}` : 'Order details saved', 'cart');
+      if (fetchOrders) await fetchOrders(); // Refresh list
+      if (!keepModalOpen && (newStatus === 'DELIVERED' || newStatus === 'CANCELLED')) {
+        setSelectedOrder(null); // Close modal on final completion
+      }
     } catch (err) {
       showToast(err.message || 'Failed to update order', 'error');
     } finally {
@@ -180,6 +184,8 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
                       setCourierName(order.courierName || '');
                       setEstimatedDelivery(order.estimatedDelivery ? order.estimatedDelivery.split('T')[0] : '');
                       setStatusNote('');
+                      setIsManualOverrideOpen(false);
+                      setCopiedAwb(false);
                     }}
                   >
                     <Eye size={14} style={{ marginRight: 6 }} /> View
@@ -200,7 +206,7 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
       {/* Order Details Modal */}
       {selectedOrder && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 800, maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 880, maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
             <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: '#fff', zIndex: 10 }}>
               <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Order {selectedOrder.orderId}</h3>
               <button onClick={() => setSelectedOrder(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><X size={24} color="var(--text-light)" /></button>
@@ -368,102 +374,315 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
                 )}
               </div>
 
-              {/* Right Column: Update Status */}
+              {/* Right Column: Fulfillment & Status */}
               <div>
-                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Current Status</h4>
-                <div style={{ background: `${getStatusColor(selectedOrder.status)}15`, padding: '12px 16px', borderRadius: 12, color: getStatusColor(selectedOrder.status), fontWeight: 800, fontSize: '1.1rem', marginBottom: 24 }}>
-                  {selectedOrder.status}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                  <h4 style={{ fontSize: '0.85rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>
+                    Order Fulfillment
+                  </h4>
+                  <span style={{
+                    background: `${getStatusColor(selectedOrder.status)}15`,
+                    color: getStatusColor(selectedOrder.status),
+                    padding: '4px 12px',
+                    borderRadius: 20,
+                    fontWeight: 800,
+                    fontSize: '0.85rem'
+                  }}>
+                    {selectedOrder.status}
+                  </span>
                 </div>
 
-                <div style={{ background: '#FEF2F2', border: '1.5px solid #FCA5A5', borderRadius: 14, padding: 16, marginBottom: 20 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: '1.4rem' }}>📮</span>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991B1B' }}>India Post Logistics</div>
-                        <div style={{ fontSize: '0.72rem', color: '#7F1D1D' }}>Sandbox ID: 9999731486 • Sangli HPO (416416)</div>
+                {/* India Post Logistics Card */}
+                {(() => {
+                  const isOrderShipped = selectedOrder.status === 'SHIPPED' || selectedOrder.status === 'OUT_FOR_DELIVERY' || selectedOrder.status === 'DELIVERED' || Boolean(selectedOrder.trackingNumber);
+
+                  return (
+                    <>
+                      <div style={{
+                        background: isOrderShipped ? '#F0FDF4' : '#FEF2F2',
+                        border: `1.5px solid ${isOrderShipped ? '#86EFAC' : '#FCA5A5'}`,
+                        borderRadius: 14,
+                        padding: 16,
+                        marginBottom: 16,
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
+                      }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ fontSize: '1.3rem' }}>📮</span>
+                            <div>
+                              <div style={{ fontWeight: 800, fontSize: '0.9rem', color: isOrderShipped ? '#166534' : '#991B1B' }}>
+                                India Post Logistics
+                              </div>
+                              <div style={{ fontSize: '0.72rem', color: isOrderShipped ? '#15803D' : '#7F1D1D' }}>
+                                Sandbox ID: 9999731486 • Sangli HPO (416416)
+                              </div>
+                            </div>
+                          </div>
+                          {isOrderShipped && (
+                            <span style={{
+                              background: '#DCFCE7',
+                              color: '#15803D',
+                              fontSize: '0.7rem',
+                              padding: '2px 8px',
+                              borderRadius: 12,
+                              fontWeight: 800,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 4
+                            }}>
+                              <CheckCircle2 size={12} /> Dispatched
+                            </span>
+                          )}
+                        </div>
+
+                        {isOrderShipped ? (
+                          <div>
+                            <div style={{ fontSize: '0.75rem', color: '#166534', marginBottom: 4, fontWeight: 600 }}>
+                              Booked Consignment AWB:
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, background: '#FFF', padding: '6px 10px', borderRadius: 8, border: '1px solid #BBF7D0' }}>
+                              <code style={{ fontWeight: 900, color: '#15803D', fontSize: '0.95rem', letterSpacing: '0.5px' }}>
+                                {selectedOrder.trackingNumber}
+                              </code>
+                              <div style={{ display: 'flex', gap: 6 }}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(selectedOrder.trackingNumber);
+                                    setCopiedAwb(true);
+                                    showToast('AWB copied to clipboard!', 'cart');
+                                    setTimeout(() => setCopiedAwb(false), 2000);
+                                  }}
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ padding: '4px 8px', fontSize: '0.72rem', gap: 4 }}
+                                  title="Copy AWB"
+                                >
+                                  <Copy size={13} /> {copiedAwb ? 'Copied' : 'Copy'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setIsIndiaPostModalOpen(true)}
+                                  className="btn btn-sm"
+                                  style={{ background: '#166534', color: '#FFF', padding: '4px 10px', fontSize: '0.72rem', fontWeight: 700, gap: 4 }}
+                                >
+                                  <Printer size={13} /> Label
+                                </button>
+                              </div>
+                            </div>
+                            {selectedOrder.courierName && (
+                              <div style={{ fontSize: '0.72rem', color: '#166534', marginTop: 6, fontWeight: 600 }}>
+                                Service: {selectedOrder.courierName}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div>
+                            <p style={{ margin: '0 0 10px', fontSize: '0.78rem', color: '#7F1D1D', lineHeight: 1.4 }}>
+                              Dispatch this order directly through India Post Speed Post or Business Parcel with automated barcode and CEPT booking.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setIsIndiaPostModalOpen(true)}
+                              className="btn btn-sm"
+                              style={{ width: '100%', background: '#991B1B', color: '#FFF', padding: '9px 14px', fontSize: '0.82rem', fontWeight: 800, gap: 6, justifyContent: 'center' }}
+                            >
+                              Book with India Post 🚀
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  </div>
 
-                  {selectedOrder.trackingNumber && (selectedOrder.courierName?.includes('India Post') || selectedOrder.trackingNumber.endsWith('IN')) ? (
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: 4 }}>Booked Consignment AWB:</div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                        <code style={{ background: '#FFF', padding: '4px 8px', borderRadius: 6, border: '1px solid #FECACA', fontWeight: 800, color: '#991B1B', fontSize: '0.9rem' }}>
-                          {selectedOrder.trackingNumber}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => setIsIndiaPostModalOpen(true)}
-                          className="btn btn-sm"
-                          style={{ background: '#991B1B', color: '#FFF', padding: '6px 12px', fontSize: '0.75rem', fontWeight: 700, gap: 6 }}
-                        >
-                          <Printer size={14} /> Print Label
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <p style={{ margin: '0 0 10px', fontSize: '0.78rem', color: '#7F1D1D', lineHeight: 1.4 }}>
-                        Dispatch this order directly through India Post Speed Post or Business Parcel with automated barcode and CEPT booking.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setIsIndiaPostModalOpen(true)}
-                        className="btn btn-sm"
-                        style={{ width: '100%', background: '#991B1B', color: '#FFF', padding: '8px 14px', fontSize: '0.8rem', fontWeight: 800, gap: 6, justifyContent: 'center' }}
-                      >
-                        Book with India Post 🚀
-                      </button>
-                    </div>
-                  )}
-                </div>
+                      {/* WHAT'S NEXT AFTER SHIPPING ORDER (Displayed after order is shipped) */}
+                      {isOrderShipped && (
+                        <div style={{
+                          background: '#F8FAFC',
+                          border: '1.5px solid #E2E8F0',
+                          borderRadius: 14,
+                          padding: 16,
+                          marginBottom: 16
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12, borderBottom: '1px solid #E2E8F0', paddingBottom: 8 }}>
+                            <span style={{ fontSize: '1.1rem' }}>📋</span>
+                            <h5 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800, color: '#0F172A' }}>
+                              What's Next After Shipping?
+                            </h5>
+                          </div>
 
-                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Update Order</h4>
-                <div style={{ background: 'var(--off-white)', padding: 20, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: 6 }}>Courier/Partner</label>
-                    <input type="text" className="form-input" value={courierName} onChange={e => setCourierName(e.target.value)} placeholder="e.g. Delhivery, Bluedart" />
-                  </div>
-                  
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: 6 }}>Tracking Number</label>
-                    <input type="text" className="form-input" value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} placeholder="Enter tracking AWB" />
-                  </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {/* Step 1: Print A6 Label */}
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FFF', padding: '10px 12px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <div style={{ width: 24, height: 24, borderRadius: '50%', background: '#FEF2F2', color: '#991B1B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem' }}>1</div>
+                                <div>
+                                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A' }}>Print A6 Barcoded Label</div>
+                                  <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Paste label on parcel box</div>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setIsIndiaPostModalOpen(true)}
+                                className="btn btn-sm"
+                                style={{ background: '#991B1B', color: '#FFF', padding: '6px 12px', fontSize: '0.75rem', fontWeight: 700, gap: 5 }}
+                              >
+                                <Printer size={13} /> Print Label
+                              </button>
+                            </div>
 
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: 6 }}>Estimated Delivery Date</label>
-                    <input type="date" className="form-input" value={estimatedDelivery} onChange={e => setEstimatedDelivery(e.target.value)} />
-                  </div>
+                            {/* Step 2: Print Invoice */}
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FFF', padding: '10px 12px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <div style={{ width: 24, height: 24, borderRadius: '50%', background: '#F0FDF4', color: '#166534', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem' }}>2</div>
+                                <div>
+                                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A' }}>Print Tax Invoice</div>
+                                  <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Insert inside parcel box</div>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setIsInvoiceOpen(true)}
+                                className="btn btn-secondary btn-sm"
+                                style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 700, gap: 5 }}
+                              >
+                                <FileText size={13} /> View Invoice
+                              </button>
+                            </div>
 
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: 6 }}>Admin Note (Optional)</label>
-                    <input type="text" className="form-input" value={statusNote} onChange={e => setStatusNote(e.target.value)} placeholder="e.g. Package left facility" />
-                  </div>
+                            {/* Step 3: Handover info */}
+                            <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '8px 12px', borderRadius: 8, fontSize: '0.73rem', color: '#1E40AF', display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span>🚚</span>
+                              <span><strong>Handover:</strong> Hand package to India Post or drop at Sangli HPO (416416).</span>
+                            </div>
+                          </div>
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-                    {['CONFIRMED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'].map(s => (
-                      <button
-                        key={s}
-                        disabled={updating || selectedOrder.status === s}
-                        onClick={() => handleUpdateStatus(s)}
-                        className={`btn ${s === 'CANCELLED' ? 'btn-secondary' : 'btn-primary'} btn-sm`}
-                        style={{ 
-                          opacity: (updating || selectedOrder.status === s) ? 0.5 : 1, 
-                          flex: 1, 
-                          minWidth: '30%',
-                          background: s === 'CANCELLED' ? '#FEE2E2' : undefined,
-                          color: s === 'CANCELLED' ? '#991B1B' : undefined,
-                          border: s === 'CANCELLED' ? 'none' : undefined
-                        }}
-                      >
-                        Mark {s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                          {/* Delivery Progress Actions */}
+                          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #E2E8F0' }}>
+                            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: 8 }}>
+                              Update Delivery Status:
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                              {selectedOrder.status === 'SHIPPED' && (
+                                <button
+                                  type="button"
+                                  disabled={updating}
+                                  onClick={() => handleUpdateStatus('OUT_FOR_DELIVERY', true)}
+                                  className="btn btn-sm"
+                                  style={{ flex: 1, minWidth: '140px', background: '#F59E0B', color: '#FFF', fontWeight: 700, fontSize: '0.75rem', padding: '8px 12px', gap: 4, justifyContent: 'center' }}
+                                >
+                                  🛵 Mark Out for Delivery
+                                </button>
+                              )}
+
+                              {selectedOrder.status !== 'DELIVERED' && (
+                                <button
+                                  type="button"
+                                  disabled={updating}
+                                  onClick={() => handleUpdateStatus('DELIVERED', true)}
+                                  className="btn btn-sm"
+                                  style={{ flex: 1, minWidth: '120px', background: '#10B981', color: '#FFF', fontWeight: 700, fontSize: '0.75rem', padding: '8px 12px', gap: 4, justifyContent: 'center' }}
+                                >
+                                  <Check size={14} /> Mark Delivered
+                                </button>
+                              )}
+
+                              {selectedOrder.status !== 'CANCELLED' && selectedOrder.status !== 'DELIVERED' && (
+                                <button
+                                  type="button"
+                                  disabled={updating}
+                                  onClick={() => {
+                                    if (window.confirm('Are you sure you want to cancel this order?')) {
+                                      handleUpdateStatus('CANCELLED');
+                                    }
+                                  }}
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ background: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA', fontWeight: 700, fontSize: '0.75rem', padding: '8px 12px' }}
+                                >
+                                  Cancel Order
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* UPDATE ORDER SECTION (Hidden before shipping by default, shown after shipping or via toggle) */}
+                      {(isOrderShipped || isManualOverrideOpen) ? (
+                        <div style={{ background: 'var(--off-white)', padding: 18, borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 14, border: '1px solid var(--border-light)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h4 style={{ fontSize: '0.85rem', color: 'var(--text-dark)', fontWeight: 800, margin: 0 }}>
+                              {isOrderShipped ? 'Update Shipping / Order Details' : 'Manual Shipping Override'}
+                            </h4>
+                            {!isOrderShipped && (
+                              <button
+                                type="button"
+                                onClick={() => setIsManualOverrideOpen(false)}
+                                style={{ background: 'none', border: 'none', color: '#64748B', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
+                              >
+                                Hide
+                              </button>
+                            )}
+                          </div>
+
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: 4 }}>Courier/Partner</label>
+                            <input type="text" className="form-input" value={courierName} onChange={e => setCourierName(e.target.value)} placeholder="e.g. India Post, Delhivery, Bluedart" />
+                          </div>
+
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: 4 }}>Tracking Number</label>
+                            <input type="text" className="form-input" value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} placeholder="Enter tracking AWB" />
+                          </div>
+
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: 4 }}>Estimated Delivery Date</label>
+                            <input type="date" className="form-input" value={estimatedDelivery} onChange={e => setEstimatedDelivery(e.target.value)} />
+                          </div>
+
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: 6 }}>Admin Note (Optional)</label>
+                            <input type="text" className="form-input" value={statusNote} onChange={e => setStatusNote(e.target.value)} placeholder="e.g. Package dispatched via Sangli HPO" />
+                          </div>
+
+                          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                            <button
+                              type="button"
+                              disabled={updating}
+                              onClick={() => handleUpdateStatus(isOrderShipped ? null : 'SHIPPED', true)}
+                              className="btn btn-primary btn-sm"
+                              style={{ flex: 1, padding: '9px 14px', fontSize: '0.8rem', fontWeight: 700, justifyContent: 'center' }}
+                            >
+                              {updating ? 'Saving...' : isOrderShipped ? 'Save Details' : 'Save & Mark Shipped 🚚'}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        /* Subtle button before shipping to allow manual courier input if needed */
+                        <div style={{ textAlign: 'center', marginTop: 8 }}>
+                          <button
+                            type="button"
+                            onClick={() => setIsManualOverrideOpen(true)}
+                            style={{
+                              background: 'none',
+                              border: '1px dashed #CBD5E1',
+                              borderRadius: 8,
+                              padding: '8px 16px',
+                              color: '#64748B',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 6
+                            }}
+                          >
+                            <Edit3 size={13} /> Need to manually enter another courier or AWB?
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </div>
