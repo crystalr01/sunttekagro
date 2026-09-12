@@ -3531,17 +3531,25 @@ const AdminPage = () => {
             padding-bottom: 80px !important;
           }
 
-          /* All Inline Grids */
-          .admin-layout > .admin-main div[style*="display: grid"],
-          .admin-layout > .admin-main div[style*="grid-template-columns"],
+          /* All Inline Grids (Exclude Modals) */
+          .admin-layout > .admin-main > div:not(.ip-modal-overlay):not(.admin-order-modal-overlay) div[style*="display: grid"],
+          .admin-layout > .admin-main > div:not(.ip-modal-overlay):not(.admin-order-modal-overlay) div[style*="grid-template-columns"],
           .auth-card div[style*="display: grid"],
           .auth-card div[style*="grid-template-columns"] {
             grid-template-columns: 1fr !important;
           }
 
+          .admin-header > div:last-child {
+            width: 100%;
+            display: flex;
+            justify-content: flex-start;
+            gap: 8px;
+            flex-wrap: wrap;
+          }
+
           /* Ensure table containers scroll */
           .admin-layout table, .auth-card table {
-            min-width: 600px;
+            min-width: 580px;
             white-space: nowrap;
           }
           

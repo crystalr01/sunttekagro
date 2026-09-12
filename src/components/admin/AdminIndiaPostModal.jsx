@@ -273,141 +273,165 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
   const activeConsignmentNumber = bookingResult?.consignmentNumber || order.trackingNumber || 'ET214345554IN';
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      background: 'rgba(15, 23, 42, 0.75)',
-      backdropFilter: 'blur(5px)',
-      zIndex: 10000,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 16
-    }}>
-      <div style={{
-        background: '#FFFFFF',
-        borderRadius: 20,
-        width: '100%',
-        maxWidth: 780,
-        maxHeight: '92vh',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.3)',
-        border: '1px solid #E2E8F0'
-      }}>
+    <div className="ip-modal-overlay">
+      <div className="ip-modal-container">
         {/* Modal Header */}
-        <div style={{
-          padding: '16px 24px',
-          background: 'linear-gradient(135deg, #7F1D1D 0%, #991B1B 50%, #B91C1C 100%)',
-          color: '#FFFFFF',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          borderBottom: '1px solid rgba(255,255,255,0.1)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              background: '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 10px rgba(0,0,0,0.15)'
-            }}>
-              <span style={{ fontSize: '1.3rem' }}>📮</span>
-            </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#FFF' }}>
-                  India Post Logistics Dispatch
-                </h3>
-                <span style={{
-                  background: 'rgba(255,255,255,0.2)',
-                  color: '#FEF08A',
-                  fontSize: '0.7rem',
-                  padding: '2px 8px',
-                  borderRadius: 20,
-                  fontWeight: 700
-                }}>
-                  Sandbox ID: 9999731486
-                </span>
-              </div>
-              <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#FECACA' }}>
-                Order #{order.orderId || order.id} • Customer: {receiverName}
-              </p>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {/* View Switcher Tabs */}
-            <div style={{ display: 'flex', background: 'rgba(0,0,0,0.25)', borderRadius: 10, padding: 3 }}>
-              <button
-                type="button"
-                onClick={() => setActiveView('book')}
-                style={{
-                  border: 'none',
-                  padding: '6px 14px',
-                  borderRadius: 8,
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  background: activeView === 'book' ? '#FFF' : 'transparent',
-                  color: activeView === 'book' ? '#991B1B' : '#FFF',
-                  transition: 'all 0.15s'
-                }}
-              >
-                Booking Details
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveView('label');
-                  if (activeConsignmentNumber) {
-                    fetchLabel(activeConsignmentNumber, serviceType);
-                  }
-                }}
-                style={{
-                  border: 'none',
-                  padding: '6px 14px',
-                  borderRadius: 8,
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  background: activeView === 'label' ? '#FFF' : 'transparent',
-                  color: activeView === 'label' ? '#991B1B' : '#FFF',
-                  transition: 'all 0.15s'
-                }}
-              >
-                A6 Shipping Label
-              </button>
-            </div>
-
-            <button
-              onClick={onClose}
-              style={{
-                background: 'rgba(255,255,255,0.15)',
-                border: 'none',
-                borderRadius: '50%',
-                width: 32,
-                height: 32,
+        <div className="ip-modal-header">
+          <div className="ip-modal-header-top">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+              <div style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                background: '#FFFFFF',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#FFF',
-                cursor: 'pointer'
+                boxShadow: '0 4px 10px rgba(0,0,0,0.15)',
+                flexShrink: 0
+              }}>
+                <span style={{ fontSize: '1.2rem' }}>📮</span>
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#FFF', letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
+                    India Post Logistics Dispatch
+                  </h3>
+                  <span style={{
+                    background: 'rgba(254, 240, 138, 0.2)',
+                    color: '#FEF08A',
+                    border: '1px solid rgba(254, 240, 138, 0.35)',
+                    fontSize: '0.68rem',
+                    padding: '1px 7px',
+                    borderRadius: 12,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap'
+                  }}>
+                    Sandbox: 9999731486
+                  </span>
+                </div>
+                <p style={{ margin: '2px 0 0', fontSize: '0.74rem', color: '#FECACA', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  Order #{order.orderId || order.id} • Customer: {receiverName}
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+              {/* Desktop View Switcher Tabs */}
+              <div className="ip-tabs-desktop" style={{ background: 'rgba(0,0,0,0.25)', borderRadius: 10, padding: 3 }}>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('book')}
+                  style={{
+                    border: 'none',
+                    padding: '6px 14px',
+                    borderRadius: 8,
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: activeView === 'book' ? '#FFF' : 'transparent',
+                    color: activeView === 'book' ? '#991B1B' : '#FFF',
+                    transition: 'all 0.15s'
+                  }}
+                >
+                  Booking Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('label');
+                    if (activeConsignmentNumber) {
+                      fetchLabel(activeConsignmentNumber, serviceType);
+                    }
+                  }}
+                  style={{
+                    border: 'none',
+                    padding: '6px 14px',
+                    borderRadius: 8,
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: activeView === 'label' ? '#FFF' : 'transparent',
+                    color: activeView === 'label' ? '#991B1B' : '#FFF',
+                    transition: 'all 0.15s'
+                  }}
+                >
+                  A6 Shipping Label
+                </button>
+              </div>
+
+              <button
+                onClick={onClose}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: 32,
+                  height: 32,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFF',
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+                title="Close modal"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile View Switcher Tabs (cleanly below header on small screens) */}
+          <div className="ip-tabs-mobile" style={{ marginTop: 10, background: 'rgba(0,0,0,0.25)', borderRadius: 10, padding: 3 }}>
+            <button
+              type="button"
+              onClick={() => setActiveView('book')}
+              style={{
+                flex: 1,
+                border: 'none',
+                padding: '8px 6px',
+                borderRadius: 8,
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                background: activeView === 'book' ? '#FFF' : 'transparent',
+                color: activeView === 'book' ? '#991B1B' : '#FFF',
+                textAlign: 'center',
+                transition: 'all 0.15s'
               }}
-              title="Close modal"
             >
-              <X size={18} />
+              Booking Details
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveView('label');
+                if (activeConsignmentNumber) {
+                  fetchLabel(activeConsignmentNumber, serviceType);
+                }
+              }}
+              style={{
+                flex: 1,
+                border: 'none',
+                padding: '8px 6px',
+                borderRadius: 8,
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                background: activeView === 'label' ? '#FFF' : 'transparent',
+                color: activeView === 'label' ? '#991B1B' : '#FFF',
+                textAlign: 'center',
+                transition: 'all 0.15s'
+              }}
+            >
+              A6 Shipping Label
             </button>
           </div>
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '18px 24px', overflowY: 'auto', flex: 1, background: '#F8FAFC' }}>
+        <div className="ip-modal-body" style={{ padding: '18px 24px', overflowY: 'auto', flex: 1, background: '#F8FAFC' }}>
           {activeView === 'book' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               
@@ -466,7 +490,7 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
               )}
 
               {/* Origin & Destination Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
+              <div className="ip-grid-origin-dest" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
                 {/* Origin Office */}
                 <div style={{
                   background: '#FFFFFF',
@@ -756,7 +780,7 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
                     <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#64748B', marginBottom: 6 }}>
                       Select India Post Service
                     </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <div className="ip-grid-service-type" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                       <button
                         type="button"
                         onClick={() => setServiceType('Speed Post')}
@@ -800,7 +824,7 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
                   </div>
 
                   {/* Weight and Dimensions Grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
+                  <div className="ip-grid-dimensions" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#64748B', marginBottom: 4 }}>
                         Weight (Grams)
@@ -931,29 +955,21 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
             </div>
           ) : (
             /* Shipping Label View (A6 Label Card optimized to fit comfortably on screen) */
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0F172A' }}>
-                  A6 Barcoded Domestic Shipping Label
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('book')}
-                    className="btn btn-secondary btn-sm"
-                    style={{ padding: '6px 14px', fontSize: '0.75rem' }}
-                  >
-                    ⬅ Back to Booking Details
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePrintLabel}
-                    className="btn btn-primary btn-sm"
-                    style={{ background: '#991B1B', borderColor: '#991B1B', padding: '6px 18px', gap: 6, fontWeight: 700 }}
-                  >
-                    <Printer size={15} /> Print Official A6 Label
-                  </button>
-                </div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                width: '100%',
+                maxWidth: 390,
+                padding: '0 2px'
+              }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#1E293B', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  🏷️ Official A6 Shipping Label Preview
+                </span>
+                <span style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>
+                  A6 Portrait (105 × 148 mm)
+                </span>
               </div>
 
               {/* Rendered A6 Label Card */}
@@ -1106,7 +1122,7 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
         </div>
 
         {/* Modal Sticky Footer */}
-        <div style={{
+        <div className="ip-modal-footer" style={{
           padding: '14px 24px',
           background: '#FFFFFF',
           borderTop: '1px solid #E2E8F0',
@@ -1191,6 +1207,99 @@ const AdminIndiaPostModal = ({ order, isOpen, onClose, onBookingSuccess }) => {
           </div>
         </div>
       </div>
+
+      <style>{`
+        .ip-modal-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.75);
+          backdrop-filter: blur(5px);
+          z-index: 10000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+        }
+        .ip-modal-container {
+          background: #FFFFFF;
+          border-radius: 20px;
+          width: 100%;
+          max-width: 780px;
+          max-height: 92vh;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+          border: 1px solid #E2E8F0;
+        }
+        .ip-modal-header {
+          padding: 14px 20px;
+          background: linear-gradient(135deg, #7F1D1D 0%, #991B1B 50%, #B91C1C 100%);
+          color: #FFFFFF;
+          border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .ip-modal-header-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+        .ip-tabs-desktop { display: flex; }
+        .ip-tabs-mobile { display: none; }
+
+        @media (max-width: 640px) {
+          .ip-modal-overlay {
+            padding: 8px !important;
+            align-items: flex-end !important;
+          }
+          .ip-modal-container {
+            max-height: 96vh !important;
+            border-radius: 16px !important;
+            max-width: 100% !important;
+          }
+          .ip-modal-header {
+            padding: 12px 14px !important;
+          }
+          .ip-tabs-desktop {
+            display: none !important;
+          }
+          .ip-tabs-mobile {
+            display: flex !important;
+          }
+          .ip-modal-body {
+            padding: 12px 14px !important;
+          }
+          .ip-modal-footer {
+            padding: 12px 14px !important;
+            flex-direction: column !important;
+            gap: 10px !important;
+            align-items: stretch !important;
+          }
+          .ip-modal-footer > div:last-child {
+            display: flex;
+            width: 100%;
+            gap: 8px;
+          }
+          .ip-modal-footer > div:last-child button {
+            flex: 1;
+            justify-content: center;
+            padding: 10px 12px !important;
+          }
+          .ip-grid-origin-dest {
+            grid-template-columns: 1fr !important;
+          }
+          .ip-grid-service-type {
+            grid-template-columns: 1fr !important;
+          }
+          .ip-grid-dimensions {
+            grid-template-columns: 1fr 1fr !important;
+          }
+          #india-post-printable-label {
+            max-width: 100% !important;
+            padding: 10px 10px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };

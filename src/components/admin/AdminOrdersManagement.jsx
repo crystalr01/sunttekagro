@@ -206,14 +206,14 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
 
       {/* Order Details Modal */}
       {selectedOrder && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 880, maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: '#fff', zIndex: 10 }}>
-              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Order {selectedOrder.orderId}</h3>
+        <div className="admin-order-modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div className="admin-order-modal-container" style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 880, maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <div className="admin-order-modal-header" style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: '#fff', zIndex: 10 }}>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>Order {selectedOrder.orderId}</h3>
               <button onClick={() => setSelectedOrder(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><X size={24} color="var(--text-light)" /></button>
             </div>
             
-            <div style={{ padding: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
+            <div className="admin-order-modal-grid" style={{ padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
               
               {/* Left Column: Details */}
               <div>
@@ -733,6 +733,28 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
           }}
         />
       )}
+
+      <style>{`
+        @media (max-width: 640px) {
+          .admin-order-modal-overlay {
+            padding: 8px !important;
+            align-items: flex-end !important;
+          }
+          .admin-order-modal-container {
+            max-height: 96vh !important;
+            border-radius: 16px !important;
+            max-width: 100% !important;
+          }
+          .admin-order-modal-header {
+            padding: 12px 16px !important;
+          }
+          .admin-order-modal-grid {
+            grid-template-columns: 1fr !important;
+            padding: 14px 14px !important;
+            gap: 16px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };
