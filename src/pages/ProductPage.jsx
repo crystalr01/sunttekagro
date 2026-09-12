@@ -15,6 +15,7 @@ import SizeGuideModal from '../components/ui/SizeGuideModal';
 import ImageLightboxModal from '../components/ui/ImageLightboxModal';
 import RewardsClubWidget from '../components/ui/RewardsClubWidget';
 import ImageZoom from '../components/ui/ImageZoom';
+import { getSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
 
 const tabs = ['Description', 'Care Guide', 'Reviews'];
 
@@ -249,10 +250,10 @@ const ProductPage = () => {
   const mrp = (hasMultipleVariants && selectedVariant?.mrp) ? selectedVariant.mrp : (product.mrp || product.price);
   const discount = (mrp && mrp > price) ? Math.round(((mrp - price) / mrp) * 100) : 0;
 
-  const courierType = product.courierType || product.careGuide?.courierType || 'included';
-  const rawCourierCharge = product.courierCharge !== undefined ? product.courierCharge : product.careGuide?.courierCharge;
-  const courierCharge = (rawCourierCharge !== undefined && rawCourierCharge !== null && rawCourierCharge !== '') ? parseFloat(rawCourierCharge) : 0;
-  const isExtraCourier = courierType === 'extra';
+  const chargesSettings = getSiteChargesSettings();
+  const effectiveCharges = getProductEffectiveCharges(product, chargesSettings);
+  const isExtraCourier = effectiveCharges.shippingFee > 0;
+  const courierCharge = effectiveCharges.shippingFee;
   const hasSpecificCourierCharge = isExtraCourier && courierCharge > 0;
 
   const activeVariant = hasMultipleVariants ? selectedVariant : { ...selectedVariant, price: product.price, mrp: product.mrp };
@@ -288,39 +289,40 @@ const ProductPage = () => {
 
             <div 
               className="product-gallery" 
-              style={{ display: 'flex', gap: '20px' }}
               onMouseEnter={() => setIsHovered(true)}
               onMouseLeave={() => setIsHovered(false)}
             >
-              <div className="product-thumbs" style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '80px', flexShrink: 0 }}>
-                {gallery.map((img, i) => {
-                  const isVid = img && (img.startsWith('data:video') || img.endsWith('.mp4') || img.endsWith('.webm'));
-                  return isVid ? (
-                    <video 
-                      key={i} 
-                      src={img} 
-                      className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
-                      onClick={() => handleThumbnailClick(img, i)}
-                      onMouseEnter={() => handleThumbnailClick(img, i)}
-                      muted loop playsInline
-                      style={{ objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <img 
-                      key={i} 
-                      src={img} 
-                      alt={`${product.name} view ${i + 1}`} 
-                      className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
-                      loading="lazy" 
-                      onClick={() => handleThumbnailClick(img, i)}
-                      onMouseEnter={() => handleThumbnailClick(img, i)}
-                      onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
-                    />
-                  );
-                })}
-              </div>
+              {gallery.length > 1 && (
+                <div className="product-thumbs">
+                  {gallery.map((img, i) => {
+                    const isVid = img && (img.startsWith('data:video') || img.endsWith('.mp4') || img.endsWith('.webm'));
+                    return isVid ? (
+                      <video 
+                        key={i} 
+                        src={img} 
+                        className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
+                        onClick={() => handleThumbnailClick(img, i)}
+                        onMouseEnter={() => handleThumbnailClick(img, i)}
+                        muted loop playsInline
+                        style={{ objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <img 
+                        key={i} 
+                        src={img} 
+                        alt={`${product.name} view ${i + 1}`} 
+                        className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
+                        loading="lazy" 
+                        onClick={() => handleThumbnailClick(img, i)}
+                        onMouseEnter={() => handleThumbnailClick(img, i)}
+                        onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
 
-              <div style={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
+              <div className="product-main-img-wrapper">
                 <ImageZoom
                   src={mainImage || product.image}
                   alt={product.name}
@@ -385,47 +387,72 @@ const ProductPage = () => {
               {discount > 0 && <span className="price-discount">{discount}% OFF</span>}
             </div>
 
-            {/* Courier / Delivery Charges Badge - Commented out as requested */}
-            {/*
+            {/* Order Extra Charges Badge (Product First Priority -> Settings Fallback) */}
             <div style={{
               display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '10px 14px',
+              flexDirection: 'column',
+              gap: 8,
+              padding: '12px 14px',
               borderRadius: 10,
-              marginBottom: 18,
-              background: isExtraCourier ? '#FFF7ED' : '#F0FDF4',
-              border: `1.5px solid ${isExtraCourier ? '#FED7AA' : '#BBF7D0'}`
+              marginBottom: 20,
+              background: effectiveCharges.shippingFee === 0 ? '#F0FDF4' : '#FFF7ED',
+              border: `1.5px solid ${effectiveCharges.shippingFee === 0 ? '#BBF7D0' : '#FED7AA'}`
             }}>
-              <div style={{
-                width: 32,
-                height: 32,
-                borderRadius: '50%',
-                background: isExtraCourier ? '#EA580C' : '#16A34A',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#FFFFFF',
-                flexShrink: 0
-              }}>
-                <Truck size={17} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    background: effectiveCharges.shippingFee === 0 ? '#16A34A' : '#EA580C',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#FFFFFF',
+                    flexShrink: 0
+                  }}>
+                    <Truck size={17} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: effectiveCharges.shippingFee === 0 ? '#15803D' : '#9A3412' }}>
+                      {effectiveCharges.shippingFee === 0
+                        ? 'Free Delivery (Included in Price)'
+                        : `Delivery Fee: ₹${effectiveCharges.shippingFee}${effectiveCharges.freeShippingThreshold > 0 ? ` (Free on orders above ₹${effectiveCharges.freeShippingThreshold})` : ''}`}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: effectiveCharges.shippingFee === 0 ? '#166534' : '#C2410C' }}>
+                      {effectiveCharges.shippingFee === 0
+                        ? 'Standard shipping included for this product.'
+                        : `Standard courier charge of ₹${effectiveCharges.shippingFee} applies.${effectiveCharges.freeShippingThreshold > 0 ? ` Add items above ₹${effectiveCharges.freeShippingThreshold} for free delivery.` : ''}`}
+                    </div>
+                  </div>
+                </div>
+                {effectiveCharges.isCustom && (
+                  <span style={{ fontSize: '0.68rem', fontWeight: 700, background: '#FEF3C7', color: '#92400E', padding: '3px 8px', borderRadius: 4, border: '1px solid #FDE68A' }}>
+                    🏷️ Product Custom Rate
+                  </span>
+                )}
               </div>
-              <div>
-                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: isExtraCourier ? '#9A3412' : '#15803D' }}>
-                  {isExtraCourier 
-                    ? (hasSpecificCourierCharge ? `+ ₹${courierCharge} Courier Charges Extra` : 'Extra Courier Charges') 
-                    : 'Free Delivery (Included in Price)'}
-                </div>
-                <div style={{ fontSize: '0.76rem', color: isExtraCourier ? '#C2410C' : '#166534' }}>
-                  {isExtraCourier 
-                    ? (hasSpecificCourierCharge 
-                        ? `Additional courier charge of ₹${courierCharge} applies to this product.` 
-                        : 'Extra courier delivery charges apply to this product.') 
-                    : 'Standard courier delivery charges are included in the price.'}
-                </div>
+
+              {/* Extra Charges Details (GST, Packaging, COD) */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', paddingTop: 6, borderTop: '1px dashed rgba(0,0,0,0.1)', fontSize: '0.74rem', color: '#475569' }}>
+                {effectiveCharges.gstRate > 0 && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <span>🏷️</span>
+                    <strong>GST:</strong> {effectiveCharges.gstType === 'exclusive' ? `+${effectiveCharges.gstRate}% Extra at Checkout` : `${effectiveCharges.gstRate}% Included in Price`}
+                  </span>
+                )}
+                {effectiveCharges.handlingFee > 0 && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <span>📦</span>
+                    <strong>Handling:</strong> ₹{effectiveCharges.handlingFee} per order
+                  </span>
+                )}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span>{effectiveCharges.isCodAvailable ? '💵' : '🚫'}</span>
+                  <strong>COD:</strong> {effectiveCharges.isCodAvailable ? 'Available' : 'Not Available (Prepaid Only)'}
+                </span>
               </div>
             </div>
-            */}
 
             {/* Reward Points Widget */}
             {product.rewardPoints > 0 && (
@@ -831,7 +858,7 @@ const ProductPage = () => {
       <SizeGuideModal isOpen={sizeGuideOpen} onClose={() => setSizeGuideOpen(false)} />
 
       {/* High-Res Image Lightbox Modal */}
-      <ImageLightboxModal imgSrc={product.image} altText={product.name} isOpen={lightboxOpen} onClose={() => setLightboxOpen(false)} />
+      <ImageLightboxModal imgSrc={mainImage || product.image} altText={product.name} isOpen={lightboxOpen} onClose={() => setLightboxOpen(false)} />
 
       <style>{`@media(max-width:1024px){.related-grid{grid-template-columns:repeat(2,1fr)!important;}}`}</style>
 

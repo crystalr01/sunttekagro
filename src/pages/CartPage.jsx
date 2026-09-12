@@ -4,7 +4,7 @@ import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, C
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { coupons, validateCoupon } from '../data/coupons';
-import { getSiteChargesSettings } from '../utils/siteSettings';
+import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 
 const CartPage = () => {
   const { items, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
@@ -38,22 +38,18 @@ const CartPage = () => {
 
   const [chargesSettings, setChargesSettings] = useState(() => getSiteChargesSettings());
 
-  const totalItemCourierCharges = items.reduce((acc, item) => {
-    const cType = item.courierType || item.careGuide?.courierType;
-    const rawCharge = item.courierCharge !== undefined ? item.courierCharge : item.careGuide?.courierCharge;
-    const charge = (cType === 'extra' && rawCharge) ? parseFloat(rawCharge) : 0;
-    return acc + (charge * item.quantity);
-  }, 0);
-
-  const subTotalAfterDiscount = Math.max(0, totalPrice - discountAmount);
-  const isFreeDelivery = subTotalAfterDiscount >= Number(chargesSettings.freeShippingThreshold || 999);
-  const baseDeliveryFee = isFreeDelivery ? 0 : Number(chargesSettings.shippingFee || 0);
-  const totalDeliveryFee = totalItemCourierCharges + baseDeliveryFee;
-  const handlingFee = Number(chargesSettings.handlingFee || 0);
-  const gstRate = Number(chargesSettings.gstRate || 0);
-  const isGstExtra = chargesSettings.gstType === 'exclusive';
-  const gstAmount = isGstExtra ? Math.round((subTotalAfterDiscount * gstRate) / 100) : 0;
-  const finalTotal = Math.max(0, subTotalAfterDiscount + gstAmount + totalDeliveryFee + handlingFee);
+  const {
+    subTotalAfterDiscount,
+    deliveryFee,
+    baseDeliveryFee,
+    isFreeDelivery,
+    freeShippingThreshold,
+    handlingFee,
+    gstAmount,
+    gstRate,
+    isGstExtra,
+    finalTotal
+  } = calculateCartCharges(items, chargesSettings, discountAmount);
 
   return (
     <div style={{ background: '#FAF9F6', minHeight: '80vh' }}>
@@ -245,24 +241,17 @@ const CartPage = () => {
                     </div>
                   )}
 
-                  {gstRate > 0 && isGstExtra && (
+                  {gstAmount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
-                      <span>Estimated GST ({gstRate}%)</span>
+                      <span>Estimated GST</span>
                       <span style={{ fontWeight: 600 }}>+₹{gstAmount}</span>
                     </div>
                   )}
 
-                  {totalItemCourierCharges > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#EA580C' }}>
-                      <span>Product Courier Charges</span>
-                      <span style={{ fontWeight: 700 }}>+₹{totalItemCourierCharges}</span>
-                    </div>
-                  )}
-
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
-                    <span>Store Delivery Fee</span>
+                    <span>Delivery Fee</span>
                     <span style={{ fontWeight: 700, color: isFreeDelivery ? 'var(--green-primary)' : 'var(--text-dark)' }}>
-                      {isFreeDelivery ? 'FREE 🚚' : `₹${baseDeliveryFee}`}
+                      {isFreeDelivery ? 'FREE 🚚' : `₹${deliveryFee}`}
                     </span>
                   </div>
 

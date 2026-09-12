@@ -17,7 +17,7 @@ import { apiFetch } from '../api/axios';
 import AdminOrdersManagement from '../components/admin/AdminOrdersManagement';
 import AdminQRCodesManagement from '../components/admin/AdminQRCodesManagement';
 import AdminSalesReports from '../components/admin/AdminSalesReports';
-import { getSiteChargesSettings, saveSiteChargesSettings } from '../utils/siteSettings';
+import { getSiteChargesSettings, saveSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
 
 const initialOffersData = [
   { id: 1, tag: 'BUY ANY', title: '4 @ ₹799', subtitle: 'WITH GROPOT', img: '/images/bundle_offer_1.png', link: '/collections/fertilizers' },
@@ -519,7 +519,15 @@ const AdminPage = () => {
     careLight: 'Store in cool dry place',
     careTemp: 'Normal Room Temp',
     careHumidity: 'Moderate to high',
-    customVariants: [{ size: '', price: '', mrp: '' }]
+    customVariants: [{ size: '', price: '', mrp: '' }],
+    extraCharges: {
+      shippingFee: '',
+      freeShippingThreshold: '',
+      handlingFee: '',
+      gstRate: '',
+      gstType: 'default',
+      isCodAvailable: 'default'
+    }
   };
 
   const [newProduct, setNewProduct] = useState(emptyProductState);
@@ -617,9 +625,18 @@ const AdminPage = () => {
     const finalGallery = [imageUrl, ...additionalGallery];
     const isComingSoonFlag = newProduct.isComingSoon || newProduct.badge === 'Coming Soon';
 
-    const courierType = newProduct.courierType === 'extra' ? 'extra' : 'included';
-    const parsedCharge = parseFloat(newProduct.courierCharge);
-    const courierCharge = (courierType === 'extra' && !isNaN(parsedCharge) && parsedCharge > 0) ? parsedCharge : 0;
+    const pExtra = newProduct.extraCharges || {};
+    const extraCharges = {
+      shippingFee: (pExtra.shippingFee !== '' && pExtra.shippingFee !== undefined && pExtra.shippingFee !== null) ? parseFloat(pExtra.shippingFee) : '',
+      freeShippingThreshold: (pExtra.freeShippingThreshold !== '' && pExtra.freeShippingThreshold !== undefined && pExtra.freeShippingThreshold !== null) ? parseFloat(pExtra.freeShippingThreshold) : '',
+      handlingFee: (pExtra.handlingFee !== '' && pExtra.handlingFee !== undefined && pExtra.handlingFee !== null) ? parseFloat(pExtra.handlingFee) : '',
+      gstRate: (pExtra.gstRate !== '' && pExtra.gstRate !== undefined && pExtra.gstRate !== null) ? parseFloat(pExtra.gstRate) : '',
+      gstType: pExtra.gstType || 'default',
+      isCodAvailable: pExtra.isCodAvailable || 'default'
+    };
+
+    const courierType = extraCharges.shippingFee === 0 ? 'included' : (extraCharges.shippingFee > 0 ? 'extra' : (newProduct.courierType === 'extra' ? 'extra' : 'included'));
+    const courierCharge = extraCharges.shippingFee > 0 ? extraCharges.shippingFee : (parseFloat(newProduct.courierCharge) || 0);
     const cleanSubtitle = (typeof newProduct.subtitle === 'string' && newProduct.subtitle.trim()) ? newProduct.subtitle.trim() : '';
 
     const created = {
@@ -632,6 +649,7 @@ const AdminPage = () => {
       rewardPoints: parseInt(newProduct.rewardPoints, 10) || 0,
       courierType: courierType,
       courierCharge: courierCharge,
+      extraCharges: extraCharges,
       category: newProduct.category || 'fertilizers',
       badge: isComingSoonFlag ? 'Coming Soon' : (newProduct.badge === 'None' ? '' : newProduct.badge),
       isComingSoon: isComingSoonFlag,
@@ -648,7 +666,8 @@ const AdminPage = () => {
         temperature: newProduct.careTemp || '18-30°C',
         humidity: newProduct.careHumidity || 'Moderate',
         courierType: courierType,
-        courierCharge: courierCharge
+        courierCharge: courierCharge,
+        extraCharges: extraCharges
       },
       variants: newProduct.customVariants?.filter(v => v.size.trim() !== '').length > 0 
         ? (() => {
@@ -1391,6 +1410,11 @@ const AdminPage = () => {
                       </td>
                       <td style={{ padding: '6px 10px', fontWeight: 600 }}>
                         <Link to={`/products/${p.slug}`} style={{ color: 'var(--text-dark)', textDecoration: 'none' }}>{p.name}</Link>
+                        {getProductEffectiveCharges(p, chargesSettings).isCustom && (
+                          <span style={{ display: 'inline-block', marginLeft: 6, fontSize: '0.64rem', fontWeight: 700, background: '#E0F2FE', color: '#0369A1', padding: '1px 5px', borderRadius: 4 }} title="Has product-specific Order Extra Charges">
+                            🏷️ Custom Charges
+                          </span>
+                        )}
                       </td>
                       <td style={{ padding: '6px 10px' }}><span style={{ background: 'var(--off-white)', padding: '2px 6px', borderRadius: 4, fontSize: '0.7rem' }}>{p.category}</span></td>
                       <td style={{ padding: '6px 10px' }}>
@@ -1421,6 +1445,7 @@ const AdminPage = () => {
                       <td style={{ padding: '6px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <button onClick={() => {
                           setEditingProductId(p.id);
+                          const pCharges = p.extraCharges || p.careGuide?.extraCharges || {};
                           setNewProduct({
                             name: p.name || '',
                             subtitle: p.subtitle || '',
@@ -1440,7 +1465,15 @@ const AdminPage = () => {
                             careLight: p.careGuide?.light || 'Bright indirect light',
                             careTemp: p.careGuide?.temperature || '18-30°C',
                             careHumidity: p.careGuide?.humidity || 'Moderate',
-                            customVariants: p.variants && p.variants.length > 0 ? p.variants.map(v => ({ size: v.size, price: v.price || '', mrp: v.mrp || '' })) : [{ size: '', price: '', mrp: '' }]
+                            customVariants: p.variants && p.variants.length > 0 ? p.variants.map(v => ({ size: v.size, price: v.price || '', mrp: v.mrp || '' })) : [{ size: '', price: '', mrp: '' }],
+                            extraCharges: {
+                              shippingFee: pCharges.shippingFee !== undefined && pCharges.shippingFee !== null ? pCharges.shippingFee : (p.courierCharge || p.careGuide?.courierCharge || ''),
+                              freeShippingThreshold: pCharges.freeShippingThreshold !== undefined && pCharges.freeShippingThreshold !== null ? pCharges.freeShippingThreshold : '',
+                              handlingFee: pCharges.handlingFee !== undefined && pCharges.handlingFee !== null ? pCharges.handlingFee : '',
+                              gstRate: pCharges.gstRate !== undefined && pCharges.gstRate !== null ? pCharges.gstRate : '',
+                              gstType: pCharges.gstType || 'default',
+                              isCodAvailable: pCharges.isCodAvailable !== undefined ? String(pCharges.isCodAvailable) : 'default'
+                            }
                           });
                           setAddProductOpen(true);
                         }} style={{ background: 'none', border: 'none', color: 'var(--green-primary)', cursor: 'pointer', padding: 4, marginRight: 8 }} title="Edit Product">
@@ -2500,70 +2533,149 @@ const AdminPage = () => {
                     <button type="button" onClick={() => setNewProduct({ ...newProduct, customVariants: [...(newProduct.customVariants || [{size:'', price:'', mrp:''}]), { size: '', price: '', mrp: '' }] })} style={{ background: '#f1f5f9', border: '1px dashed #cbd5e1', color: '#475569', borderRadius: '6px', padding: '8px 12px', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', justifyContent: 'center' }}>+ Add Size Variant</button>
                   </div>
 
-                  {/* Courier / Shipping Charges - Commented out as requested */}
-                  {/*
-                  <div style={{ background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderRadius: 8, padding: 14, marginBottom: 18 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                      <span style={{ fontSize: '1.1rem' }}>🚚</span>
-                      <label style={{ fontSize: '0.84rem', fontWeight: 700, color: '#1E293B', margin: 0 }}>
-                        Courier / Shipping Charges
-                      </label>
-                    </div>
-                    
-                    <div style={{ display: 'flex', gap: 20, marginBottom: 10, flexWrap: 'wrap' }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.84rem', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
-                        <input 
-                          type="radio" 
-                          name="courierType" 
-                          value="included" 
-                          checked={newProduct.courierType !== 'extra'} 
-                          onChange={() => setNewProduct({ ...newProduct, courierType: 'included', courierCharge: '' })}
-                          style={{ accentColor: '#059669', width: 16, height: 16 }}
-                        />
-                        <span>Included in Price (Free Delivery)</span>
-                      </label>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.84rem', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
-                        <input 
-                          type="radio" 
-                          name="courierType" 
-                          value="extra" 
-                          checked={newProduct.courierType === 'extra'} 
-                          onChange={() => setNewProduct({ ...newProduct, courierType: 'extra' })}
-                          style={{ accentColor: '#059669', width: 16, height: 16 }}
-                        />
-                        <span>Extra Courier Charges</span>
-                      </label>
+                  {/* Order Extra Charges (Product Specific) Section */}
+                  <div style={{ background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderRadius: 10, padding: 16, marginBottom: 20 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #E2E8F0', paddingBottom: 10, marginBottom: 14 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: '1.1rem' }}>🏷️</span>
+                        <div>
+                          <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1E293B', margin: 0, display: 'block' }}>
+                            Order Extra Charges (Product Specific)
+                          </label>
+                          <span style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                            First Priority: If configured here, these rates apply. If left empty, Settings values apply automatically.
+                          </span>
+                        </div>
+                      </div>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#E0F2FE', color: '#0369A1', padding: '2px 8px', borderRadius: 4 }}>
+                        Custom Rates
+                      </span>
                     </div>
 
-                    {newProduct.courierType === 'extra' ? (
-                      <div style={{ marginTop: 8, background: '#FFFFFF', padding: 12, borderRadius: 6, border: '1px solid #CBD5E1' }}>
-                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                          Extra Courier Charges Amount (₹) <span style={{ color: '#64748b', fontWeight: 400 }}>(Optional - leave blank if not fixed)</span>
+                    {/* Delivery Fee & Free Shipping Threshold */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                          Standard Delivery Fee (₹)
                         </label>
-                        <div style={{ position: 'relative', maxWidth: 240 }}>
-                          <span style={{ position: 'absolute', left: 12, top: 10, fontSize: '0.85rem', color: '#64748b' }}>₹</span>
-                          <input 
-                            type="number" 
-                            min="0"
-                            placeholder="e.g. 50 (or leave blank)" 
-                            value={newProduct.courierCharge} 
-                            onChange={e => setNewProduct({ ...newProduct, courierCharge: e.target.value })} 
-                            style={{ width: '100%', height: 38, padding: '0 12px 0 28px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none' }} 
-                          />
-                        </div>
-                        <span style={{ fontSize: '0.74rem', color: '#64748b', display: 'block', marginTop: 6 }}>
-                          {newProduct.courierCharge && parseFloat(newProduct.courierCharge) > 0 
-                            ? `Customer will see: "+ ₹${newProduct.courierCharge} Courier Charges Extra"` 
-                            : 'Amount not set: Customer will only see "Extra Courier Charges" without pricing.'}
-                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={newProduct.extraCharges?.shippingFee ?? ''}
+                          onChange={e => setNewProduct({
+                            ...newProduct,
+                            extraCharges: { ...newProduct.extraCharges, shippingFee: e.target.value }
+                          })}
+                          style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, background: '#fff' }}
+                          placeholder={`Default (₹${chargesSettings.shippingFee})`}
+                        />
+                        <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Leave empty for default ₹{chargesSettings.shippingFee} (or 0 for Free Delivery).</p>
                       </div>
-                    ) : (
-                      <div style={{ fontSize: '0.78rem', color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span>✓ Customer will see: <strong>Free Delivery (Included in Price)</strong></span>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                          Free Delivery Threshold (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={newProduct.extraCharges?.freeShippingThreshold ?? ''}
+                          onChange={e => setNewProduct({
+                            ...newProduct,
+                            extraCharges: { ...newProduct.extraCharges, freeShippingThreshold: e.target.value }
+                          })}
+                          style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, background: '#fff' }}
+                          placeholder={`Default (₹${chargesSettings.freeShippingThreshold})`}
+                        />
+                        <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Leave empty for default ₹{chargesSettings.freeShippingThreshold}.</p>
                       </div>
-                    )}
+                    </div>
+
+                    {/* Packaging / Handling Fee & COD */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                          Packaging / Handling Fee (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={newProduct.extraCharges?.handlingFee ?? ''}
+                          onChange={e => setNewProduct({
+                            ...newProduct,
+                            extraCharges: { ...newProduct.extraCharges, handlingFee: e.target.value }
+                          })}
+                          style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, background: '#fff' }}
+                          placeholder={`Default (₹${chargesSettings.handlingFee || 0})`}
+                        />
+                        <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Leave empty for default ₹{chargesSettings.handlingFee || 0}.</p>
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                          Cash on Delivery (COD)
+                        </label>
+                        <select
+                          value={newProduct.extraCharges?.isCodAvailable ?? 'default'}
+                          onChange={e => setNewProduct({
+                            ...newProduct,
+                            extraCharges: { ...newProduct.extraCharges, isCodAvailable: e.target.value }
+                          })}
+                          style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, background: '#FFFFFF' }}
+                        >
+                          <option value="default">Default from Settings ({chargesSettings.isCodAvailable ? 'Enabled' : 'Disabled'})</option>
+                          <option value="true">Enable COD for this product</option>
+                          <option value="false">Disable COD for this product</option>
+                        </select>
+                        <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Can disable COD for heavy or fragile items.</p>
+                      </div>
+                    </div>
+
+                    {/* GST Rate (%) & GST Mode */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                          GST Rate (%)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.5"
+                          value={newProduct.extraCharges?.gstRate ?? ''}
+                          onChange={e => setNewProduct({
+                            ...newProduct,
+                            extraCharges: { ...newProduct.extraCharges, gstRate: e.target.value }
+                          })}
+                          style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, background: '#fff' }}
+                          placeholder={`Default (${chargesSettings.gstRate}%)`}
+                        />
+                        <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Leave empty for default {chargesSettings.gstRate}% GST.</p>
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                          GST Application Mode
+                        </label>
+                        <select
+                          value={newProduct.extraCharges?.gstType ?? 'default'}
+                          onChange={e => setNewProduct({
+                            ...newProduct,
+                            extraCharges: { ...newProduct.extraCharges, gstType: e.target.value }
+                          })}
+                          style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, background: '#FFFFFF' }}
+                        >
+                          <option value="default">Default from Settings ({chargesSettings.gstType === 'exclusive' ? 'GST Extra' : 'GST Included'})</option>
+                          <option value="exclusive">GST Extra (Added to bill subtotal)</option>
+                          <option value="inclusive">GST Included (Already inside price)</option>
+                        </select>
+                        <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Choose whether GST adds on top or is inside price.</p>
+                      </div>
+                    </div>
                   </div>
-                  */}
 
                   <div>
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Cover Image URL</label>

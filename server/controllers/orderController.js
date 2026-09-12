@@ -140,7 +140,7 @@ export const createOrder = async (req, res, next) => {
       if (pointsToDeduct > 0) {
         if (!user) throw new Error('Must be logged in to use reward points');
         if (user.walletPoints < pointsToDeduct) throw new Error('Insufficient wallet points');
-        finalTotal -= pointsToDeduct;
+        // totalAmount passed from client is already post-points deduction; do not deduct twice
         if (finalTotal < 0) throw new Error('Invalid points deduction');
       }
 

@@ -7,7 +7,7 @@ import { useToast } from '../context/ToastContext';
 import { validateCoupon, incrementCouponUsage } from '../data/coupons';
 import OrderSuccessModal from '../components/ui/OrderSuccessModal';
 import { useAuth } from '../context/AuthContext';
-import { getSiteChargesSettings } from '../utils/siteSettings';
+import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 import { State, City } from 'country-state-city';
 import Select from 'react-select';
 
@@ -150,6 +150,14 @@ const CheckoutPage = () => {
           const data = await res.json();
           if (res.ok && data.success) {
             setGeneratedOrderId(cleanOrderId);
+            const verifiedAmount = Number(data.totalAmount || data.orderTotal || data.order?.totalAmount || 0);
+            if (verifiedAmount > 0) {
+              setConfirmedOrderTotal(verifiedAmount);
+            }
+            if (data.order?.shippingAddress) {
+              setConfirmedAddress(data.order.shippingAddress);
+            }
+            setConfirmedPaymentMethod('online');
             setOrderComplete(true);
             clearCart();
             showToast('🎉 Order placed successfully!', 'cart');
@@ -351,6 +359,8 @@ const CheckoutPage = () => {
   // Order Success State
   const [orderComplete, setOrderComplete] = useState(false);
   const [generatedOrderId, setGeneratedOrderId] = useState('');
+  const [confirmedOrderTotal, setConfirmedOrderTotal] = useState(0);
+  const [confirmedPaymentMethod, setConfirmedPaymentMethod] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleApplyCoupon = (codeToApply) => {
@@ -388,21 +398,20 @@ const CheckoutPage = () => {
     };
   }, []);
 
-  const totalItemCourierCharges = items.reduce((acc, item) => {
-    const cType = item.courierType || item.careGuide?.courierType;
-    const rawCharge = item.courierCharge !== undefined ? item.courierCharge : item.careGuide?.courierCharge;
-    const charge = (cType === 'extra' && rawCharge) ? parseFloat(rawCharge) : 0;
-    return acc + (charge * item.quantity);
-  }, 0);
-
-  const subTotalAfterDiscount = Math.max(0, totalPrice - discountAmount);
-  const isFreeDelivery = subTotalAfterDiscount >= Number(chargesSettings.freeShippingThreshold || 999);
-  const baseDeliveryFee = isFreeDelivery ? 0 : Number(chargesSettings.shippingFee || 0);
-  const deliveryFee = totalItemCourierCharges + baseDeliveryFee;
-  const handlingFee = Number(chargesSettings.handlingFee || 0);
-  const gstRate = Number(chargesSettings.gstRate || 0);
-  const isGstExtra = chargesSettings.gstType === 'exclusive';
-  const gstAmount = isGstExtra ? Math.round((subTotalAfterDiscount * gstRate) / 100) : 0;
+  const {
+    subTotalAfterDiscount,
+    deliveryFee,
+    baseDeliveryFee,
+    totalItemCourierCharges,
+    isFreeDelivery,
+    freeShippingThreshold,
+    handlingFee,
+    gstAmount,
+    gstRate,
+    isGstExtra,
+    isCodAvailable,
+    anyItemDisablesCod
+  } = calculateCartCharges(items, chargesSettings, discountAmount);
 
   const grossPayable = subTotalAfterDiscount + gstAmount + deliveryFee + handlingFee;
   const pointsToUse = usePoints ? Math.min(walletBalance, grossPayable) : 0;
@@ -468,9 +477,10 @@ const CheckoutPage = () => {
           items: items.map(item => ({
             productId: item.id,
             name: item.name,
-            price: item.price,
+            price: Number(item.variant?.price || item.price),
             image: item.image,
-            quantity: item.quantity
+            quantity: item.quantity,
+            variant: item.variant
           })),
           shippingAddress: targetAddress,
           paymentMethod: paymentMethod,
@@ -545,8 +555,11 @@ const CheckoutPage = () => {
                     });
                     const verifyData = await verifyRes.json();
                     if (verifyRes.ok && verifyData.success) {
+                      const verifiedAmount = Number(verifyData.totalAmount || verifyData.orderTotal || verifyData.order?.totalAmount || data.totalAmount || finalTotal);
+                      setConfirmedOrderTotal(verifiedAmount);
                       setConfirmedAddress(targetAddress);
                       setGeneratedOrderId(data.orderId || data.id);
+                      setConfirmedPaymentMethod('online');
                       setOrderComplete(true);
                       clearCart();
                       showToast('🎉 Order placed successfully!', 'cart');
@@ -582,8 +595,11 @@ const CheckoutPage = () => {
             setIsSubmitting(false);
           }
         } else {
+          const placedTotal = Number(data.totalAmount !== undefined && data.totalAmount !== null ? data.totalAmount : finalTotal);
+          setConfirmedOrderTotal(placedTotal);
           setConfirmedAddress(targetAddress);
           setGeneratedOrderId(data.orderId || data.id);
+          setConfirmedPaymentMethod(paymentMethod);
           setOrderComplete(true);
           clearCart();
           showToast('🎉 Cash on Delivery Order confirmed! Confirmation message sent on WhatsApp.', 'cart');
@@ -1044,7 +1060,7 @@ const CheckoutPage = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
                     {[
                       { id: 'online', label: 'Online Payment (UPI, Cards, NetBanking)', icon: <CreditCard size={20} /> },
-                      ...(chargesSettings.isCodAvailable ? [{ id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} /> }] : []),
+                      ...(isCodAvailable ? [{ id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} /> }] : []),
                     ].map(pay => (
                       <div
                         key={pay.id}
@@ -1188,45 +1204,32 @@ const CheckoutPage = () => {
                 )}
 
                 {/* GST Tax Line Item */}
-                {gstRate > 0 && (
+                {gstAmount > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <span>GST Tax ({gstRate}%)</span>
+                      <span>Estimated GST</span>
                       <span style={{ fontSize: '0.72rem', color: '#64748B', background: '#F1F5F9', padding: '1px 6px', borderRadius: 4 }}>
                         {isGstExtra ? 'Extra' : 'Included'}
                       </span>
                     </div>
                     <span style={{ fontWeight: 600, color: isGstExtra ? 'var(--text-dark)' : 'var(--text-light)' }}>
-                      {isGstExtra ? `+₹${gstAmount}` : `(₹${Math.round((subTotalAfterDiscount * gstRate) / (100 + gstRate))} incl.)`}
+                      +₹{gstAmount}
                     </span>
-                  </div>
-                )}
-
-                {/* Product Extra Courier Charges */}
-                {totalItemCourierCharges > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#EA580C' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <span>Item Courier Charges</span>
-                      <span style={{ fontSize: '0.7rem', background: '#FFF7ED', padding: '1px 5px', borderRadius: 4, border: '1px solid #FED7AA', fontWeight: 700 }}>
-                        Special Goods Fee
-                      </span>
-                    </div>
-                    <span style={{ fontWeight: 700 }}>+₹{totalItemCourierCharges}</span>
                   </div>
                 )}
 
                 {/* Shipping & Delivery Fee */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <span>Store Delivery Fee</span>
+                    <span>Delivery Fee</span>
                     {isFreeDelivery && (
                       <span style={{ fontSize: '0.72rem', color: 'var(--green-primary)', background: 'var(--green-pale)', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
-                        Free above ₹{chargesSettings.freeShippingThreshold}
+                        Free above ₹{freeShippingThreshold}
                       </span>
                     )}
                   </div>
                   <span style={{ color: isFreeDelivery ? 'var(--green-primary)' : 'var(--text-dark)', fontWeight: 700 }}>
-                    {isFreeDelivery ? 'FREE 🚚' : `+₹${baseDeliveryFee}`}
+                    {isFreeDelivery ? 'FREE 🚚' : `+₹${deliveryFee}`}
                   </span>
                 </div>
 
@@ -1248,7 +1251,7 @@ const CheckoutPage = () => {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-dark)', paddingTop: 10, borderTop: '2px solid var(--border-light)', marginTop: 4 }}>
                   <span>Total Payable</span>
-                  <span style={{ color: 'var(--green-primary)' }}>₹{finalTotal}</span>
+                  <span style={{ color: 'var(--green-primary)' }}>₹{orderComplete && confirmedOrderTotal ? confirmedOrderTotal : finalTotal}</span>
                 </div>
               </div>
             </div>
@@ -1261,9 +1264,9 @@ const CheckoutPage = () => {
       <OrderSuccessModal
         isOpen={orderComplete}
         orderId={generatedOrderId}
-        orderTotal={finalTotal}
+        orderTotal={confirmedOrderTotal || finalTotal}
         address={confirmedAddress || (selectedAddressId === 'new' ? address : (savedAddresses.find(a => a.id === selectedAddressId) || savedAddresses[0] || address))}
-        paymentMethod={paymentMethod}
+        paymentMethod={confirmedPaymentMethod || paymentMethod}
       />
 
       {/* Payment Processing & Gateway Loading Overlay */}

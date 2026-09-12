@@ -203,7 +203,14 @@ export const verifyPayment = async (req, res, next) => {
           console.warn('DB Order Status Update Note:', dbErr.message);
         }
       }
-      res.json({ success: true, orderId: rawDbOrderId, status: orderStatus });
+      res.json({ 
+        success: true, 
+        orderId: order?.orderId || rawDbOrderId, 
+        totalAmount: order?.totalAmount,
+        orderTotal: order?.totalAmount,
+        order,
+        status: orderStatus 
+      });
     } else {
       // Payment was cancelled, dropped, or failed
       if (order && order.paymentStatus !== 'PAID' && ['USER_DROPPED', 'CANCELLED', 'FAILED', 'TERMINATED'].includes(orderStatus)) {
