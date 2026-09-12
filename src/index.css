@@ -2251,6 +2251,13 @@ input:focus, select:focus, textarea:focus {
 
 .form-input:focus { border-color: var(--green-primary); background: var(--white); }
 
+select.form-input {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: normal !important;
+  vertical-align: middle;
+}
+
 .auth-footer { text-align: center; margin-top: 20px; font-size: 0.85rem; color: var(--text-light); }
 .auth-footer a { color: var(--green-primary); font-weight: 600; }
 

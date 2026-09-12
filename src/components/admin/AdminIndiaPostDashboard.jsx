@@ -307,40 +307,81 @@ const AdminIndiaPostDashboard = ({ ordersList = [], fetchOrders }) => {
             Origin: <strong>Sangli (416416)</strong>. Calculate live postage rates under contract billing.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#64748B', marginBottom: 2 }}>Destination PIN</label>
+              <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748B', marginBottom: 4 }}>Destination PIN</label>
               <input
                 type="text"
                 maxLength={6}
                 className="form-input"
                 value={calcDestPin}
                 onChange={e => setCalcDestPin(e.target.value.replace(/\D/g, ''))}
-                style={{ height: 36, fontSize: '0.82rem' }}
+                style={{ height: 40, padding: '0 12px', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                placeholder="6-digit PIN"
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#64748B', marginBottom: 2 }}>Weight (Grams)</label>
+              <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748B', marginBottom: 4 }}>Weight (Grams)</label>
               <input
                 type="number"
                 step={100}
                 className="form-input"
                 value={calcWeight}
                 onChange={e => setCalcWeight(e.target.value)}
-                style={{ height: 36, fontSize: '0.82rem' }}
+                style={{ height: 40, padding: '0 12px', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                placeholder="e.g. 1000"
               />
             </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#64748B', marginBottom: 2 }}>Service</label>
-              <select
-                className="form-input"
-                value={calcService}
-                onChange={e => setCalcService(e.target.value)}
-                style={{ height: 36, fontSize: '0.82rem' }}
+          </div>
+
+          <div style={{ marginBottom: 14 }}>
+            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748B', marginBottom: 6 }}>Postal Service</label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setCalcService('Speed Post')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  height: 40,
+                  borderRadius: 8,
+                  border: calcService === 'Speed Post' ? '2px solid #991B1B' : '1px solid #CBD5E1',
+                  background: calcService === 'Speed Post' ? '#FEF2F2' : '#FFFFFF',
+                  color: calcService === 'Speed Post' ? '#991B1B' : '#475569',
+                  fontWeight: calcService === 'Speed Post' ? 800 : 600,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
               >
-                <option value="Speed Post">Speed Post</option>
-                <option value="Business Parcel">Business Parcel</option>
-              </select>
+                <span>⚡ Speed Post</span>
+                <span style={{ fontSize: '0.65rem', background: calcService === 'Speed Post' ? '#FEE2E2' : '#F1F5F9', color: calcService === 'Speed Post' ? '#991B1B' : '#64748B', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>ET</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCalcService('Business Parcel')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  height: 40,
+                  borderRadius: 8,
+                  border: calcService === 'Business Parcel' ? '2px solid #991B1B' : '1px solid #CBD5E1',
+                  background: calcService === 'Business Parcel' ? '#FEF2F2' : '#FFFFFF',
+                  color: calcService === 'Business Parcel' ? '#991B1B' : '#475569',
+                  fontWeight: calcService === 'Business Parcel' ? 800 : 600,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <span>📦 Business Parcel</span>
+                <span style={{ fontSize: '0.65rem', background: calcService === 'Business Parcel' ? '#FEE2E2' : '#F1F5F9', color: calcService === 'Business Parcel' ? '#991B1B' : '#64748B', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>BP</span>
+              </button>
             </div>
           </div>
 
@@ -349,7 +390,7 @@ const AdminIndiaPostDashboard = ({ ordersList = [], fetchOrders }) => {
             onClick={handleCalculateTariff}
             disabled={calcLoading}
             className="btn btn-primary btn-sm"
-            style={{ width: '100%', background: '#991B1B', borderColor: '#991B1B', height: 36, gap: 6 }}
+            style={{ width: '100%', background: '#991B1B', borderColor: '#991B1B', height: 40, fontSize: '0.85rem', fontWeight: 700, gap: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             {calcLoading ? <RefreshCw size={14} className="spin" /> : <Calculator size={14} />} Calculate Rate
           </button>
