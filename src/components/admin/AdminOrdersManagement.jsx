@@ -309,7 +309,7 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
                           </div>
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.05rem', paddingTop: 8, borderTop: '1px solid rgba(0,0,0,0.1)', marginTop: 6 }}>
-                          <span>Total Amount Paid</span>
+                          <span>Total Amount</span>
                           <span style={{ color: 'var(--green-primary)' }}>₹{selectedOrder.totalAmount}</span>
                         </div>
                         <div style={{ marginTop: 12 }}>

@@ -21,18 +21,38 @@ const ProductCard = ({ product, showAddToCart = true }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
-  const gallery = product?.gallery && product.gallery.length > 0 
-    ? product.gallery 
-    : [product?.image].filter(Boolean);
+  // Normalize gallery: include primary image and all gallery images without duplicates
+  const gallery = (() => {
+    let list = [];
+    if (Array.isArray(product?.gallery)) {
+      list = product.gallery.filter(Boolean);
+    } else if (typeof product?.gallery === 'string') {
+      try {
+        const parsed = JSON.parse(product.gallery);
+        if (Array.isArray(parsed)) list = parsed.filter(Boolean);
+      } catch {
+        if (product.gallery.trim()) list = [product.gallery.trim()];
+      }
+    }
+    if (product?.image && !list.includes(product.image)) {
+      list = [product.image, ...list];
+    } else if (list.length === 0 && product?.image) {
+      list = [product.image];
+    }
+    return list;
+  })();
 
+  // Auto-slide images ONLY when this specific product card is hovered
   useEffect(() => {
-    if (gallery.length > 1 && !isHovered) {
+    if (gallery.length > 1 && isHovered) {
       const interval = setInterval(() => {
         setCurrentImageIndex(prev => (prev + 1) % gallery.length);
-      }, 2000);
+      }, 1200);
       return () => clearInterval(interval);
+    } else if (!isHovered) {
+      setCurrentImageIndex(0);
     }
-  }, [gallery, isHovered]);
+  }, [gallery.length, isHovered]);
 
   const handleAdd = (e) => {
     e.preventDefault();
@@ -61,7 +81,7 @@ const ProductCard = ({ product, showAddToCart = true }) => {
         onMouseLeave={() => setIsHovered(false)}
       >
         <Link to={`/products/${product.slug}`} style={{ textDecoration: 'none', color: 'inherit', display: 'contents' }}>
-          <div className="product-img-wrap">
+          <div className="product-img-wrap" style={{ position: 'relative', overflow: 'hidden' }}>
             {(() => {
               const currentSrc = gallery[currentImageIndex] || product.image;
               const isVid = currentSrc && (currentSrc.startsWith('data:video') || currentSrc.endsWith('.mp4') || currentSrc.endsWith('.webm'));
@@ -83,9 +103,44 @@ const ProductCard = ({ product, showAddToCart = true }) => {
                   height="600"
                   loading="lazy"
                   onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=400&h=400&fit=crop'; }}
+                  style={{ transition: 'opacity 0.2s ease-in-out', objectFit: 'cover' }}
                 />
               );
             })()}
+
+            {/* Slider Dots Indicator when hovered on a product with multiple images */}
+            {gallery.length > 1 && isHovered && (
+              <div 
+                className="product-slider-dots"
+                style={{
+                  position: 'absolute',
+                  bottom: 8,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  display: 'flex',
+                  gap: 4,
+                  zIndex: 3,
+                  background: 'rgba(0, 0, 0, 0.45)',
+                  backdropFilter: 'blur(3px)',
+                  padding: '3px 7px',
+                  borderRadius: 12,
+                  pointerEvents: 'none'
+                }}
+              >
+                {gallery.map((_, idx) => (
+                  <span
+                    key={idx}
+                    style={{
+                      width: idx === currentImageIndex ? 14 : 5,
+                      height: 5,
+                      borderRadius: 4,
+                      background: idx === currentImageIndex ? '#FFFFFF' : 'rgba(255, 255, 255, 0.55)',
+                      transition: 'all 0.25s ease'
+                    }}
+                  />
+                ))}
+              </div>
+            )}
             {(product.badge || product.isComingSoon) && (
               <span 
                 className={`product-badge ${product.badge === 'New' ? 'product-badge-orange' : product.badge === 'Bestseller' || product.badge === 'Top Rated' ? 'product-badge-yellow' : ''}`} 

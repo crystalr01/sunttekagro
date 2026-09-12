@@ -369,7 +369,7 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
               )}
               <div style={{ height: 1, background: '#CBD5E1', margin: '8px 0' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
-                <span>Total Amount Paid</span>
+                <span>Total Amount</span>
                 <span style={{ color: '#166534' }}>₹{finalTotal.toFixed(2)}</span>
               </div>
             </div>
