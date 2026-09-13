@@ -478,7 +478,7 @@ const AdminPage = () => {
     }
   };
   const [announcementText, setAnnouncementText] = useState(() => {
-    return localStorage.getItem('Sunttekagro_admin_announcement') || '🚚 Free Shipping on Orders Above ₹999';
+    return localStorage.getItem('Sunttekagro_admin_announcement') || '🚚 Free Shipping on Orders Above ₹250';
   });
 
   const [chargesSettings, setChargesSettings] = useState(() => getSiteChargesSettings());
@@ -520,6 +520,36 @@ const AdminPage = () => {
       };
     }
   });
+
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+
+  useEffect(() => {
+    const loadServerSettings = async () => {
+      try {
+        const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/settings`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.settings) {
+            if (data.settings.announcementText) {
+              setAnnouncementText(data.settings.announcementText);
+              localStorage.setItem('Sunttekagro_admin_announcement', data.settings.announcementText);
+            }
+            if (data.settings.heroSettings) {
+              setHeroSettings(prev => ({ ...prev, ...data.settings.heroSettings }));
+              localStorage.setItem('Sunttekagro_admin_hero', JSON.stringify(data.settings.heroSettings));
+            }
+            if (data.settings.chargesSettings) {
+              setChargesSettings(prev => ({ ...prev, ...data.settings.chargesSettings }));
+              saveSiteChargesSettings(data.settings.chargesSettings);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load server settings:', err.message);
+      }
+    };
+    loadServerSettings();
+  }, []);
 
   const [editingNav, setEditingNav] = useState(null);
   const [newTopMenu, setNewTopMenu] = useState({ label: '', href: '', megaMenu: false });
@@ -1361,14 +1391,58 @@ const AdminPage = () => {
     showToast(`🗑️ Message deleted!`, 'cart');
   };
 
-  const handleSaveSettings = () => {
+  const handleSaveSettings = async () => {
+    setIsSavingSettings(true);
     try { 
       localStorage.setItem('Sunttekagro_admin_announcement', announcementText); 
       localStorage.setItem('Sunttekagro_admin_hero', JSON.stringify(heroSettings));
       saveSiteChargesSettings(chargesSettings);
       window.dispatchEvent(new Event('settings_updated'));
-    } catch {}
-    showToast(`⚙️ All Settings & Tax/Charges saved!`, 'cart');
+
+      try {
+        await fetch(`${import.meta.env.VITE_API_URL || '/api'}/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            announcementText,
+            heroSettings,
+            chargesSettings
+          })
+        });
+      } catch (apiErr) {
+        console.warn('Backend API save warning:', apiErr.message);
+      }
+      showToast(`⚙️ All Settings & Tax/Charges saved!`, 'success');
+    } catch {
+      showToast(`Error saving settings`, 'error');
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  const handleSaveAnnouncement = async () => {
+    setIsSavingSettings(true);
+    try {
+      localStorage.setItem('Sunttekagro_admin_announcement', announcementText);
+      window.dispatchEvent(new Event('settings_updated'));
+
+      try {
+        await fetch(`${import.meta.env.VITE_API_URL || '/api'}/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            announcementText
+          })
+        });
+      } catch (apiErr) {
+        console.warn('Backend API save warning:', apiErr.message);
+      }
+      showToast(`✅ Announcement banner updated!`, 'success');
+    } catch {
+      showToast(`Error saving announcement`, 'error');
+    } finally {
+      setIsSavingSettings(false);
+    }
   };
 
   const handleExportCSV = () => {
@@ -2701,15 +2775,43 @@ const AdminPage = () => {
           <div style={{ background: '#fff', padding: 16, borderRadius: 12, border: '1px solid var(--border-light)', maxWidth: 600 }}>
             <h2 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 12 }}>⚙️ Site Settings</h2>
             
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 8 }}>Global Announcement Banner</label>
+            <div style={{ marginBottom: 20, background: '#F8FAFC', padding: 14, borderRadius: 10, border: '1px solid #E2E8F0' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1E293B', margin: 0 }}>Global Announcement Banner</label>
+                <button 
+                  type="button"
+                  onClick={handleSaveAnnouncement}
+                  disabled={isSavingSettings}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '6px 14px',
+                    background: '#10523C',
+                    color: '#FFF',
+                    borderRadius: 6,
+                    border: 'none',
+                    fontWeight: 600,
+                    fontSize: '0.75rem',
+                    cursor: isSavingSettings ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 1px 3px rgba(16,82,60,0.2)'
+                  }}
+                >
+                  {isSavingSettings ? 'Saving...' : '💾 Save Announcement'}
+                </button>
+              </div>
               <textarea 
                 value={announcementText}
                 onChange={(e) => setAnnouncementText(e.target.value)}
-                style={{ width: '100%', padding: '10px', border: '1px solid var(--border-light)', borderRadius: 8, fontSize: '0.8rem', minHeight: 60, fontFamily: 'inherit' }}
-                placeholder="Enter announcement text (e.g. 🚚 Free Shipping on Orders Above ₹999)"
+                style={{ width: '100%', padding: '10px', border: '1px solid var(--border-light)', borderRadius: 8, fontSize: '0.85rem', minHeight: 60, fontFamily: 'inherit', background: '#FFF' }}
+                placeholder="Enter announcement text (e.g. 🚚 Free Shipping on Orders Above ₹250)"
               />
-              <p style={{ fontSize: '0.7rem', color: 'var(--text-light)', marginTop: 4 }}>This text is displayed at the very top of the website on every page.</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, flexWrap: 'wrap', gap: 6 }}>
+                <p style={{ fontSize: '0.7rem', color: 'var(--text-light)', margin: 0 }}>This text is displayed at the very top of the website on every page.</p>
+                <span style={{ fontSize: '0.72rem', color: '#10523C', fontWeight: 600, background: '#E8F5E9', padding: '2px 8px', borderRadius: 4 }}>
+                  Active: {announcementText || 'Empty'}
+                </span>
+              </div>
             </div>
 
             <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 12, marginTop: 24, borderBottom: '1px solid var(--border-light)', paddingBottom: 8 }}>🖼️ Hero Banner Settings</h3>
@@ -2807,7 +2909,7 @@ const AdminPage = () => {
                     value={chargesSettings.freeShippingThreshold}
                     onChange={e => setChargesSettings({ ...chargesSettings, freeShippingThreshold: parseFloat(e.target.value) || 0 })}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-light)', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}
-                    placeholder="e.g. 999"
+                    placeholder="e.g. 250"
                   />
                   <p style={{ fontSize: '0.68rem', color: '#64748B', marginTop: 3 }}>Orders at or above this amount get Free Delivery.</p>
                 </div>

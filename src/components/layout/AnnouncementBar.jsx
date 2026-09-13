@@ -4,18 +4,37 @@ import { MapPin, Calendar } from 'lucide-react';
 import InstagramLogo, { INSTAGRAM_URL } from '../ui/InstagramLogo';
 
 const defaultAnnouncements = [
-  { text: '🚚 Free Shipping on Orders Above ₹999', href: '/collections/fertilizers' },
+  { text: '🚚 Free Shipping on Orders Above ₹250', href: '/collections/fertilizers' },
 ];
 
 const AnnouncementBar = () => {
-  const [announcementText, setAnnouncementText] = useState(defaultAnnouncements[0].text);
+  const [announcementText, setAnnouncementText] = useState(() => {
+    try {
+      return localStorage.getItem('Sunttekagro_admin_announcement') || defaultAnnouncements[0].text;
+    } catch {
+      return defaultAnnouncements[0].text;
+    }
+  });
 
   useEffect(() => {
-    const loadSettings = () => {
+    const loadSettings = async () => {
       try {
         const saved = localStorage.getItem('Sunttekagro_admin_announcement');
         if (saved) setAnnouncementText(saved);
-      } catch {}
+
+        const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/settings`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.settings?.announcementText) {
+            setAnnouncementText(data.settings.announcementText);
+            try {
+              localStorage.setItem('Sunttekagro_admin_announcement', data.settings.announcementText);
+            } catch {}
+          }
+        }
+      } catch (err) {
+        // Fallback already in place
+      }
     };
 
     loadSettings();

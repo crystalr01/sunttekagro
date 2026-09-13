@@ -1,0 +1,19 @@
+{
+  "announcementText": "🚚 Free Shipping on Orders Above ₹250",
+  "heroSettings": {
+    "imageUrl": "/images/hero_img.png",
+    "smallTitle": "ORGANIC & CHEMICAL FREE",
+    "mainTitle": "Empower Your Soil With Premium Agricultural Nutrients",
+    "description": "Discover high-yield bio-fertilizers, organic plant tonics, and balanced soil revitalizers specially engineered for Indian agriculture.",
+    "buttonText": "Explore Fertilizers"
+  },
+  "chargesSettings": {
+    "gstEnabled": true,
+    "gstRate": 5,
+    "gstType": "exclusive",
+    "shippingFee": 50,
+    "freeShippingThreshold": 250,
+    "handlingFee": 0,
+    "isCodAvailable": true
+  }
+}

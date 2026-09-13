@@ -5,7 +5,7 @@ export const DEFAULT_CHARGES_SETTINGS = {
   gstRate: 5, // 5% standard for fertilizers/organic products (or 18% configurable)
   gstType: 'exclusive', // 'exclusive' = GST added to subtotal; 'inclusive' = GST included in product MRP
   shippingFee: 50, // Standard delivery fee in ₹
-  freeShippingThreshold: 999, // Orders at or above this get free shipping
+  freeShippingThreshold: 250, // Orders at or above this get free shipping
   handlingFee: 0, // Packaging or handling charge in ₹
   isCodAvailable: true, // COD toggle
 };
@@ -152,7 +152,7 @@ export const calculateCartCharges = (items, chargesSettings = getSiteChargesSett
       baseDeliveryFee: 0,
       totalItemCourierCharges: 0,
       isFreeDelivery: true,
-      freeShippingThreshold: Number(chargesSettings.freeShippingThreshold || 999),
+      freeShippingThreshold: Number(chargesSettings.freeShippingThreshold !== undefined ? chargesSettings.freeShippingThreshold : 250),
       handlingFee: 0,
       gstAmount: 0,
       gstRate: Number(chargesSettings.gstRate || 0),
@@ -172,7 +172,7 @@ export const calculateCartCharges = (items, chargesSettings = getSiteChargesSett
 
   let maxCustomShippingFee = 0;
   let hasProductCustomShipping = false;
-  let minFreeThreshold = Number(chargesSettings.freeShippingThreshold || 999);
+  let minFreeThreshold = Number(chargesSettings.freeShippingThreshold !== undefined ? chargesSettings.freeShippingThreshold : 250);
   let maxHandlingFee = Number(chargesSettings.handlingFee || 0);
   let totalGstAmount = 0;
   let anyItemDisablesCod = false;
