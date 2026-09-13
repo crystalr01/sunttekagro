@@ -599,6 +599,7 @@ export const evaluateCartForGifts = (items = [], subtotal = 0, giftRules = []) =
       }
     }
 
+    if (isEligible) {
       // Prevent duplicate gifts of the same gift product or custom gift name
       const giftKey = rule.giftProductId || rule.giftProductName || rule.name || rule.id;
       if (!addedGiftProductIds.has(giftKey)) {
