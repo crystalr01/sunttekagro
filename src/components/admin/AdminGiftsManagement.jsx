@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   Gift, Plus, Search, Edit2, Trash2, CheckCircle2, AlertCircle,
-  X, Calendar, ArrowRight, ToggleLeft, ToggleRight, Sparkles, Filter
+  X, Calendar, ArrowRight, ToggleLeft, ToggleRight, Sparkles, Filter,
+  ShoppingBag
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 
@@ -449,112 +450,302 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.7)', zIndex: 100020, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <div style={{ background: '#FFFFFF', borderRadius: 16, width: '100%', maxWidth: 580, maxHeight: '92vh', overflowY: 'auto', padding: 24, boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
-            
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(5px)',
+            WebkitBackdropFilter: 'blur(5px)',
+            zIndex: 100020,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false);
+          }}
+        >
+          <div
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 16,
+              width: '100%',
+              maxWidth: 600,
+              maxHeight: '92vh',
+              overflowY: 'auto',
+              boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.05)',
+              display: 'flex',
+              flexDirection: 'column'
+            }}
+          >
             {/* Modal Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: 12, marginBottom: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Gift size={20} color="#15803D" />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                  {editingGift ? 'Edit Gift Rule' : 'Create New Free Gift Rule'}
-                </h3>
+            <div
+              style={{
+                padding: '16px 22px',
+                background: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)',
+                borderBottom: '1px solid #E2E8F0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                position: 'sticky',
+                top: 0,
+                zIndex: 10
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 10,
+                    background: '#DCFCE7',
+                    color: '#15803D',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 2px 6px rgba(22, 163, 74, 0.15)'
+                  }}
+                >
+                  <Gift size={20} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    {editingGift ? 'Edit Free Gift Rule' : 'Create New Free Gift Rule'}
+                  </h3>
+                  <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#64748B' }}>
+                    Configure automatic free gifts based on cart amount or qualifying products
+                  </p>
+                </div>
               </div>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: '#F1F5F9', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                style={{
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '50%',
+                  width: 30,
+                  height: 30,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#64748B',
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#FEE2E2'; e.currentTarget.style.color = '#EF4444'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.color = '#64748B'; }}
+              >
                 <X size={16} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveGift}>
-              {/* Gift Name */}
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                  Gift Rule Name *
+            {/* Modal Form Body */}
+            <form onSubmit={handleSaveGift} style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              
+              {/* 1. Rule Name */}
+              <div>
+                <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                  <span>Rule Display Title <span style={{ color: '#EF4444' }}>*</span></span>
+                  <span style={{ fontSize: '0.7rem', color: '#94A3B8', fontWeight: 400 }}>Customer-facing offer name</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Free Organic Soil Booster on Orders Above ₹2,000"
+                  placeholder="e.g. Free Jade Mini Plant on Orders Above ₹2,000"
                   value={formData.name}
                   onChange={e => setFormData({ ...formData, name: e.target.value })}
-                  style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem' }}
+                  style={{
+                    width: '100%',
+                    height: 38,
+                    padding: '0 12px',
+                    borderRadius: 8,
+                    border: '1.5px solid #CBD5E1',
+                    fontSize: '0.84rem',
+                    color: '#0F172A',
+                    outline: 'none',
+                    transition: 'border-color 0.2s'
+                  }}
+                  onFocus={e => e.target.style.borderColor = 'var(--green-primary)'}
+                  onBlur={e => e.target.style.borderColor = '#CBD5E1'}
                 />
               </div>
 
-              {/* Gift Product Selection (From Existing Products) */}
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                  Select Free Gift Product * (from Products catalog)
-                </label>
-                <select
-                  required
-                  value={formData.giftProductId}
-                  onChange={e => handleGiftProductSelect(e.target.value)}
-                  style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
-                >
-                  <option value="">-- Choose an existing product --</option>
-                  {productsList.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} (MRP ₹{p.price})
-                    </option>
-                  ))}
-                </select>
-                <p style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 3 }}>
-                  This real product will be injected into the customer's cart and order at <strong>₹0.00</strong>.
-                </p>
-              </div>
+              {/* 2. Gift Product & Quantity Row */}
+              <div>
+                <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', gap: 10 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                      Select Free Gift Product <span style={{ color: '#EF4444' }}>*</span>
+                    </label>
+                    <select
+                      required
+                      value={formData.giftProductId}
+                      onChange={e => handleGiftProductSelect(e.target.value)}
+                      style={{
+                        width: '100%',
+                        height: 38,
+                        padding: '0 10px',
+                        borderRadius: 8,
+                        border: '1.5px solid #CBD5E1',
+                        fontSize: '0.82rem',
+                        background: '#FFFFFF',
+                        color: '#0F172A',
+                        outline: 'none'
+                      }}
+                    >
+                      <option value="">-- Choose catalog product --</option>
+                      {productsList.map(p => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} (₹{p.price})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              {/* Gift Quantity */}
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                  Gift Quantity per Eligible Order *
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  value={formData.quantity}
-                  onChange={e => setFormData({ ...formData, quantity: parseInt(e.target.value, 10) || 1 })}
-                  style={{ width: 120, height: 36, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem' }}
-                />
-              </div>
-
-              {/* Gift Rule Type Selector */}
-              <div style={{ marginBottom: 16, background: '#F8FAFC', padding: 14, borderRadius: 10, border: '1px solid #E2E8F0' }}>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, color: '#1E293B', marginBottom: 8 }}>
-                  Rule Condition / Eligibility Type *
-                </label>
-                <div style={{ display: 'flex', gap: 16 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                      Gift Qty <span style={{ color: '#EF4444' }}>*</span>
+                    </label>
                     <input
-                      type="radio"
-                      name="giftType"
-                      value="MIN_AMOUNT_BASED"
-                      checked={formData.giftType === 'MIN_AMOUNT_BASED'}
-                      onChange={() => setFormData({ ...formData, giftType: 'MIN_AMOUNT_BASED' })}
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      value={formData.quantity}
+                      onChange={e => setFormData({ ...formData, quantity: parseInt(e.target.value, 10) || 1 })}
+                      style={{
+                        width: '100%',
+                        height: 38,
+                        padding: '0 10px',
+                        borderRadius: 8,
+                        border: '1.5px solid #CBD5E1',
+                        fontSize: '0.84rem',
+                        textAlign: 'center',
+                        fontWeight: 700
+                      }}
                     />
-                    Fixed Minimum Purchase Amount
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="giftType"
-                      value="PRODUCT_BASED"
-                      checked={formData.giftType === 'PRODUCT_BASED'}
-                      onChange={() => setFormData({ ...formData, giftType: 'PRODUCT_BASED' })}
-                    />
-                    Product-Based (Buy X get Gift)
-                  </label>
+                  </div>
                 </div>
 
-                {/* Sub-form based on Rule Type */}
-                <div style={{ marginTop: 14 }}>
-                  {formData.giftType === 'MIN_AMOUNT_BASED' ? (
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                        Minimum Purchase Amount (₹) *
-                      </label>
+                {/* Selected Gift Visual Chip */}
+                {formData.giftProductId && (
+                  <div
+                    style={{
+                      marginTop: 8,
+                      background: '#F0FDF4',
+                      border: '1px solid #BBF7D0',
+                      borderRadius: 8,
+                      padding: '8px 12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                      {formData.giftProductImage ? (
+                        <img
+                          src={formData.giftProductImage}
+                          alt={formData.giftProductName}
+                          style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', border: '1px solid #86EFAC', flexShrink: 0 }}
+                        />
+                      ) : (
+                        <div style={{ width: 32, height: 32, borderRadius: 6, background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Gift size={16} color="#15803D" />
+                        </div>
+                      )}
+                      <div style={{ overflow: 'hidden' }}>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#166534', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {formData.giftProductName || 'Selected Product'}
+                        </div>
+                        <div style={{ fontSize: '0.7rem', color: '#15803D' }}>
+                          Original: <span style={{ textDecoration: 'line-through' }}>₹{formData.giftProductPrice}</span> → Customer pays: <strong>₹0.00 FREE</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, background: '#DCFCE7', color: '#15803D', border: '1px solid #86EFAC', padding: '2px 8px', borderRadius: 12, whiteSpace: 'nowrap' }}>
+                      🎁 100% FREE GIFT
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Eligibility Condition Card */}
+              <div
+                style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 12,
+                  padding: '12px 14px',
+                  boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.02)'
+                }}
+              >
+                <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8 }}>
+                  Eligibility Condition *
+                </div>
+
+                {/* Modern Segmented Buttons */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, giftType: 'MIN_AMOUNT_BASED' })}
+                    style={{
+                      padding: '9px 12px',
+                      borderRadius: 8,
+                      border: formData.giftType === 'MIN_AMOUNT_BASED' ? '2px solid #16A34A' : '1px solid #CBD5E1',
+                      background: formData.giftType === 'MIN_AMOUNT_BASED' ? '#FFFFFF' : '#F1F5F9',
+                      color: formData.giftType === 'MIN_AMOUNT_BASED' ? '#15803D' : '#64748B',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      boxShadow: formData.giftType === 'MIN_AMOUNT_BASED' ? '0 2px 6px rgba(22,163,74,0.15)' : 'none',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <span>💳 Min Order Value</span>
+                    {formData.giftType === 'MIN_AMOUNT_BASED' && <CheckCircle2 size={14} color="#16A34A" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, giftType: 'PRODUCT_BASED' })}
+                    style={{
+                      padding: '9px 12px',
+                      borderRadius: 8,
+                      border: formData.giftType === 'PRODUCT_BASED' ? '2px solid #2563EB' : '1px solid #CBD5E1',
+                      background: formData.giftType === 'PRODUCT_BASED' ? '#FFFFFF' : '#F1F5F9',
+                      color: formData.giftType === 'PRODUCT_BASED' ? '#1D4ED8' : '#64748B',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      boxShadow: formData.giftType === 'PRODUCT_BASED' ? '0 2px 6px rgba(37,99,235,0.15)' : 'none',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <span>📦 Product-Based Rule</span>
+                    {formData.giftType === 'PRODUCT_BASED' && <CheckCircle2 size={14} color="#2563EB" />}
+                  </button>
+                </div>
+
+                {/* Sub-form based on condition */}
+                {formData.giftType === 'MIN_AMOUNT_BASED' ? (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                      Minimum Cart Subtotal Required (₹) <span style={{ color: '#EF4444' }}>*</span>
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: 12, top: 9, fontWeight: 700, color: '#64748B', fontSize: '0.85rem' }}>₹</span>
                       <input
                         type="number"
                         min="1"
@@ -563,39 +754,59 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                         placeholder="e.g. 2000"
                         value={formData.minAmount}
                         onChange={e => setFormData({ ...formData, minAmount: parseFloat(e.target.value) || 0 })}
-                        style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem' }}
+                        style={{
+                          width: '100%',
+                          height: 38,
+                          paddingLeft: 28,
+                          paddingRight: 10,
+                          borderRadius: 8,
+                          border: '1.5px solid #CBD5E1',
+                          fontSize: '0.85rem',
+                          fontWeight: 700,
+                          color: '#0F172A',
+                          background: '#FFFFFF'
+                        }}
                       />
-                      <p style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 3 }}>
-                        Customer receives the free gift automatically when cart reaches or exceeds this amount.
-                      </p>
                     </div>
-                  ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
+                    <p style={{ fontSize: '0.7rem', color: '#64748B', margin: '4px 0 0 0' }}>
+                      Customer qualifies automatically when the cart subtotal reaches or exceeds ₹{Number(formData.minAmount || 0).toLocaleString('en-IN')}.
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr', gap: 10 }}>
                       <div>
                         <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                          Select Trigger Qualifying Product *
+                          Select Trigger Product to Buy <span style={{ color: '#EF4444' }}>*</span>
                         </label>
                         <select
                           required
                           value={formData.triggerProductId}
                           onChange={e => handleTriggerProductSelect(e.target.value)}
-                          style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
+                          style={{
+                            width: '100%',
+                            height: 38,
+                            padding: '0 10px',
+                            borderRadius: 8,
+                            border: '1.5px solid #CBD5E1',
+                            fontSize: '0.82rem',
+                            background: '#FFFFFF',
+                            color: '#0F172A',
+                            outline: 'none'
+                          }}
                         >
-                          <option value="">-- Choose trigger product --</option>
+                          <option value="">-- Select qualifying product --</option>
                           {productsList.map(p => (
                             <option key={p.id} value={p.id}>
                               {p.name} (₹{p.price})
                             </option>
                           ))}
                         </select>
-                        <p style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 3 }}>
-                          Customer must purchase this product to qualify for the gift.
-                        </p>
                       </div>
 
                       <div>
                         <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                          Min Qty (Count) to Buy *
+                          Min Qty (Count) <span style={{ color: '#EF4444' }}>*</span>
                         </label>
                         <input
                           type="number"
@@ -603,79 +814,165 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                           required
                           value={formData.triggerProductMinQty || 1}
                           onChange={e => setFormData({ ...formData, triggerProductMinQty: Math.max(1, parseInt(e.target.value, 10) || 1) })}
-                          style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
-                          placeholder="e.g. 3"
+                          style={{
+                            width: '100%',
+                            height: 38,
+                            padding: '0 10px',
+                            borderRadius: 8,
+                            border: '1.5px solid #CBD5E1',
+                            fontSize: '0.84rem',
+                            textAlign: 'center',
+                            fontWeight: 700,
+                            background: '#FFFFFF'
+                          }}
+                          placeholder="3"
                         />
-                        <p style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 3 }}>
-                          Unlock gift after buying this count (e.g. 3).
-                        </p>
                       </div>
                     </div>
-                  )}
-                </div>
+
+                    {/* Trigger product selected chip */}
+                    {formData.triggerProductId && (
+                      <div
+                        style={{
+                          marginTop: 8,
+                          background: '#EFF6FF',
+                          border: '1px solid #BFDBFE',
+                          borderRadius: 8,
+                          padding: '6px 10px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          fontSize: '0.73rem',
+                          color: '#1E40AF'
+                        }}
+                      >
+                        <ShoppingBag size={14} color="#2563EB" />
+                        <span>
+                          Customer must buy at least <strong>{formData.triggerProductMinQty || 1} unit(s)</strong> of <strong>{formData.triggerProductName || 'this product'}</strong> to unlock the free gift.
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
-              {/* Validity Window */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
+              {/* 4. Validity Window & Instant Enable */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.1fr', gap: 10, alignItems: 'center' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                  <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', marginBottom: 3 }}>
                     Start Date (Optional)
                   </label>
                   <input
                     type="date"
                     value={formData.startDate}
                     onChange={e => setFormData({ ...formData, startDate: e.target.value })}
-                    style={{ width: '100%', height: 36, padding: '0 8px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.8rem' }}
+                    style={{ width: '100%', height: 34, padding: '0 6px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: '0.78rem' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                  <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', marginBottom: 3 }}>
                     End Date (Optional)
                   </label>
                   <input
                     type="date"
                     value={formData.endDate}
                     onChange={e => setFormData({ ...formData, endDate: e.target.value })}
-                    style={{ width: '100%', height: 36, padding: '0 8px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.8rem' }}
+                    style={{ width: '100%', height: 34, padding: '0 6px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: '0.78rem' }}
                   />
                 </div>
-              </div>
-
-              {/* Status Toggle */}
-              <div style={{ marginBottom: 18 }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={formData.isActive}
-                    onChange={e => setFormData({ ...formData, isActive: e.target.checked })}
-                    style={{ width: 16, height: 16, cursor: 'pointer' }}
-                  />
-                  <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1E293B' }}>
-                    Enable this gift rule immediately
-                  </span>
-                </label>
-              </div>
-
-              {/* Live Preview Card */}
-              <div style={{ background: '#F0FDF4', border: '1px dashed #86EFAC', borderRadius: 10, padding: 12, marginBottom: 20 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', fontWeight: 700, color: '#15803D', marginBottom: 4 }}>
-                  <Sparkles size={14} /> CUSTOMER EXPERIENCE PREVIEW:
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', marginBottom: 3 }}>
+                    Rule Status
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, isActive: !formData.isActive })}
+                    style={{
+                      width: '100%',
+                      height: 34,
+                      borderRadius: 6,
+                      border: formData.isActive ? '1px solid #86EFAC' : '1px solid #E2E8F0',
+                      background: formData.isActive ? '#F0FDF4' : '#F8FAFC',
+                      color: formData.isActive ? '#15803D' : '#64748B',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6
+                    }}
+                  >
+                    {formData.isActive ? (
+                      <>
+                        <CheckCircle2 size={13} color="#16A34A" />
+                        <span>● Active</span>
+                      </>
+                    ) : (
+                      <span>⏸ Paused</span>
+                    )}
+                  </button>
                 </div>
-                <div style={{ fontSize: '0.82rem', color: '#166534', fontWeight: 600 }}>
-                  {formData.giftType === 'PRODUCT_BASED' ? (
-                    <>When customer buys <strong>{formData.triggerProductMinQty || 1} or more units of "{formData.triggerProductName || 'Trigger Product'}"</strong>, they automatically get <strong>{formData.quantity}x "{formData.giftProductName || 'Gift Product'}"</strong> as a <strong>FREE GIFT (₹0)</strong>!</>
-                  ) : (
-                    <>When customer purchases for <strong>₹{Number(formData.minAmount || 0).toLocaleString('en-IN')} or more</strong>, they automatically receive <strong>{formData.quantity}x "{formData.giftProductName || 'Gift Product'}"</strong> as a <strong>FREE GIFT (₹0)</strong>!</>
-                  )}
+              </div>
+
+              {/* 5. Live Customer Experience Preview Card */}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',
+                  border: '1px solid #86EFAC',
+                  borderRadius: 10,
+                  padding: '10px 14px',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 10
+                }}
+              >
+                <div style={{ width: 26, height: 26, borderRadius: 6, background: '#16A34A', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
+                  <Sparkles size={14} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#15803D', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 2 }}>
+                    Live Customer Experience Preview
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: '#166534', lineHeight: 1.4 }}>
+                    {formData.giftType === 'PRODUCT_BASED' ? (
+                      <>
+                        When a customer adds <strong>{formData.triggerProductMinQty || 1}+ unit(s)</strong> of <strong>"{formData.triggerProductName || 'Trigger Product'}"</strong> to their cart, <strong>{formData.quantity}x "{formData.giftProductName || 'Gift Product'}"</strong> is automatically added as a <strong>FREE GIFT (₹0.00)</strong>.
+                      </>
+                    ) : (
+                      <>
+                        When a customer's cart subtotal reaches <strong>₹{Number(formData.minAmount || 0).toLocaleString('en-IN')} or more</strong>, <strong>{formData.quantity}x "{formData.giftProductName || 'Gift Product'}"</strong> is automatically added as a <strong>FREE GIFT (₹0.00)</strong>.
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Modal Actions */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid #E2E8F0', paddingTop: 14 }}>
+              {/* Modal Footer Actions */}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  alignItems: 'center',
+                  gap: 10,
+                  borderTop: '1px solid #E2E8F0',
+                  paddingTop: 12,
+                  marginTop: 4
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#FFF', fontSize: '0.84rem', fontWeight: 600, cursor: 'pointer' }}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: 8,
+                    border: '1px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    color: '#475569',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
                 >
                   Cancel
                 </button>
@@ -683,14 +980,29 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                   type="submit"
                   disabled={isSubmitting}
                   className="btn btn-primary"
-                  style={{ padding: '8px 20px', borderRadius: 8, fontSize: '0.84rem', fontWeight: 700, cursor: isSubmitting ? 'wait' : 'pointer' }}
+                  style={{
+                    padding: '8px 22px',
+                    borderRadius: 8,
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    cursor: isSubmitting ? 'wait' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6
+                  }}
                 >
-                  {isSubmitting ? 'Saving...' : (editingGift ? 'Update Gift Rule' : 'Create Gift Rule')}
+                  {isSubmitting ? (
+                    'Saving...'
+                  ) : (
+                    <>
+                      <Gift size={15} />
+                      <span>{editingGift ? 'Update Gift Rule' : 'Save & Activate Gift'}</span>
+                    </>
+                  )}
                 </button>
               </div>
 
             </form>
-
           </div>
         </div>
       )}
