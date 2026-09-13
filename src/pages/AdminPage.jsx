@@ -19,6 +19,7 @@ import AdminOrdersManagement from '../components/admin/AdminOrdersManagement';
 import AdminQRCodesManagement from '../components/admin/AdminQRCodesManagement';
 import AdminSalesReports from '../components/admin/AdminSalesReports';
 import AdminIndiaPostDashboard from '../components/admin/AdminIndiaPostDashboard';
+import OrderInvoiceModal from '../components/ui/OrderInvoiceModal';
 import { getSiteChargesSettings, saveSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
 
 const initialOffersData = [
@@ -4309,80 +4310,13 @@ const AdminPage = () => {
         </div>
       )}
 
-      {/* Invoice Modal */}
+      {/* Official GST Tax Invoice Modal */}
       {selectedInvoice && (
-        <div className="cart-overlay open" style={{ zIndex: 1700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={(e) => { if (e.target === e.currentTarget) setSelectedInvoice(null); }}>
-          <div className="auth-card" style={{ maxWidth: 600, width: '100%', position: 'relative', padding: 30 }}>
-            <button onClick={() => setSelectedInvoice(null)} style={{ position: 'absolute', top: 16, right: 16, background: 'var(--green-pale)', border: 'none', borderRadius: '50%', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-              <X size={16} />
-            </button>
-            <div style={{ borderBottom: '2px solid var(--green-primary)', paddingBottom: 12, marginBottom: 20 }}>
-              <h2 style={{ fontFamily: 'var(--font-display)', color: 'var(--green-primary)', margin: 0, fontSize: '1.4rem' }}>Sunttekagro <span style={{ color: '#FF6A00' }}>AGRO</span> — Official Tax Invoice</h2>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: '0.8rem', color: 'var(--text-light)', fontWeight: 600 }}>
-                <span>Order #{selectedInvoice.orderId}</span>
-                <span>Date: {new Date(selectedInvoice.createdAt || selectedInvoice.date).toLocaleDateString()}</span>
-              </div>
-            </div>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, fontSize: '0.85rem', lineHeight: 1.6, marginBottom: 20 }}>
-              <div>
-                <h3 style={{ fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 8, borderBottom: '1px solid var(--border-light)', paddingBottom: 4 }}>Billed To:</h3>
-                <p style={{ margin: 0 }}><strong>Name:</strong> {selectedInvoice.shippingAddress?.name || selectedInvoice.user?.name || 'Customer'}</p>
-                <p style={{ margin: 0 }}><strong>Phone:</strong> {selectedInvoice.shippingAddress?.phone || selectedInvoice.user?.phone || 'N/A'}</p>
-                <p style={{ margin: 0 }}><strong>Email:</strong> {selectedInvoice.shippingAddress?.email || selectedInvoice.user?.email || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 style={{ fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 8, borderBottom: '1px solid var(--border-light)', paddingBottom: 4 }}>Shipping Address:</h3>
-                <p style={{ margin: 0 }}>
-                  {selectedInvoice.shippingAddress?.street ? (
-                    <>
-                      {selectedInvoice.shippingAddress.street}<br/>
-                      {selectedInvoice.shippingAddress.city}, {selectedInvoice.shippingAddress.state}<br/>
-                      Pincode: {selectedInvoice.shippingAddress.pincode}
-                    </>
-                  ) : selectedInvoice.address || 'Address not provided'}
-                </p>
-              </div>
-            </div>
-
-            <div style={{ marginBottom: 20 }}>
-              <h3 style={{ fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 8, borderBottom: '1px solid var(--border-light)', paddingBottom: 4 }}>Order Items:</h3>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '2px solid var(--border-light)', textAlign: 'left' }}>
-                    <th style={{ padding: '8px 4px' }}>Product</th>
-                    <th style={{ padding: '8px 4px', textAlign: 'center' }}>Qty</th>
-                    <th style={{ padding: '8px 4px', textAlign: 'right' }}>Price</th>
-                    <th style={{ padding: '8px 4px', textAlign: 'right' }}>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(selectedInvoice.items || []).map((item, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid var(--border-light)' }}>
-                      <td style={{ padding: '8px 4px' }}>{item.name}</td>
-                      <td style={{ padding: '8px 4px', textAlign: 'center' }}>{item.quantity}</td>
-                      <td style={{ padding: '8px 4px', textAlign: 'right' }}>₹{item.price}</td>
-                      <td style={{ padding: '8px 4px', textAlign: 'right' }}>₹{item.price * item.quantity}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.9rem', marginBottom: 20, padding: '12px', background: 'var(--green-pale)', borderRadius: 8 }}>
-              <div>
-                <p style={{ margin: 0 }}><strong>Payment Method:</strong> {selectedInvoice.paymentMethod?.toUpperCase()} ({selectedInvoice.paymentStatus || (selectedInvoice.paymentMethod?.toLowerCase() === 'cod' ? 'PENDING' : 'PENDING')})</p>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <p style={{ margin: 0, fontSize: '1.1rem' }}><strong>Total Amount:</strong> <strong style={{ color: 'var(--green-primary)' }}>₹{selectedInvoice.totalAmount}</strong></p>
-              </div>
-            </div>
-
-            <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '12px' }} onClick={() => window.print()}>
-              <Printer size={16} style={{ marginRight: 8 }} /> Print Invoice
-            </button>
-          </div>
-        </div>
+        <OrderInvoiceModal
+          order={selectedInvoice}
+          isOpen={Boolean(selectedInvoice)}
+          onClose={() => setSelectedInvoice(null)}
+        />
       )}
 
       {/* Add Offer Modal */}

@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Printer, X, ShieldCheck, Download, FileText } from 'lucide-react';
 import { parseAddress } from '../../utils/addressUtils';
 
 const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
+  const [isDownloading, setIsDownloading] = useState(false);
+
   if (!isOpen || !order) return null;
 
   const parsedAddress = parseAddress(order.shippingAddress, order.user);
@@ -37,6 +39,62 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
   const points = Number(order.pointsUsed || 0);
   const finalTotal = Number(order.totalAmount || (subtotal + gstAmount + deliveryFee + handlingFee - discountAmount - points));
 
+  const handleDownloadPDF = async () => {
+    const printContent = document.getElementById('printable-invoice');
+    if (!printContent) return;
+
+    setIsDownloading(true);
+    try {
+      const html2canvasModule = await import('html2canvas');
+      const html2canvas = html2canvasModule.default || html2canvasModule;
+      const { jsPDF } = await import('jspdf');
+
+      const canvas = await html2canvas(printContent, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#FFFFFF',
+        windowWidth: 800
+      });
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      let pdfWidth = 210;
+      let pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      if (pdfHeight > 285 && pdfHeight < 360) {
+        const ratio = 280 / pdfHeight;
+        pdfWidth = pdfWidth * ratio;
+        pdfHeight = 280;
+        const xOffset = (210 - pdfWidth) / 2;
+        pdf.addImage(imgData, 'JPEG', xOffset, 8, pdfWidth, pdfHeight);
+      } else if (pdfHeight > 297) {
+        let position = 0;
+        const pageHeight = 295;
+        let heightLeft = pdfHeight;
+
+        pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, pdfHeight);
+        heightLeft -= pageHeight;
+
+        while (heightLeft > 0) {
+          position = heightLeft - pdfHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, pdfHeight);
+          heightLeft -= pageHeight;
+        }
+      } else {
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+      }
+
+      pdf.save(`Tax-Invoice-${(order.orderId || order.id || 'order').replace(/[^a-zA-Z0-9-_]/g, '_')}.pdf`);
+    } catch (err) {
+      console.error('PDF generation error, falling back to print window:', err);
+      handlePrint();
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   const handlePrint = () => {
     const printContent = document.getElementById('printable-invoice');
     if (!printContent) {
@@ -56,7 +114,7 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
         <head>
           <title>Tax Invoice - ${order.orderId || order.id}</title>
           <style>
-            @page { size: A4 portrait; margin: 12mm; }
+            @page { size: A4 portrait; margin: 10mm; }
             body { 
               font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
               margin: 0; 
@@ -75,10 +133,14 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
             ${printContent.innerHTML}
           </div>
           <script>
+            window.onafterprint = function() {
+              window.close();
+            };
             window.onload = function() {
               window.focus();
-              window.print();
-              setTimeout(() => { window.close(); }, 800);
+              setTimeout(function() {
+                window.print();
+              }, 300);
             };
           </script>
         </body>
@@ -146,6 +208,29 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button
               type="button"
+              onClick={handleDownloadPDF}
+              disabled={isDownloading}
+              style={{
+                background: '#0284C7',
+                color: '#FFFFFF',
+                border: 'none',
+                padding: '7px 14px',
+                borderRadius: 8,
+                fontWeight: 700,
+                fontSize: '0.8rem',
+                cursor: isDownloading ? 'wait' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 2px 8px rgba(2, 132, 199, 0.25)',
+                transition: 'all 0.15s ease'
+              }}
+              title="Download official PDF copy directly"
+            >
+              <Download size={15} /> {isDownloading ? 'Saving PDF...' : 'Download PDF'}
+            </button>
+            <button
+              type="button"
               onClick={handlePrint}
               style={{
                 background: '#15803D',
@@ -161,6 +246,7 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
                 gap: 6,
                 boxShadow: '0 2px 8px rgba(21, 128, 61, 0.25)'
               }}
+              title="Open Print dialog or Save as PDF"
             >
               <Printer size={15} /> Print / Save PDF
             </button>
@@ -303,7 +389,13 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={5} style={{ padding: 14, textAlign: 'center', color: '#64748B' }}>No individual item records available.</td>
+                    <td style={{ padding: '10px 10px', color: '#64748B' }}>1</td>
+                    <td style={{ padding: '10px 10px', fontWeight: 600, color: '#0F172A' }}>
+                      {order.itemDescription || order.name || 'Agro Products Order'}
+                    </td>
+                    <td style={{ padding: '10px 10px', textAlign: 'center', fontWeight: 600 }}>{order.itemsCount || 1}</td>
+                    <td style={{ padding: '10px 10px', textAlign: 'right', fontWeight: 600 }}>₹{Number(order.totalAmount || 0).toFixed(2)}</td>
+                    <td style={{ padding: '10px 10px', textAlign: 'right', fontWeight: 800, color: '#166534' }}>₹{Number(order.totalAmount || 0).toFixed(2)}</td>
                   </tr>
                 )}
               </tbody>
