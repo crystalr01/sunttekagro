@@ -15,55 +15,69 @@ import Select from 'react-select';
 const customSelectStyles = {
   control: (provided, state) => ({
     ...provided,
-    minHeight: '44px',
-    height: '44px',
-    borderColor: state.isFocused ? '#FF6A00' : '#E2E8F0',
+    minHeight: '40px',
+    height: '40px',
+    borderColor: state.isFocused ? '#FF6A00' : '#CBD5E1',
     boxShadow: state.isFocused ? '0 0 0 3px rgba(255, 106, 0, 0.12)' : 'none',
     '&:hover': {
-      borderColor: state.isFocused ? '#FF6A00' : '#CBD5E1'
+      borderColor: state.isFocused ? '#FF6A00' : '#94A3B8'
     },
     backgroundColor: '#FFFFFF',
-    borderRadius: '10px',
-    fontSize: '0.9rem',
+    borderRadius: '8px',
+    fontSize: '0.86rem',
     fontWeight: 500,
     fontFamily: 'inherit',
-    transition: 'all 0.2s ease'
+    transition: 'all 0.15s ease'
   }),
   valueContainer: (provided) => ({
     ...provided,
-    padding: '0 12px',
-    height: '44px'
+    padding: '0 10px',
+    height: '40px',
+    display: 'flex',
+    alignItems: 'center'
   }),
   input: (provided) => ({
     ...provided,
     margin: 0,
     padding: 0,
-    color: '#0F172A'
+    color: '#0F172A',
+    fontSize: '0.86rem'
   }),
   placeholder: (provided) => ({
     ...provided,
     color: '#94A3B8',
-    fontSize: '0.88rem',
+    fontSize: '0.84rem',
     fontWeight: 400
   }),
   singleValue: (provided) => ({
     ...provided,
     color: '#0F172A',
-    fontSize: '0.9rem',
-    fontWeight: 500
+    fontSize: '0.86rem',
+    fontWeight: 500,
+    maxWidth: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap'
   }),
   indicatorsContainer: (provided) => ({
     ...provided,
-    height: '44px'
+    height: '40px'
   }),
+  dropdownIndicator: (provided) => ({
+    ...provided,
+    padding: '0 8px',
+    color: '#64748B'
+  }),
+  indicatorSeparator: () => ({ display: 'none' }),
+  clearIndicator: () => ({ display: 'none' }),
   option: (provided, state) => ({
     ...provided,
     backgroundColor: state.isSelected ? '#FF6A00' : state.isFocused ? '#FFF6E9' : '#FFFFFF',
     color: state.isSelected ? '#FFFFFF' : '#0F172A',
-    fontSize: '0.88rem',
+    fontSize: '0.84rem',
     fontWeight: state.isSelected ? 700 : 500,
     cursor: 'pointer',
-    padding: '10px 14px',
+    padding: '8px 12px',
     '&:active': {
       backgroundColor: '#FF6A00',
       color: '#FFFFFF'
@@ -72,11 +86,11 @@ const customSelectStyles = {
   menu: (provided) => ({
     ...provided,
     zIndex: 9999,
-    borderRadius: '12px',
+    borderRadius: '10px',
     overflow: 'hidden',
-    boxShadow: '0 12px 30px rgba(0,0,0,0.12)',
+    boxShadow: '0 10px 25px rgba(0,0,0,0.12)',
     border: '1px solid #E2E8F0',
-    marginTop: '6px'
+    marginTop: '4px'
   }),
   menuPortal: base => ({ ...base, zIndex: 9999 })
 };
@@ -991,9 +1005,8 @@ const CheckoutPage = () => {
                         <Plus size={15} /> + Add New Address
                       </button>
                     </div>
-
-                    {savedAddresses.length > 0 ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {savedAddresses.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
                         {savedAddresses.map(addr => {
                           const isSelected = selectedAddressId === addr.id;
                           return (
@@ -1001,103 +1014,99 @@ const CheckoutPage = () => {
                               key={addr.id}
                               onClick={() => setSelectedAddressId(addr.id)}
                               style={{
-                                padding: '18px 20px',
-                                borderRadius: 'var(--radius-lg)',
-                                border: isSelected ? '2px solid var(--green-primary)' : '1px solid var(--border-light)',
-                                background: isSelected ? 'var(--green-pale)' : '#FFFFFF',
+                                padding: '14px 16px',
+                                borderRadius: '12px',
+                                border: isSelected ? '2px solid #FF6A00' : '1px solid #E2E8F0',
+                                background: isSelected ? '#FFF9F5' : '#FFFFFF',
                                 cursor: 'pointer',
                                 transition: 'all 0.2s ease',
-                                boxShadow: isSelected ? '0 4px 16px rgba(11, 71, 54, 0.08)' : '0 2px 4px rgba(0,0,0,0.02)',
+                                boxShadow: isSelected ? '0 3px 12px rgba(255, 106, 0, 0.08)' : '0 1px 3px rgba(0,0,0,0.02)',
                                 position: 'relative'
                               }}
                             >
-                              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flex: 1 }}>
+                              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flex: 1 }}>
                                   <div style={{
-                                    width: 20,
-                                    height: 20,
+                                    width: 18,
+                                    height: 18,
                                     borderRadius: '50%',
-                                    border: isSelected ? '6px solid var(--green-primary)' : '2px solid var(--border)',
+                                    border: isSelected ? '5px solid #FF6A00' : '2px solid #CBD5E1',
                                     background: '#FFF',
                                     marginTop: 2,
                                     flexShrink: 0,
                                     transition: 'all 0.2s'
                                   }} />
                                   <div style={{ flex: 1 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                                      <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-dark)' }}>{addr.name}</span>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
+                                      <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0F172A' }}>{addr.name}</span>
                                       <span style={{
-                                        fontSize: '0.7rem',
-                                        fontWeight: 800,
+                                        fontSize: '0.68rem',
+                                        fontWeight: 700,
                                         textTransform: 'uppercase',
                                         background: addr.type === 'Home' ? '#E0F2FE' : addr.type === 'Work' ? '#FEF3C7' : '#F3E8FF',
                                         color: addr.type === 'Home' ? '#0369A1' : addr.type === 'Work' ? '#B45309' : '#6B21A8',
-                                        padding: '3px 10px',
-                                        borderRadius: 12
+                                        padding: '2px 8px',
+                                        borderRadius: 8
                                       }}>
                                         {addr.type || 'Home'}
                                       </span>
                                       {addr.isDefault && (
-                                        <span style={{ fontSize: '0.68rem', fontWeight: 800, background: 'var(--green-primary)', color: '#FFF', padding: '3px 10px', borderRadius: 12 }}>
+                                        <span style={{ fontSize: '0.65rem', fontWeight: 700, background: '#10B981', color: '#FFF', padding: '2px 8px', borderRadius: 8 }}>
                                           DEFAULT
                                         </span>
                                       )}
                                     </div>
-                                    <div style={{ fontSize: '0.86rem', color: 'var(--text-medium)', lineHeight: 1.5 }}>
+                                    <div style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.4 }}>
                                       {addr.flatNo && `${addr.flatNo}, `}{addr.street}<br />
-                                      {addr.city}, {addr.state} — <strong style={{ color: 'var(--text-dark)' }}>{addr.zip || addr.pincode}</strong>
+                                      {addr.city}, {addr.state} — <strong style={{ color: '#0F172A' }}>{addr.zip || addr.pincode}</strong>
                                     </div>
-                                    <div style={{ fontSize: '0.82rem', color: 'var(--text-medium)', marginTop: 6, fontWeight: 600 }}>
+                                    <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: 4, fontWeight: 600 }}>
                                       📱 {addr.mobile || addr.phone}
                                     </div>
                                   </div>
                                 </div>
 
                                 {/* Actions: Edit & Delete */}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                   <button
                                     type="button"
                                     onClick={(e) => handleOpenEditAddress(addr, e)}
                                     style={{
                                       background: '#FFF',
-                                      border: '1px solid var(--border)',
-                                      color: 'var(--green-primary)',
-                                      borderRadius: 8,
-                                      padding: '6px 12px',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 700,
+                                      border: '1px solid #E2E8F0',
+                                      color: '#475569',
+                                      borderRadius: 6,
+                                      padding: '4px 8px',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 600,
                                       cursor: 'pointer',
                                       display: 'flex',
                                       alignItems: 'center',
-                                      gap: 4,
-                                      transition: 'all 0.2s',
-                                      boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                      gap: 4
                                     }}
                                     title="Edit Address"
                                   >
-                                    <Edit2 size={13} /> Edit
+                                    <Edit2 size={12} /> Edit
                                   </button>
                                   <button
                                     type="button"
                                     onClick={(e) => handleDeleteAddress(addr.id, e)}
                                     style={{
                                       background: '#FFF',
-                                      border: '1px solid #FCA5A5',
+                                      border: '1px solid #FECACA',
                                       color: '#DC2626',
-                                      borderRadius: 8,
-                                      padding: '6px 12px',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 700,
+                                      borderRadius: 6,
+                                      padding: '4px 8px',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 600,
                                       cursor: 'pointer',
                                       display: 'flex',
                                       alignItems: 'center',
-                                      gap: 4,
-                                      transition: 'all 0.2s',
-                                      boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                      gap: 4
                                     }}
                                     title="Delete Address"
                                   >
-                                    <Trash2 size={13} /> Delete
+                                    <Trash2 size={12} />
                                   </button>
                                 </div>
                               </div>
@@ -1109,66 +1118,41 @@ const CheckoutPage = () => {
                         <div
                           onClick={() => setSelectedAddressId('new')}
                           style={{
-                            padding: '16px 20px',
-                            borderRadius: 'var(--radius-lg)',
-                            border: selectedAddressId === 'new' ? '2px solid var(--green-primary)' : '1.5px dashed var(--border)',
-                            background: selectedAddressId === 'new' ? 'var(--green-pale)' : '#FFF',
+                            padding: '12px 16px',
+                            borderRadius: '12px',
+                            border: selectedAddressId === 'new' ? '2px solid #FF6A00' : '1.5px dashed #CBD5E1',
+                            background: selectedAddressId === 'new' ? '#FFF9F5' : '#FFF',
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 12,
+                            gap: 10,
                             transition: 'all 0.2s ease'
                           }}
                         >
                           <div style={{
-                            width: 20,
-                            height: 20,
+                            width: 18,
+                            height: 18,
                             borderRadius: '50%',
-                            border: selectedAddressId === 'new' ? '6px solid var(--green-primary)' : '2px solid var(--border)',
+                            border: selectedAddressId === 'new' ? '5px solid #FF6A00' : '2px solid #CBD5E1',
                             background: '#FFF',
                             flexShrink: 0
                           }} />
-                          <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <Plus size={16} color="var(--green-primary)" /> Enter New Shipping Address Manually
+                          <span style={{ fontWeight: 700, fontSize: '0.86rem', color: '#0F172A', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <Plus size={15} color="#FF6A00" /> Enter New Address
                           </span>
                         </div>
-                      </div>
-                    ) : (
-                      <div
-                        onClick={() => setSelectedAddressId('new')}
-                        style={{
-                          padding: '16px 20px',
-                          borderRadius: 'var(--radius-lg)',
-                          border: '2px solid var(--green-primary)',
-                          background: 'var(--green-pale)',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 12
-                        }}
-                      >
-                        <div style={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          border: '6px solid var(--green-primary)',
-                          background: '#FFF',
-                          flexShrink: 0
-                        }} />
-                        <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)' }}>
-                          Enter New Shipping Address Details
-                        </span>
                       </div>
                     )}
                   </div>
 
                   {selectedAddressId === 'new' && (
                     <div className="checkout-address-section">
-                      <h3 className="checkout-address-header">
-                        <MapPin size={18} color="#FF6A00" />
-                        New Address Details
-                      </h3>
+                      <div className="checkout-address-header">
+                        <MapPin size={16} color="#FF6A00" />
+                        <span>{savedAddresses.length > 0 ? 'New Delivery Address' : 'Delivery Address'}</span>
+                      </div>
 
+                      {/* Row 1: Full Name */}
                       <div className="checkout-form-group">
                         <label className="checkout-form-label" htmlFor="chk-name">
                           Full Name <span className="req">*</span>
@@ -1179,25 +1163,31 @@ const CheckoutPage = () => {
                           className="checkout-form-input"
                           value={address.name}
                           onChange={e => setAddress({ ...address, name: e.target.value })}
-                          placeholder="e.g. Rameshwar Shinde"
+                          placeholder="Enter your full name"
                           required
                         />
                       </div>
 
+                      {/* Row 2: Phone & Email */}
                       <div className="checkout-form-row-2">
                         <div className="checkout-form-group">
                           <label className="checkout-form-label" htmlFor="chk-phone">
                             Mobile Phone <span className="req">*</span>
                           </label>
-                          <input
-                            id="chk-phone"
-                            type="tel"
-                            className="checkout-form-input"
-                            value={address.phone}
-                            onChange={e => setAddress({ ...address, phone: e.target.value })}
-                            placeholder="10-digit mobile number"
-                            required
-                          />
+                          <div className="compact-phone-wrap">
+                            <span className="compact-phone-badge">🇮🇳 +91</span>
+                            <input
+                              id="chk-phone"
+                              type="tel"
+                              maxLength={10}
+                              inputMode="numeric"
+                              className="checkout-form-input compact-phone-input"
+                              value={address.phone ? address.phone.replace(/^(\+91|0)/, '').slice(0, 10) : ''}
+                              onChange={e => setAddress({ ...address, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                              placeholder="10-digit number"
+                              required
+                            />
+                          </div>
                         </div>
                         <div className="checkout-form-group">
                           <label className="checkout-form-label" htmlFor="chk-email">
@@ -1215,8 +1205,25 @@ const CheckoutPage = () => {
                         </div>
                       </div>
 
-                      <div className="checkout-form-row-3">
-                        <div className="checkout-form-group pin-col">
+                      {/* Row 3: State (100% full width to prevent ANY truncation) */}
+                      <div className="checkout-form-group">
+                        <label className="checkout-form-label" htmlFor="chk-state">
+                          State <span className="req">*</span>
+                        </label>
+                        <Select
+                          id="chk-state"
+                          styles={customSelectStyles}
+                          menuPortalTarget={document.body}
+                          options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
+                          value={address.state ? { label: address.state, value: address.state } : null}
+                          onChange={selectedOption => setAddress({ ...address, state: selectedOption ? selectedOption.value : '', city: '' })}
+                          placeholder="Select State"
+                        />
+                      </div>
+
+                      {/* Row 4: PIN Code (38%) + City / District (62%) on SAME ROW */}
+                      <div className="checkout-form-row-pin-city">
+                        <div className="checkout-form-group pin-box">
                           <label className="checkout-form-label" htmlFor="chk-pin">
                             PIN Code <span className="req">*</span>
                           </label>
@@ -1224,29 +1231,15 @@ const CheckoutPage = () => {
                             id="chk-pin"
                             type="text"
                             maxLength={6}
+                            inputMode="numeric"
                             className="checkout-form-input"
                             value={address.pincode}
-                            onChange={e => setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '') })}
+                            onChange={e => setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
                             placeholder="6-digit PIN"
                             required
                           />
                         </div>
-                        <div className="checkout-form-group state-col">
-                          <label className="checkout-form-label" htmlFor="chk-state">
-                            State <span className="req">*</span>
-                          </label>
-                          <Select
-                            id="chk-state"
-                            styles={customSelectStyles}
-                            menuPortalTarget={document.body}
-                            options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
-                            value={address.state ? { label: address.state, value: address.state } : null}
-                            onChange={selectedOption => setAddress({ ...address, state: selectedOption ? selectedOption.value : '', city: '' })}
-                            placeholder="Select State"
-                            isClearable
-                          />
-                        </div>
-                        <div className="checkout-form-group city-col">
+                        <div className="checkout-form-group city-box">
                           <label className="checkout-form-label" htmlFor="chk-city">
                             City / District <span className="req">*</span>
                           </label>
@@ -1257,17 +1250,17 @@ const CheckoutPage = () => {
                             options={address.state ? City.getCitiesOfState('IN', State.getStatesOfCountry('IN').find(s => s.name === address.state)?.isoCode).map(c => ({ label: c.name, value: c.name })) : []}
                             value={address.city ? { label: address.city, value: address.city } : null}
                             onChange={selectedOption => setAddress({ ...address, city: selectedOption ? selectedOption.value : '' })}
-                            placeholder="Select City"
+                            placeholder={address.state ? "Select City" : "Select State first"}
                             isDisabled={!address.state}
-                            isClearable
                           />
                         </div>
                       </div>
 
+                      {/* Row 5: Flat/House No (38%) + Building/Street (62%) on SAME ROW */}
                       <div className="checkout-form-row-street">
-                        <div className="checkout-form-group">
+                        <div className="checkout-form-group flat-box">
                           <label className="checkout-form-label" htmlFor="chk-flatNo">
-                            Flat / House No <span className="optional-hint">(Optional)</span>
+                            House / Flat <span className="optional-hint">(Opt)</span>
                           </label>
                           <input
                             id="chk-flatNo"
@@ -1275,12 +1268,12 @@ const CheckoutPage = () => {
                             className="checkout-form-input"
                             value={address.flatNo}
                             onChange={e => setAddress({ ...address, flatNo: e.target.value })}
-                            placeholder="Flat 102, Wing B"
+                            placeholder="e.g. 102, Wing B"
                           />
                         </div>
-                        <div className="checkout-form-group">
+                        <div className="checkout-form-group street-box">
                           <label className="checkout-form-label" htmlFor="chk-street">
-                            Building, Street & Area <span className="req">*</span>
+                            Street & Area <span className="req">*</span>
                           </label>
                           <input
                             id="chk-street"
@@ -1288,13 +1281,14 @@ const CheckoutPage = () => {
                             className="checkout-form-input"
                             value={address.street}
                             onChange={e => setAddress({ ...address, street: e.target.value })}
-                            placeholder="e.g. 100 Footi Rd, Vishrambag"
+                            placeholder="e.g. Main Rd, Vishrambag"
                             required
                           />
                         </div>
                       </div>
 
-                      <div className="checkout-form-group">
+                      {/* Row 6: Landmark (Optional) */}
+                      <div className="checkout-form-group" style={{ marginBottom: 0 }}>
                         <label className="checkout-form-label" htmlFor="chk-landmark">
                           Landmark <span className="optional-hint">(Optional)</span>
                         </label>
@@ -1304,39 +1298,40 @@ const CheckoutPage = () => {
                           className="checkout-form-input"
                           value={address.landmark || ''}
                           onChange={e => setAddress({ ...address, landmark: e.target.value })}
-                          placeholder="e.g. Near Ganpati Temple, Opposite Post Office"
+                          placeholder="e.g. Near Ganpati Temple / Opposite Bank"
                         />
                       </div>
                     </div>
                   )}
 
                   {/* Shipping Options */}
-                  <div style={{ marginTop: 24, marginBottom: 20 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                      <Truck size={18} color="#FF6A00" />
-                      <h3 style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
+                  <div style={{ marginTop: 18, marginBottom: 16 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                      <Truck size={16} color="#FF6A00" />
+                      <h3 style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A', margin: 0, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                         Shipping Method
                       </h3>
                     </div>
 
-                    <div className="shipping-option-card">
-                      <div className="shipping-option-left">
-                        <div className="shipping-radio-circle">
-                          <div className="shipping-radio-inner" />
+                    <div className="compact-shipping-card">
+                      <div className="compact-shipping-left">
+                        <div className="compact-shipping-radio">
+                          <div className="compact-shipping-radio-dot" />
                         </div>
-                        <div className="shipping-option-text">
-                          <span className="shipping-option-title">Standard Fertilizer Shipping</span>
-                          <span className="shipping-option-desc">Estimated delivery in 2-4 business days</span>
+                        <div className="compact-shipping-info">
+                          <span className="compact-shipping-title">Standard Agro Delivery (2-4 Days)</span>
+                          <span className="compact-shipping-sub">Direct delivery to your doorstep</span>
                         </div>
                       </div>
-                      <span className="shipping-option-badge">
+                      <span className="compact-shipping-badge">
                         {totalPrice >= 499 ? 'FREE' : '₹99'}
                       </span>
                     </div>
                   </div>
 
-                  <button type="submit" className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center' }} id="chk-to-payment">
-                    Continue to Payment →
+                  <button type="submit" className="checkout-continue-btn" id="chk-to-payment">
+                    <span>Continue to Payment</span>
+                    <span style={{ fontSize: '1.1rem' }}>→</span>
                   </button>
                 </form>
               </div>
@@ -1901,18 +1896,23 @@ const CheckoutPage = () => {
                     <label className="checkout-form-label">
                       Mobile Number <span className="req">*</span>
                     </label>
-                    <input
-                      type="tel"
-                      className="checkout-form-input"
-                      value={addressFormData.mobile}
-                      onChange={e => setAddressFormData({ ...addressFormData, mobile: e.target.value })}
-                      placeholder="10-digit mobile number"
-                      required
-                    />
+                    <div className="compact-phone-wrap">
+                      <span className="compact-phone-badge">🇮🇳 +91</span>
+                      <input
+                        type="tel"
+                        maxLength={10}
+                        inputMode="numeric"
+                        className="checkout-form-input compact-phone-input"
+                        value={addressFormData.mobile ? addressFormData.mobile.replace(/^(\+91|0)/, '').slice(0, 10) : ''}
+                        onChange={e => setAddressFormData({ ...addressFormData, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                        placeholder="10-digit number"
+                        required
+                      />
+                    </div>
                   </div>
                   <div className="checkout-form-group">
                     <label className="checkout-form-label">Address Type</label>
-                    <div style={{ display: 'flex', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 6 }}>
                       {['Home', 'Work', 'Other'].map(type => (
                         <button
                           key={type}
@@ -1920,15 +1920,15 @@ const CheckoutPage = () => {
                           onClick={() => setAddressFormData({ ...addressFormData, type })}
                           style={{
                             flex: 1,
-                            height: 44,
-                            borderRadius: 10,
-                            fontSize: '0.82rem',
+                            height: 40,
+                            borderRadius: 8,
+                            fontSize: '0.78rem',
                             fontWeight: 700,
                             border: addressFormData.type === type ? '2px solid #FF6A00' : '1.5px solid #E2E8F0',
                             background: addressFormData.type === type ? '#FFF6E9' : '#FFF',
                             color: addressFormData.type === type ? '#FF6A00' : '#475569',
                             cursor: 'pointer',
-                            transition: 'all 0.2s'
+                            transition: 'all 0.15s ease'
                           }}
                         >
                           {type}
@@ -1938,36 +1938,37 @@ const CheckoutPage = () => {
                   </div>
                 </div>
 
-                <div className="checkout-form-row-3">
-                  <div className="checkout-form-group pin-col">
+                <div className="checkout-form-group">
+                  <label className="checkout-form-label">
+                    State <span className="req">*</span>
+                  </label>
+                  <Select
+                    styles={customSelectStyles}
+                    menuPortalTarget={document.body}
+                    options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
+                    value={addressFormData.state ? { label: addressFormData.state, value: addressFormData.state } : null}
+                    onChange={selectedOption => setAddressFormData({ ...addressFormData, state: selectedOption ? selectedOption.value : '', city: '' })}
+                    placeholder="Select State"
+                  />
+                </div>
+
+                <div className="checkout-form-row-pin-city">
+                  <div className="checkout-form-group pin-box">
                     <label className="checkout-form-label">
                       PIN Code <span className="req">*</span>
                     </label>
                     <input
                       type="text"
                       maxLength={6}
+                      inputMode="numeric"
                       className="checkout-form-input"
                       value={addressFormData.zip}
-                      onChange={e => setAddressFormData({ ...addressFormData, zip: e.target.value.replace(/\D/g, '') })}
+                      onChange={e => setAddressFormData({ ...addressFormData, zip: e.target.value.replace(/\D/g, '').slice(0, 6) })}
                       placeholder="6-digit PIN"
                       required
                     />
                   </div>
-                  <div className="checkout-form-group state-col">
-                    <label className="checkout-form-label">
-                      State <span className="req">*</span>
-                    </label>
-                    <Select
-                      styles={customSelectStyles}
-                      menuPortalTarget={document.body}
-                      options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
-                      value={addressFormData.state ? { label: addressFormData.state, value: addressFormData.state } : null}
-                      onChange={selectedOption => setAddressFormData({ ...addressFormData, state: selectedOption ? selectedOption.value : '', city: '' })}
-                      placeholder="Select State"
-                      isClearable
-                    />
-                  </div>
-                  <div className="checkout-form-group city-col">
+                  <div className="checkout-form-group city-box">
                     <label className="checkout-form-label">
                       City / District <span className="req">*</span>
                     </label>
@@ -1977,27 +1978,26 @@ const CheckoutPage = () => {
                       options={addressFormData.state ? City.getCitiesOfState('IN', State.getStatesOfCountry('IN').find(s => s.name === addressFormData.state)?.isoCode).map(c => ({ label: c.name, value: c.name })) : []}
                       value={addressFormData.city ? { label: addressFormData.city, value: addressFormData.city } : null}
                       onChange={selectedOption => setAddressFormData({ ...addressFormData, city: selectedOption ? selectedOption.value : '' })}
-                      placeholder="Select City"
+                      placeholder={addressFormData.state ? "Select City" : "Select State first"}
                       isDisabled={!addressFormData.state}
-                      isClearable
                     />
                   </div>
                 </div>
 
                 <div className="checkout-form-row-street">
-                  <div className="checkout-form-group">
+                  <div className="checkout-form-group flat-box">
                     <label className="checkout-form-label">
-                      Flat / House No <span className="optional-hint">(Optional)</span>
+                      House / Flat <span className="optional-hint">(Opt)</span>
                     </label>
                     <input
                       type="text"
                       className="checkout-form-input"
                       value={addressFormData.flatNo}
                       onChange={e => setAddressFormData({ ...addressFormData, flatNo: e.target.value })}
-                      placeholder="Flat 102, Wing B"
+                      placeholder="e.g. 102, Wing B"
                     />
                   </div>
-                  <div className="checkout-form-group">
+                  <div className="checkout-form-group street-box">
                     <label className="checkout-form-label">
                       Building & Street <span className="req">*</span>
                     </label>
@@ -2006,7 +2006,7 @@ const CheckoutPage = () => {
                       className="checkout-form-input"
                       value={addressFormData.street}
                       onChange={e => setAddressFormData({ ...addressFormData, street: e.target.value })}
-                      placeholder="e.g. 100 Footi Rd, Vishrambag"
+                      placeholder="e.g. Main Rd, Vishrambag"
                       required
                     />
                   </div>
@@ -2317,77 +2317,82 @@ const CheckoutPage = () => {
           gap: 6px;
         }
 
-        /* ── Compact Modern Address Form Styles ── */
+        /* ── Ultra-Compact Modern Address Form Styles ── */
         .checkout-address-section {
           background: #FFFFFF;
-          border: 1px solid #E8EEEC;
-          border-radius: 16px;
-          padding: 24px;
-          margin-top: 16px;
-          margin-bottom: 20px;
-          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+          border: 1.5px solid #E2E8F0;
+          border-radius: 12px;
+          padding: 16px 18px;
+          margin-top: 12px;
+          margin-bottom: 14px;
+          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
         }
         .checkout-address-header {
           display: flex;
           align-items: center;
-          gap: 8px;
-          font-size: 1.05rem;
+          gap: 6px;
+          font-size: 0.88rem;
           font-weight: 800;
           color: #0F172A;
-          margin: 0 0 16px 0;
-          padding-bottom: 12px;
+          margin: 0 0 12px 0;
+          padding-bottom: 8px;
           border-bottom: 1px solid #F1F5F9;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
         }
         .checkout-form-row-2 {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 14px;
+          gap: 10px;
         }
-        .checkout-form-row-3 {
+        .checkout-form-row-pin-city {
           display: grid;
-          grid-template-columns: 1fr 1.2fr 1.2fr;
-          gap: 14px;
+          grid-template-columns: 120px 1fr;
+          gap: 10px;
         }
         .checkout-form-row-street {
           display: grid;
-          grid-template-columns: 1fr 1.6fr;
-          gap: 14px;
+          grid-template-columns: 110px 1fr;
+          gap: 10px;
         }
         .checkout-form-group {
-          margin-bottom: 14px;
+          margin-bottom: 10px;
           display: flex;
           flex-direction: column;
         }
         .checkout-form-label {
           display: flex;
           align-items: center;
-          gap: 4px;
-          font-size: 0.82rem;
+          gap: 3px;
+          font-size: 0.74rem;
           font-weight: 700;
-          color: #1E293B;
-          margin-bottom: 6px;
+          color: #475569;
+          margin-bottom: 4px;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
         }
         .checkout-form-label .req {
           color: #EF4444;
           font-weight: 800;
         }
         .checkout-form-label .optional-hint {
-          font-size: 0.74rem;
+          font-size: 0.7rem;
           font-weight: 500;
-          color: #64748B;
-          margin-left: 4px;
+          color: #94A3B8;
+          text-transform: none;
+          margin-left: 2px;
         }
         .checkout-form-input {
           width: 100%;
-          height: 44px;
-          padding: 10px 14px;
-          border: 1.5px solid #E2E8F0;
-          border-radius: 10px;
-          font-size: 0.9rem;
+          height: 40px;
+          padding: 8px 12px;
+          border: 1.5px solid #CBD5E1;
+          border-radius: 8px;
+          font-size: 0.86rem;
           font-weight: 500;
           color: #0F172A;
           background: #FFFFFF !important;
-          transition: all 0.2s ease;
+          transition: all 0.15s ease;
           outline: none;
           box-sizing: border-box;
           font-family: inherit;
@@ -2400,78 +2405,151 @@ const CheckoutPage = () => {
         .checkout-form-input::placeholder {
           color: #94A3B8;
           font-weight: 400;
+          font-size: 0.84rem;
         }
         .checkout-form-input:-webkit-autofill,
         .checkout-form-input:-webkit-autofill:hover,
-        .checkout-form-input:-webkit-autofill:focus {
-          -webkit-box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
+        .checkout-form-input:-webkit-autofill:focus,
+        .checkout-form-input:-webkit-autofill:active {
+          -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
           -webkit-text-fill-color: #0F172A !important;
+          caret-color: #0F172A !important;
           transition: background-color 5000s ease-in-out 0s;
         }
 
-        /* Shipping Option Card */
-        .shipping-option-card {
+        /* Compact Phone Prefix */
+        .compact-phone-wrap {
+          display: flex;
+          align-items: center;
+          border: 1.5px solid #CBD5E1;
+          border-radius: 8px;
+          background: #FFFFFF;
+          overflow: hidden;
+          height: 40px;
+          transition: all 0.15s ease;
+        }
+        .compact-phone-wrap:focus-within {
+          border-color: #FF6A00;
+          box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.12);
+        }
+        .compact-phone-badge {
+          background: #F8FAFC;
+          color: #334155;
+          font-size: 0.78rem;
+          font-weight: 700;
+          padding: 0 8px;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          border-right: 1.5px solid #CBD5E1;
+          white-space: nowrap;
+          user-select: none;
+          flex-shrink: 0;
+        }
+        .compact-phone-input {
+          border: none !important;
+          border-radius: 0 !important;
+          height: 100% !important;
+          box-shadow: none !important;
+          padding: 0 10px !important;
+          font-size: 0.86rem !important;
+          flex: 1;
+          min-width: 0;
+        }
+
+        /* Compact Shipping Option Card */
+        .compact-shipping-card {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          padding: 14px 18px;
-          border-radius: 14px;
-          border: 1.5px solid #FF6A00;
-          background: #FFF9F5;
+          gap: 8px;
+          padding: 10px 12px;
+          border-radius: 10px;
+          border: 1.5px solid #10B981;
+          background: #F0FDF4;
           cursor: pointer;
-          transition: all 0.2s ease;
+          transition: all 0.15s ease;
         }
-        .shipping-option-left {
+        .compact-shipping-left {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
           min-width: 0;
           flex: 1;
         }
-        .shipping-radio-circle {
-          width: 20px;
-          height: 20px;
+        .compact-shipping-radio {
+          width: 16px;
+          height: 16px;
           border-radius: 50%;
-          border: 2px solid #FF6A00;
+          border: 2px solid #10B981;
           background: #FFFFFF;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
         }
-        .shipping-radio-inner {
-          width: 10px;
-          height: 10px;
+        .compact-shipping-radio-dot {
+          width: 8px;
+          height: 8px;
           border-radius: 50%;
-          background: #FF6A00;
+          background: #10B981;
         }
-        .shipping-option-text {
+        .compact-shipping-info {
           display: flex;
           flex-direction: column;
           min-width: 0;
         }
-        .shipping-option-title {
-          font-size: 0.9rem;
+        .compact-shipping-title {
+          font-size: 0.84rem;
           font-weight: 700;
-          color: #1E293B;
-          line-height: 1.3;
+          color: #0F172A;
+          line-height: 1.25;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
-        .shipping-option-desc {
-          font-size: 0.76rem;
+        .compact-shipping-sub {
+          font-size: 0.72rem;
           color: #64748B;
-          margin-top: 2px;
+          margin-top: 1px;
         }
-        .shipping-option-badge {
-          font-size: 0.78rem;
+        .compact-shipping-badge {
+          font-size: 0.74rem;
           font-weight: 800;
           color: #15803D;
           background: #DCFCE7;
           border: 1px solid #BBF7D0;
-          padding: 4px 12px;
-          border-radius: 8px;
+          padding: 3px 8px;
+          border-radius: 6px;
           flex-shrink: 0;
-          letter-spacing: 0.04em;
+          letter-spacing: 0.03em;
+        }
+
+        /* Compact Continue CTA Button */
+        .checkout-continue-btn {
+          width: 100%;
+          height: 44px;
+          background: linear-gradient(135deg, #FF6A00 0%, #EE5D00 100%);
+          color: #FFFFFF;
+          border: none;
+          border-radius: 10px;
+          font-size: 0.94rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          cursor: pointer;
+          box-shadow: 0 4px 14px rgba(255, 106, 0, 0.28);
+          transition: all 0.2s ease;
+          margin-top: 6px;
+        }
+        .checkout-continue-btn:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 6px 18px rgba(255, 106, 0, 0.35);
+        }
+        .checkout-continue-btn:active {
+          transform: translateY(0);
         }
 
         @media (max-width: 900px) {
@@ -2481,7 +2559,6 @@ const CheckoutPage = () => {
             gap: 20px !important;
             padding-bottom: 75px !important;
           }
-          /* In Step 2 on mobile: Order items & summary on TOP, Payment gateway & Pay button BELOW */
           .checkout-grid.step-2 .checkout-sidebar-col {
             order: 1 !important;
           }
@@ -2496,13 +2573,13 @@ const CheckoutPage = () => {
 
         @media (max-width: 640px) {
           .checkout-card {
-            padding: 18px 14px !important;
-            border-radius: 14px !important;
+            padding: 16px 12px !important;
+            border-radius: 12px !important;
           }
           .checkout-step-tab {
-            padding: 10px 8px !important;
-            font-size: 0.85rem !important;
-            gap: 6px !important;
+            padding: 10px 6px !important;
+            font-size: 0.82rem !important;
+            gap: 5px !important;
           }
           .step-text-full {
             display: none !important;
@@ -2529,43 +2606,68 @@ const CheckoutPage = () => {
             font-size: 0.84rem !important;
             justify-content: center !important;
           }
-          /* Responsive Form Collapsing on Mobile */
+          /* Ultra-Compact Responsive Layout on Mobile */
           .checkout-address-section {
-            padding: 16px 12px !important;
-            border-radius: 14px !important;
+            padding: 12px 10px !important;
+            border-radius: 10px !important;
+            margin-top: 10px !important;
+            margin-bottom: 12px !important;
+          }
+          .checkout-address-header {
+            font-size: 0.82rem !important;
+            margin-bottom: 10px !important;
+            padding-bottom: 6px !important;
           }
           .checkout-form-row-2 {
             display: flex !important;
             flex-direction: column !important;
-            gap: 12px !important;
+            gap: 8px !important;
           }
-          .checkout-form-row-3 {
-            display: flex !important;
-            flex-direction: column !important;
-            gap: 12px !important;
+          .checkout-form-row-pin-city {
+            display: grid !important;
+            grid-template-columns: 105px 1fr !important;
+            gap: 8px !important;
           }
           .checkout-form-row-street {
-            display: flex !important;
-            flex-direction: column !important;
-            gap: 12px !important;
+            display: grid !important;
+            grid-template-columns: 95px 1fr !important;
+            gap: 8px !important;
           }
           .checkout-form-group {
-            margin-bottom: 12px !important;
+            margin-bottom: 8px !important;
           }
           .checkout-form-input {
+            height: 38px !important;
+            font-size: 0.84rem !important;
+            padding: 6px 10px !important;
+            border-radius: 7px !important;
+          }
+          .compact-phone-wrap {
+            height: 38px !important;
+            border-radius: 7px !important;
+          }
+          .compact-phone-badge {
+            font-size: 0.75rem !important;
+            padding: 0 6px !important;
+          }
+          .compact-shipping-card {
+            padding: 8px 10px !important;
+            border-radius: 8px !important;
+          }
+          .compact-shipping-title {
+            font-size: 0.78rem !important;
+          }
+          .compact-shipping-sub {
+            display: none !important;
+          }
+          .compact-shipping-badge {
+            padding: 2px 6px !important;
+            font-size: 0.72rem !important;
+          }
+          .checkout-continue-btn {
             height: 42px !important;
             font-size: 0.88rem !important;
-            padding: 8px 12px !important;
-          }
-          .shipping-option-card {
-            padding: 12px 14px !important;
-          }
-          .shipping-option-title {
-            font-size: 0.84rem !important;
-          }
-          .shipping-option-badge {
-            padding: 3px 8px !important;
-            font-size: 0.74rem !important;
+            border-radius: 8px !important;
           }
         }
       `}</style>
