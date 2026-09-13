@@ -4,7 +4,7 @@ import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, C
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
-import { coupons, validateCoupon } from '../data/coupons';
+import { coupons, validateCoupon, validateCouponWithApi } from '../data/coupons';
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 
 const CartPage = () => {
@@ -18,9 +18,9 @@ const CartPage = () => {
   const [discountAmount, setDiscountAmount] = useState(0);
   const [giftNote, setGiftNote] = useState('');
 
-  const handleApplyCoupon = (codeToApply) => {
+  const handleApplyCoupon = async (codeToApply) => {
     const code = codeToApply || couponCode;
-    const res = validateCoupon(code, totalPrice);
+    const res = await validateCouponWithApi(code, items, totalPrice);
     if (res.valid) {
       setAppliedCoupon(res.coupon);
       setDiscountAmount(res.discountAmount);
@@ -30,6 +30,20 @@ const CartPage = () => {
       showToast(res.error, 'cart');
     }
   };
+
+  // Re-verify coupon discount if cart items or total price change
+  useEffect(() => {
+    if (appliedCoupon) {
+      const res = validateCoupon(appliedCoupon.code, items, totalPrice);
+      if (res.valid) {
+        setDiscountAmount(res.discountAmount);
+      } else {
+        setAppliedCoupon(null);
+        setDiscountAmount(0);
+        showToast(`Coupon removed: ${res.error}`, 'cart');
+      }
+    }
+  }, [items, totalPrice]);
 
   const handleRemoveCoupon = () => {
     setAppliedCoupon(null);

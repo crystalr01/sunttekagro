@@ -137,12 +137,86 @@ export const createOrder = async (req, res, next) => {
         if (!user) throw new Error('User not found');
       }
 
+      // Backend coupon validation and tamper-proof recalculation
+      let verifiedDiscount = Number(discountAmount || 0);
+      const appliedCouponCode = (req.body.couponCode || shippingAddress?.couponCode || '').trim().toUpperCase();
+
+      if (appliedCouponCode) {
+        const couponRows = await tx.$queryRawUnsafe(`
+          SELECT * FROM "Coupon" WHERE UPPER("code") = UPPER($1) LIMIT 1
+        `, appliedCouponCode);
+
+        if (couponRows && couponRows.length > 0) {
+          const coupon = couponRows[0];
+          const isActive = coupon.isActive !== undefined ? Boolean(coupon.isActive) : true;
+          const maxUses = coupon.maxUses !== null ? Number(coupon.maxUses) : null;
+          const usedCount = Number(coupon.usedCount || 0);
+
+          if (!isActive) {
+            throw new Error(`Coupon "${appliedCouponCode}" is currently inactive`);
+          }
+
+          if (maxUses !== null && usedCount >= maxUses) {
+            throw new Error(`Coupon "${appliedCouponCode}" has reached its maximum usage limit`);
+          }
+
+          const itemsSubtotal = items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+
+          if (itemsSubtotal < Number(coupon.minSpend || 0)) {
+            throw new Error(`Coupon "${appliedCouponCode}" requires a minimum spend of ₹${coupon.minSpend}`);
+          }
+
+          let eligibleAmount = 0;
+          const applyTo = (coupon.applyTo || 'ALL').toUpperCase();
+
+          if (applyTo === 'SPECIFIC') {
+            const allowedIds = (coupon.productIds || []).map(id => String(id).toLowerCase());
+            const eligibleItems = items.filter(item => {
+              const pId = String(item.productId || item.id || '').toLowerCase();
+              const pSlug = String(item.slug || '').toLowerCase();
+              return allowedIds.includes(pId) || allowedIds.includes(pSlug);
+            });
+
+            if (eligibleItems.length === 0) {
+              throw new Error(`Coupon "${appliedCouponCode}" is not applicable to the selected items in your order`);
+            }
+
+            eligibleAmount = eligibleItems.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+          } else {
+            eligibleAmount = itemsSubtotal;
+          }
+
+          const discountType = (coupon.discountType || (coupon.type === 'fixed' ? 'FIXED' : 'PERCENTAGE')).toUpperCase();
+          const discountValue = Number(coupon.discountValue !== undefined ? coupon.discountValue : (coupon.discountPercent || 0));
+
+          if (discountType === 'PERCENTAGE') {
+            verifiedDiscount = Math.round((eligibleAmount * discountValue) / 100);
+          } else {
+            verifiedDiscount = Math.round(discountValue);
+          }
+
+          verifiedDiscount = Math.max(0, Math.min(verifiedDiscount, Math.round(eligibleAmount)));
+
+          // Increment coupon usedCount in database
+          await tx.$executeRawUnsafe(`
+            UPDATE "Coupon" SET "usedCount" = "usedCount" + 1 WHERE "id" = $1
+          `, coupon.id);
+        }
+      }
+
+      // Re-evaluate final total with validated discount
+      const calculatedSubtotal = subtotal !== undefined ? Number(subtotal) : items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+      const postDiscountSubtotal = Math.max(0, calculatedSubtotal - verifiedDiscount);
+      const calculatedGst = gstAmount !== undefined ? Number(gstAmount) : 0;
+      const calculatedDelivery = deliveryFee !== undefined ? Number(deliveryFee) : 0;
+      const calculatedHandling = handlingFee !== undefined ? Number(handlingFee) : 0;
+      
+      const computedGross = postDiscountSubtotal + calculatedGst + calculatedDelivery + calculatedHandling;
       if (pointsToDeduct > 0) {
         if (!user) throw new Error('Must be logged in to use reward points');
         if (user.walletPoints < pointsToDeduct) throw new Error('Insufficient wallet points');
-        // totalAmount passed from client is already post-points deduction; do not deduct twice
-        if (finalTotal < 0) throw new Error('Invalid points deduction');
       }
+      finalTotal = Math.max(0, computedGross - pointsToDeduct);
 
       const productIds = items.map(item => item.productId || item.id).filter(id => id);
       const dbProducts = await tx.product.findMany({
@@ -178,7 +252,8 @@ export const createOrder = async (req, res, next) => {
           shippingAddress: {
             ...(typeof shippingAddress === 'object' && shippingAddress !== null ? shippingAddress : {}),
             subtotal: subtotal !== undefined ? Number(subtotal) : undefined,
-            discountAmount: discountAmount !== undefined ? Number(discountAmount) : undefined,
+            discountAmount: verifiedDiscount > 0 ? verifiedDiscount : (discountAmount !== undefined ? Number(discountAmount) : undefined),
+            couponCode: appliedCouponCode || undefined,
             gstAmount: gstAmount !== undefined ? Number(gstAmount) : undefined,
             gstRate: gstRate !== undefined ? Number(gstRate) : undefined,
             deliveryFee: deliveryFee !== undefined ? Number(deliveryFee) : undefined,

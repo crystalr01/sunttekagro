@@ -4,7 +4,7 @@ import { load } from '@cashfreepayments/cashfree-js';
 import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check, MessageSquare, KeyRound, RefreshCw, User } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
-import { validateCoupon, incrementCouponUsage } from '../data/coupons';
+import { validateCoupon, validateCouponWithApi, incrementCouponUsage } from '../data/coupons';
 import OrderSuccessModal from '../components/ui/OrderSuccessModal';
 import { useAuth } from '../context/AuthContext';
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
@@ -363,9 +363,9 @@ const CheckoutPage = () => {
   const [confirmedPaymentMethod, setConfirmedPaymentMethod] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleApplyCoupon = (codeToApply) => {
+  const handleApplyCoupon = async (codeToApply) => {
     const code = codeToApply || couponCode;
-    const res = validateCoupon(code, totalPrice);
+    const res = await validateCouponWithApi(code, items, totalPrice);
     if (res.valid) {
       setAppliedCoupon(res.coupon);
       setDiscountAmount(res.discountAmount);
@@ -375,6 +375,20 @@ const CheckoutPage = () => {
       showToast(res.error, 'cart');
     }
   };
+
+  // Re-verify coupon discount if cart items or total price change
+  useEffect(() => {
+    if (appliedCoupon) {
+      const res = validateCoupon(appliedCoupon.code, items, totalPrice);
+      if (res.valid) {
+        setDiscountAmount(res.discountAmount);
+      } else {
+        setAppliedCoupon(null);
+        setDiscountAmount(0);
+        showToast(`Coupon removed: ${res.error}`, 'cart');
+      }
+    }
+  }, [items, totalPrice]);
 
   const handleRemoveCoupon = () => {
     setAppliedCoupon(null);
@@ -488,6 +502,7 @@ const CheckoutPage = () => {
           pointsUsed: pointsToUse,
           subtotal: totalPrice,
           discountAmount: discountAmount,
+          couponCode: appliedCoupon?.code || (couponCode ? couponCode.trim().toUpperCase() : undefined),
           gstAmount: gstAmount,
           gstRate: gstRate,
           deliveryFee: deliveryFee,

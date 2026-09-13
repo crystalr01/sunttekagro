@@ -77,12 +77,21 @@ model Order {
 }
 
 model Coupon {
-  id              String @id @default(uuid())
-  code            String @unique
-  discountPercent Float  @default(0)
-  minSpend        Float  @default(0)
-  type            String @default("percent")
-  description     String
+  id              String    @id @default(uuid())
+  code            String    @unique
+  discountType    String    @default("PERCENTAGE") // "PERCENTAGE" or "FIXED"
+  discountValue   Float     @default(0)            // e.g. 10 for 10% or 200 for ₹200
+  discountPercent Float     @default(0)            // Backwards compatibility
+  minSpend        Float     @default(0)
+  type            String    @default("percent")    // Backwards compatibility
+  description     String    @default("")
+  applyTo         String    @default("ALL")        // "ALL" or "SPECIFIC"
+  productIds      String[]  @default([])           // Product IDs or slugs for specific products
+  maxUses         Int?
+  usedCount       Int       @default(0)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt
 }
 
 model Store {

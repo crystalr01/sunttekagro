@@ -1,8 +1,18 @@
 import express from 'express';
-import { validateCoupon } from '../controllers/couponController.js';
+import { 
+  getCoupons, 
+  createCoupon, 
+  updateCoupon, 
+  deleteCoupon, 
+  validateCoupon 
+} from '../controllers/couponController.js';
 
 const router = express.Router();
 
+router.get('/', getCoupons);
+router.post('/', createCoupon);
+router.put('/:id', updateCoupon);
+router.delete('/:id', deleteCoupon);
 router.post('/validate', validateCoupon);
 
 export default router;
