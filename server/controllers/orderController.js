@@ -334,7 +334,7 @@ export const createOrder = async (req, res, next) => {
           };
         }),
         ...verifiedGifts.map(gift => ({
-          productId: gift.productId,
+          productId: (gift.productId && dbProducts.some(p => String(p.id) === String(gift.productId))) ? String(gift.productId) : null,
           name: `${gift.name} [FREE GIFT]`,
           image: gift.image || '',
           price: 0, // Strictly ₹0

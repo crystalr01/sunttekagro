@@ -89,15 +89,14 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
 
   const handleOpenCreateModal = () => {
     setEditingGift(null);
-    const defaultGiftProduct = productsList.length > 0 ? productsList[0] : null;
     setFormData({
       ...initialFormState,
-      giftProductId: defaultGiftProduct ? defaultGiftProduct.id : '',
-      giftProductName: defaultGiftProduct ? defaultGiftProduct.name : '',
-      giftProductImage: defaultGiftProduct ? defaultGiftProduct.image : '',
-      giftProductPrice: defaultGiftProduct ? Number(defaultGiftProduct.price || 0) : 0,
-      triggerProductId: productsList.length > 1 ? productsList[1].id : (defaultGiftProduct ? defaultGiftProduct.id : ''),
-      triggerProductName: productsList.length > 1 ? productsList[1].name : (defaultGiftProduct ? defaultGiftProduct.name : ''),
+      giftProductId: '',
+      giftProductName: '',
+      giftProductImage: '',
+      giftProductPrice: 0,
+      triggerProductId: productsList.length > 0 ? productsList[0].id : '',
+      triggerProductName: productsList.length > 0 ? productsList[0].name : '',
       triggerProductMinQty: 1
     });
     setIsModalOpen(true);
@@ -126,13 +125,13 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
 
   const handleSaveGift = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) {
-      showToast('Please enter a gift rule name', 'error');
+    const giftName = (formData.giftProductName || formData.name || '').trim();
+    if (!giftName) {
+      showToast('Please enter the Gift Item Name', 'error');
       return;
     }
-    if (!formData.giftProductId) {
-      showToast('Please select a gift product', 'error');
-      return;
+    if (!formData.name || !formData.name.trim()) {
+      formData.name = `Free ${giftName}`;
     }
     if (formData.giftType === 'PRODUCT_BASED' && !formData.triggerProductId) {
       showToast('Please select a trigger product', 'error');
@@ -573,36 +572,40 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                 />
               </div>
 
-              {/* 2. Gift Product & Quantity Row */}
+              {/* 2. Gift Name & Quantity Row */}
               <div>
                 <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', gap: 10 }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                      Select Free Gift Product <span style={{ color: '#EF4444' }}>*</span>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                      <span>Gift Item Name <span style={{ color: '#EF4444' }}>*</span></span>
+                      <span style={{ fontSize: '0.7rem', color: '#94A3B8', fontWeight: 400 }}>Enter any custom gift name</span>
                     </label>
-                    <select
+                    <input
+                      type="text"
                       required
-                      value={formData.giftProductId}
-                      onChange={e => handleGiftProductSelect(e.target.value)}
+                      placeholder="e.g. Free Gardening Gloves, Seed Packet, Plant Cutter..."
+                      value={formData.giftProductName}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setFormData(prev => ({
+                          ...prev,
+                          giftProductName: val,
+                          name: prev.name ? prev.name : (val ? `Free ${val} Offer` : '')
+                        }));
+                      }}
                       style={{
                         width: '100%',
                         height: 38,
-                        padding: '0 10px',
+                        padding: '0 12px',
                         borderRadius: 8,
                         border: '1.5px solid #CBD5E1',
-                        fontSize: '0.82rem',
-                        background: '#FFFFFF',
+                        fontSize: '0.84rem',
                         color: '#0F172A',
                         outline: 'none'
                       }}
-                    >
-                      <option value="">-- Choose catalog product --</option>
-                      {productsList.map(p => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} (₹{p.price})
-                        </option>
-                      ))}
-                    </select>
+                      onFocus={e => e.target.style.borderColor = 'var(--green-primary)'}
+                      onBlur={e => e.target.style.borderColor = '#CBD5E1'}
+                    />
                   </div>
 
                   <div>
@@ -630,11 +633,71 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                   </div>
                 </div>
 
-                {/* Selected Gift Visual Chip */}
-                {formData.giftProductId && (
+                {/* Optional catalog autofill & optional image */}
+                <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.7rem', color: '#64748B', fontWeight: 600, marginBottom: 2 }}>
+                      Autofill from Store Product (Optional)
+                    </label>
+                    <select
+                      value={formData.giftProductId || ''}
+                      onChange={e => {
+                        if (!e.target.value) {
+                          setFormData(prev => ({ ...prev, giftProductId: '' }));
+                        } else {
+                          handleGiftProductSelect(e.target.value);
+                        }
+                      }}
+                      style={{
+                        width: '100%',
+                        height: 32,
+                        padding: '0 8px',
+                        borderRadius: 6,
+                        border: '1px solid #E2E8F0',
+                        fontSize: '0.75rem',
+                        background: '#F8FAFC',
+                        color: '#475569',
+                        outline: 'none'
+                      }}
+                    >
+                      <option value="">-- Choose to autofill details --</option>
+                      {productsList.map(p => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} (₹{p.price})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.7rem', color: '#64748B', fontWeight: 600, marginBottom: 2 }}>
+                      Gift Image URL (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="https://... (or leave empty)"
+                      value={formData.giftProductImage || ''}
+                      onChange={e => setFormData({ ...formData, giftProductImage: e.target.value })}
+                      style={{
+                        width: '100%',
+                        height: 32,
+                        padding: '0 8px',
+                        borderRadius: 6,
+                        border: '1px solid #E2E8F0',
+                        fontSize: '0.75rem',
+                        color: '#475569',
+                        background: '#F8FAFC',
+                        outline: 'none'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Selected / Custom Gift Visual Chip */}
+                {(formData.giftProductName || formData.name) && (
                   <div
                     style={{
-                      marginTop: 8,
+                      marginTop: 10,
                       background: '#F0FDF4',
                       border: '1px solid #BBF7D0',
                       borderRadius: 8,
@@ -651,18 +714,19 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                           src={formData.giftProductImage}
                           alt={formData.giftProductName}
                           style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', border: '1px solid #86EFAC', flexShrink: 0 }}
+                          onError={(e) => { e.target.style.display = 'none'; }}
                         />
                       ) : (
-                        <div style={{ width: 32, height: 32, borderRadius: 6, background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: 32, height: 32, borderRadius: 6, background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           <Gift size={16} color="#15803D" />
                         </div>
                       )}
                       <div style={{ overflow: 'hidden' }}>
                         <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#166534', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {formData.giftProductName || 'Selected Product'}
+                          {formData.giftProductName || formData.name}
                         </div>
                         <div style={{ fontSize: '0.7rem', color: '#15803D' }}>
-                          Original: <span style={{ textDecoration: 'line-through' }}>₹{formData.giftProductPrice}</span> → Customer pays: <strong>₹0.00 FREE</strong>
+                          Customer receives: <strong>{formData.quantity || 1}x FREE GIFT</strong> (Value: {formData.giftProductPrice > 0 ? `₹${formData.giftProductPrice} → ₹0.00` : 'Complimentary ₹0.00'})
                         </div>
                       </div>
                     </div>

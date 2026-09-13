@@ -34,6 +34,7 @@ const ensureGiftTableExists = async () => {
     `);
     await prisma.$executeRawUnsafe(`
       ALTER TABLE "Gift" ADD COLUMN IF NOT EXISTS "triggerProductMinQty" INTEGER DEFAULT 1;
+      ALTER TABLE "Gift" ALTER COLUMN "giftProductId" DROP NOT NULL;
     `).catch(() => {});
   } catch (err) {
     console.warn('[GIFT DB] Could not verify/create Gift table directly, relying on file backup fallback:', err.message);
@@ -212,7 +213,10 @@ export const createGift = async (req, res, next) => {
   try {
     const {
       name,
+      giftProductName,
       giftProductId,
+      giftProductImage,
+      giftProductPrice,
       giftType,
       triggerProductId,
       triggerProductMinQty = 1,
@@ -223,24 +227,24 @@ export const createGift = async (req, res, next) => {
       isActive = true
     } = req.body;
 
-    if (!name || !name.trim()) {
+    const resolvedGiftName = (giftProductName || name || '').trim();
+    if (!resolvedGiftName) {
       res.status(400);
-      throw new Error('Please enter a descriptive name for the gift rule');
+      throw new Error('Please enter the name of the gift');
     }
 
-    if (!giftProductId) {
-      res.status(400);
-      throw new Error('Please select an existing product to be given as a gift');
-    }
+    const resolvedTitle = (name && name.trim()) ? name.trim() : `Free ${resolvedGiftName}`;
 
-    // Look up gift product from DB or in-memory
+    // Look up gift product from DB if ID is provided
     let giftProduct = null;
-    try {
-      giftProduct = await prisma.product.findUnique({
-        where: { id: giftProductId },
-        select: { id: true, name: true, image: true, price: true }
-      });
-    } catch {}
+    if (giftProductId) {
+      try {
+        giftProduct = await prisma.product.findUnique({
+          where: { id: giftProductId },
+          select: { id: true, name: true, image: true, price: true }
+        });
+      } catch {}
+    }
 
     const normType = giftType === 'PRODUCT_BASED' ? 'PRODUCT_BASED' : 'MIN_AMOUNT_BASED';
 
@@ -273,11 +277,11 @@ export const createGift = async (req, res, next) => {
 
     const newGift = {
       id: giftId,
-      name: name.trim(),
-      giftProductId: giftProductId,
-      giftProductName: giftProduct ? giftProduct.name : (req.body.giftProductName || 'Gift Product'),
-      giftProductImage: giftProduct ? giftProduct.image : (req.body.giftProductImage || ''),
-      giftProductPrice: giftProduct ? Number(giftProduct.price) : Number(req.body.giftProductPrice || 0),
+      name: resolvedTitle,
+      giftProductId: giftProductId || null,
+      giftProductName: resolvedGiftName,
+      giftProductImage: giftProductImage || (giftProduct ? giftProduct.image : 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300&h=300&fit=crop'),
+      giftProductPrice: Number(giftProductPrice !== undefined && giftProductPrice !== '' ? giftProductPrice : (giftProduct ? giftProduct.price : 0)),
       giftType: normType,
       triggerProductId: normType === 'PRODUCT_BASED' ? triggerProductId : null,
       triggerProductName: triggerProduct ? triggerProduct.name : (req.body.triggerProductName || null),
@@ -595,18 +599,18 @@ export const evaluateCartForGifts = (items = [], subtotal = 0, giftRules = []) =
       }
     }
 
-    if (isEligible) {
-      // Prevent duplicate gifts of the same gift product for the same order
-      if (!addedGiftProductIds.has(rule.giftProductId)) {
-        addedGiftProductIds.add(rule.giftProductId);
+      // Prevent duplicate gifts of the same gift product or custom gift name
+      const giftKey = rule.giftProductId || rule.giftProductName || rule.name || rule.id;
+      if (!addedGiftProductIds.has(giftKey)) {
+        addedGiftProductIds.add(giftKey);
         eligibleGifts.push({
-          id: `gift-${rule.id}-${rule.giftProductId}`,
+          id: `gift-${rule.id}`,
           giftRuleId: rule.id,
           giftRuleName: rule.name,
           giftType: rule.giftType,
-          productId: rule.giftProductId,
-          name: rule.giftProductName,
-          image: rule.giftProductImage,
+          productId: rule.giftProductId || null,
+          name: rule.giftProductName || rule.name || 'Free Gift Item',
+          image: rule.giftProductImage || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300&h=300&fit=crop',
           originalPrice: Number(rule.giftProductPrice || 0),
           price: 0,
           quantity: Math.max(1, rule.quantity || 1),

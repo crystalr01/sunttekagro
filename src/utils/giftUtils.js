@@ -49,14 +49,15 @@ export const evaluateEligibleGifts = (items = [], giftRules = []) => {
     }
 
     if (isEligible) {
-      // Prevent adding duplicate gifts of the same product
-      if (!addedProductIds.has(rule.giftProductId)) {
-        addedProductIds.add(rule.giftProductId);
+      // Prevent adding duplicate gifts of the same product or custom gift name
+      const giftKey = rule.giftProductId || rule.giftProductName || rule.name || rule.id;
+      if (!addedProductIds.has(giftKey)) {
+        addedProductIds.add(giftKey);
         eligibleGifts.push({
-          id: `gift-${rule.id}-${rule.giftProductId}`,
-          productId: rule.giftProductId,
-          name: rule.giftProductName,
-          image: rule.giftProductImage,
+          id: `gift-${rule.id}`,
+          productId: rule.giftProductId || null,
+          name: rule.giftProductName || rule.name || 'Free Gift Item',
+          image: rule.giftProductImage || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300&h=300&fit=crop',
           price: 0,
           originalPrice: Number(rule.giftProductPrice || 0),
           quantity: Math.max(1, parseInt(rule.quantity, 10) || 1),
