@@ -627,10 +627,13 @@ const CheckoutPage = () => {
           items: items.map(item => ({
             productId: item.id,
             name: item.name,
-            price: Number(item.variant?.price || item.price),
+            price: item.isFreeGift ? 0 : Number(item.variant?.price || item.price),
             image: item.image,
             quantity: item.quantity,
-            variant: item.variant
+            variant: item.variant,
+            isFreeGift: Boolean(item.isFreeGift),
+            giftRuleId: item.giftRuleId,
+            originalPrice: item.originalPrice
           })),
           shippingAddress: targetAddress,
           paymentMethod: paymentMethod,
@@ -1483,12 +1486,17 @@ const CheckoutPage = () => {
 
               <div style={{ maxHeight: 200, overflowY: 'auto', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {items.map(item => (
-                  <div key={`${item.id}-${item.variant?.id}`} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div key={`${item.id}-${item.variant?.id || (item.isFreeGift ? 'gift' : 'standard')}`} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <img src={item.image} alt={item.name} style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, background: 'var(--green-pale)' }} />
                     <div style={{ flex: 1, overflow: 'hidden' }}>
                       <p style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-dark)', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</p>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
                         <span style={{ fontSize: '0.74rem', color: 'var(--text-light)' }}>Qty: {item.quantity}</span>
+                        {item.isFreeGift && (
+                          <span style={{ fontSize: '0.68rem', color: '#b45309', background: '#fef3c7', border: '1px solid #fde68a', padding: '1px 6px', borderRadius: 4, fontWeight: 800 }}>
+                            🎁 FREE GIFT
+                          </span>
+                        )}
                         {((item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0) && (
                           <span style={{ fontSize: '0.68rem', color: '#EA580C', background: '#FFF7ED', border: '1px solid #FED7AA', padding: '0 5px', borderRadius: 4, fontWeight: 700 }}>
                             +₹{item.courierCharge || item.careGuide?.courierCharge} courier/ea
@@ -1507,9 +1515,22 @@ const CheckoutPage = () => {
                         )}
                       </div>
                     </div>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--green-primary)' }}>
-                      ₹{(item.variant?.price || item.price) * item.quantity}
-                    </span>
+                    {item.isFreeGift ? (
+                      <div style={{ textAlign: 'right' }}>
+                        {item.originalPrice > 0 && (
+                          <span style={{ fontSize: '0.72rem', textDecoration: 'line-through', color: '#94a3b8', display: 'block' }}>
+                            ₹{item.originalPrice}
+                          </span>
+                        )}
+                        <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#059669' }}>
+                          FREE (₹0)
+                        </span>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--green-primary)' }}>
+                        ₹{(item.variant?.price || item.price) * item.quantity}
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>

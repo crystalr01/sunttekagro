@@ -76,7 +76,7 @@ const CartDrawer = () => {
               const courierAmount = parseFloat(item.courierCharge || item.careGuide?.courierCharge || 0);
 
               return (
-                <div key={`${item.id}-${item.variant?.id}`} className="cart-item">
+                <div key={`${item.id}-${item.variant?.id}`} className="cart-item" style={item.isFreeGift ? { background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 10, padding: 8 } : {}}>
                   <img
                     src={item.image}
                     alt={item.name}
@@ -84,20 +84,43 @@ const CartDrawer = () => {
                     onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
                   />
                   <div className="cart-item-info">
+                    {item.isFreeGift && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#DCFCE7', color: '#15803D', padding: '2px 8px', borderRadius: 4, fontSize: '0.68rem', fontWeight: 800, marginBottom: 4, border: '1px solid #86EFAC' }}>
+                        🎁 FREE GIFT
+                      </span>
+                    )}
                     <p className="cart-item-name">{item.name}</p>
                     {item.variant && <p className="cart-item-variant">{item.variant.size}</p>}
-                    <p className="cart-item-price">₹{price}</p>
-                    {hasCourierExtra && (
+                    
+                    {item.isFreeGift ? (
+                      <p className="cart-item-price" style={{ margin: '4px 0' }}>
+                        <span style={{ textDecoration: 'line-through', color: '#94A3B8', marginRight: 6, fontSize: '0.8rem' }}>
+                          ₹{item.originalPrice}
+                        </span>
+                        <strong style={{ color: '#15803D' }}>FREE (₹0)</strong>
+                      </p>
+                    ) : (
+                      <p className="cart-item-price">₹{price}</p>
+                    )}
+
+                    {hasCourierExtra && !item.isFreeGift && (
                       <span style={{ display: 'inline-block', fontSize: '0.7rem', fontWeight: 700, color: '#EA580C', background: '#FFF7ED', padding: '1px 6px', borderRadius: 4, marginBottom: 4 }}>
                         +₹{courierAmount} courier/item
                       </span>
                     )}
-                    <div className="qty-controls">
-                      <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity - 1)} aria-label="Decrease quantity">−</button>
-                      <span className="qty-value">{item.quantity}</span>
-                      <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity + 1)} aria-label="Increase quantity">+</button>
-                      <button className="cart-remove" onClick={() => removeFromCart(item.id, item.variant?.id)}>Remove</button>
-                    </div>
+
+                    {item.isFreeGift ? (
+                      <div style={{ fontSize: '0.72rem', color: '#166534', fontWeight: 700, marginTop: 4 }}>
+                        Qty: {item.quantity} (Unlocked Free Gift)
+                      </div>
+                    ) : (
+                      <div className="qty-controls">
+                        <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity - 1)} aria-label="Decrease quantity">−</button>
+                        <span className="qty-value">{item.quantity}</span>
+                        <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity + 1)} aria-label="Increase quantity">+</button>
+                        <button className="cart-remove" onClick={() => removeFromCart(item.id, item.variant?.id)}>Remove</button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );

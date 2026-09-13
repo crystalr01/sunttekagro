@@ -5,6 +5,7 @@ import {
   sendWhatsAppOrderCancelled, 
   formatPhoneNumber 
 } from '../utils/whatsappService.js';
+import { getStoredGifts, evaluateCartForGifts } from './giftController.js';
 
 // In-memory store for pending checkout order OTP verifications
 const pendingOrderOtps = new Map();
@@ -271,8 +272,21 @@ export const createOrder = async (req, res, next) => {
       // Total verified discount across coupon and offer
       const totalVerifiedDiscount = Math.max(0, verifiedCouponDiscount + verifiedOfferDiscount);
 
-      // Re-evaluate final total with validated discount
-      const calculatedSubtotal = subtotal !== undefined ? Number(subtotal) : items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+      // Separate genuine paid items from any free gifts
+      const nonGiftItems = items.filter(item => !item.isFreeGift);
+      const calculatedSubtotal = subtotal !== undefined 
+        ? Number(subtotal) 
+        : nonGiftItems.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+
+      // Server-side tamper-proof Free Gift evaluation
+      let verifiedGifts = [];
+      try {
+        const activeGiftRules = await getStoredGifts(true);
+        verifiedGifts = evaluateCartForGifts(nonGiftItems, calculatedSubtotal, activeGiftRules);
+      } catch (giftErr) {
+        console.warn('[ORDER GIFT EVAL] Error evaluating gifts on server:', giftErr.message);
+      }
+
       const postDiscountSubtotal = Math.max(0, calculatedSubtotal - totalVerifiedDiscount);
       const calculatedGst = gstAmount !== undefined ? Number(gstAmount) : 0;
       const calculatedDelivery = deliveryFee !== undefined ? Number(deliveryFee) : 0;
@@ -285,14 +299,15 @@ export const createOrder = async (req, res, next) => {
       }
       finalTotal = Math.max(0, computedGross - pointsToDeduct);
 
-      const productIds = items.map(item => item.productId || item.id).filter(id => id);
+      // Points only earned on non-gift items
+      const productIds = nonGiftItems.map(item => item.productId || item.id).filter(id => id);
       const dbProducts = await tx.product.findMany({
         where: { id: { in: productIds } },
         select: { id: true, rewardPoints: true }
       });
       const productPointsMap = dbProducts.reduce((acc, p) => ({ ...acc, [p.id]: p.rewardPoints || 0 }), {});
 
-      items.forEach(item => {
+      nonGiftItems.forEach(item => {
         const id = item.productId || item.id;
         pointsEarned += (productPointsMap[id] || 0) * (item.quantity || 1);
       });
@@ -306,6 +321,27 @@ export const createOrder = async (req, res, next) => {
         ? Number(baseDeliveryFee) 
         : (shippingAddress?.baseDeliveryFee !== undefined ? Number(shippingAddress.baseDeliveryFee) : 0);
 
+      // Assemble final order items: all non-gift items + strictly verified gifts at price 0
+      const finalItemsToCreate = [
+        ...nonGiftItems.map(item => {
+          const variantSize = item.variant?.size && item.variant.size !== 'Default' ? ` (${item.variant.size})` : '';
+          return {
+            productId: item.productId || item.id,
+            name: item.name && !item.name.includes('(') ? `${item.name}${variantSize}` : item.name,
+            image: item.image || '',
+            price: Number(item.variant?.price || item.price),
+            quantity: item.quantity
+          };
+        }),
+        ...verifiedGifts.map(gift => ({
+          productId: gift.productId,
+          name: `${gift.name} [FREE GIFT]`,
+          image: gift.image || '',
+          price: 0, // Strictly ₹0
+          quantity: gift.quantity
+        }))
+      ];
+
       const order = await tx.order.create({
         data: {
           orderId: orderIdStr,
@@ -318,7 +354,7 @@ export const createOrder = async (req, res, next) => {
           status: isOnlinePayment ? 'PENDING' : 'PLACED',
           shippingAddress: {
             ...(typeof shippingAddress === 'object' && shippingAddress !== null ? shippingAddress : {}),
-            subtotal: subtotal !== undefined ? Number(subtotal) : undefined,
+            subtotal: calculatedSubtotal,
             discountAmount: totalVerifiedDiscount > 0 ? totalVerifiedDiscount : (discountAmount !== undefined ? Number(discountAmount) : undefined),
             couponCode: appliedCouponCode || undefined,
             couponDiscount: verifiedCouponDiscount > 0 ? verifiedCouponDiscount : undefined,
@@ -331,18 +367,10 @@ export const createOrder = async (req, res, next) => {
             baseDeliveryFee: resolvedBaseDelivery,
             itemCourierCharges: resolvedItemCourier,
             handlingFee: handlingFee !== undefined ? Number(handlingFee) : undefined,
+            appliedGifts: verifiedGifts.length > 0 ? verifiedGifts : undefined
           },
           items: {
-            create: items.map(item => {
-              const variantSize = item.variant?.size && item.variant.size !== 'Default' ? ` (${item.variant.size})` : '';
-              return {
-                productId: item.productId || item.id,
-                name: item.name && !item.name.includes('(') ? `${item.name}${variantSize}` : item.name,
-                image: item.image || '',
-                price: Number(item.variant?.price || item.price),
-                quantity: item.quantity
-              };
-            })
+            create: finalItemsToCreate
           },
         }
       });

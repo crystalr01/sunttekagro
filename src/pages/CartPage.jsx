@@ -198,28 +198,42 @@ const CartPage = () => {
 
                 <div style={{ padding: '0 24px' }}>
                   {items.map(item => {
-                    const price = item.variant?.price || item.price;
+                    const price = item.isFreeGift ? 0 : (item.variant?.price || item.price);
                     const itemTotal = price * item.quantity;
                     return (
                       <div
                         key={`${item.id}-${item.variant?.id}`}
-                        style={{ padding: '20px 0', borderBottom: '1px solid var(--border-light)', display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr', gap: 12, alignItems: 'center' }}
+                        style={{
+                          padding: '16px 12px',
+                          borderBottom: '1px solid var(--border-light)',
+                          display: 'grid',
+                          gridTemplateColumns: '3fr 1fr 1fr 1fr',
+                          gap: 12,
+                          alignItems: 'center',
+                          background: item.isFreeGift ? '#F0FDF4' : 'transparent',
+                          borderRadius: item.isFreeGift ? 10 : 0
+                        }}
                         className="cart-table-row"
                       >
                         {/* Product Info */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                           <img src={item.image} alt={item.name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 'var(--radius-md)', background: 'var(--green-pale)', flexShrink: 0 }} />
                           <div>
-                            <Link to={`/products/${item.slug}`} style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-dark)', textDecoration: 'none', display: 'block', marginBottom: 2 }}>
+                            {item.isFreeGift && (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#DCFCE7', color: '#15803D', border: '1px solid #86EFAC', padding: '2px 8px', borderRadius: 4, fontSize: '0.7rem', fontWeight: 800, marginBottom: 4 }}>
+                                🎁 FREE GIFT
+                              </span>
+                            )}
+                            <Link to={`/products/${item.slug || item.productId || ''}`} style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-dark)', textDecoration: 'none', display: 'block', marginBottom: 2 }}>
                               {item.name}
                             </Link>
                             {item.variant && <span style={{ fontSize: '0.76rem', color: 'var(--text-light)', display: 'block' }}>Size: {item.variant.size}</span>}
-                            {((item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0) && (
+                            {((item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0) && !item.isFreeGift && (
                               <span style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 700, color: '#EA580C', background: '#FFF7ED', border: '1px solid #FED7AA', padding: '1px 6px', borderRadius: 4, marginTop: 4 }}>
                                 🚚 +₹{item.courierCharge || item.careGuide?.courierCharge} Extra Courier / item
                               </span>
                             )}
-                            {appliedOffer && (
+                            {appliedOffer && !item.isFreeGift && (
                               appliedOffer.applyTo === 'ALL' ||
                               (appliedOffer.productIds || []).some(pid =>
                                 String(pid).toLowerCase() === String(item.id || item.productId || '').toLowerCase() ||
@@ -230,28 +244,49 @@ const CartPage = () => {
                                 <Gift size={11} color="#ea580c" /> {appliedOffer.discountType === 'PERCENTAGE' ? `${appliedOffer.discountValue}% OFF Offer` : `₹${appliedOffer.discountValue} OFF Offer`}
                               </span>
                             )}
-                            <button
-                              onClick={() => removeFromCart(item.id, item.variant?.id)}
-                              style={{ background: 'none', border: 'none', color: 'var(--accent-red)', fontSize: '0.78rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, marginTop: 6, fontWeight: 500 }}
-                            >
-                              <Trash2 size={13} /> Remove
-                            </button>
+                            {!item.isFreeGift && (
+                              <button
+                                onClick={() => removeFromCart(item.id, item.variant?.id)}
+                                style={{ background: 'none', border: 'none', color: 'var(--accent-red)', fontSize: '0.78rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, marginTop: 6, fontWeight: 500 }}
+                              >
+                                <Trash2 size={13} /> Remove
+                              </button>
+                            )}
                           </div>
                         </div>
 
                         {/* Price */}
-                        <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>₹{price}</div>
+                        <div>
+                          {item.isFreeGift ? (
+                            <div>
+                              <span style={{ textDecoration: 'line-through', color: '#94A3B8', fontSize: '0.78rem', display: 'block' }}>
+                                ₹{item.originalPrice}
+                              </span>
+                              <strong style={{ color: '#15803D', fontSize: '0.9rem' }}>FREE (₹0)</strong>
+                            </div>
+                          ) : (
+                            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>₹{price}</div>
+                          )}
+                        </div>
 
                         {/* Qty */}
-                        <div className="qty-selector" style={{ height: 36, width: 90 }}>
-                          <button className="qty-selector-btn" style={{ height: 36, width: 28 }} onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity - 1)}>−</button>
-                          <span className="qty-selector-val" style={{ height: 36, fontSize: '0.85rem' }}>{item.quantity}</span>
-                          <button className="qty-selector-btn" style={{ height: 36, width: 28 }} onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity + 1)}>+</button>
+                        <div>
+                          {item.isFreeGift ? (
+                            <span style={{ display: 'inline-block', fontSize: '0.76rem', color: '#15803D', fontWeight: 700, background: '#DCFCE7', padding: '4px 10px', borderRadius: 6 }}>
+                              Qty: {item.quantity}
+                            </span>
+                          ) : (
+                            <div className="qty-selector" style={{ height: 36, width: 90 }}>
+                              <button className="qty-selector-btn" style={{ height: 36, width: 28 }} onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity - 1)}>−</button>
+                              <span className="qty-selector-val" style={{ height: 36, fontSize: '0.85rem' }}>{item.quantity}</span>
+                              <button className="qty-selector-btn" style={{ height: 36, width: 28 }} onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity + 1)}>+</button>
+                            </div>
+                          )}
                         </div>
 
                         {/* Item Total */}
-                        <div style={{ fontWeight: 800, color: 'var(--green-primary)', fontSize: '1rem', textAlign: 'right' }}>
-                          ₹{itemTotal}
+                        <div style={{ fontWeight: 800, color: item.isFreeGift ? '#15803D' : 'var(--green-primary)', fontSize: '1rem', textAlign: 'right' }}>
+                          {item.isFreeGift ? '₹0.00' : `₹${itemTotal}`}
                         </div>
                       </div>
                     );

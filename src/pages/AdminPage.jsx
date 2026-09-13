@@ -19,6 +19,7 @@ import AdminOrdersManagement from '../components/admin/AdminOrdersManagement';
 import AdminQRCodesManagement from '../components/admin/AdminQRCodesManagement';
 import AdminSalesReports from '../components/admin/AdminSalesReports';
 import AdminIndiaPostDashboard from '../components/admin/AdminIndiaPostDashboard';
+import AdminGiftsManagement from '../components/admin/AdminGiftsManagement';
 import OrderInvoiceModal from '../components/ui/OrderInvoiceModal';
 import { getSiteChargesSettings, saveSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
 
@@ -550,6 +551,23 @@ const AdminPage = () => {
       }
     };
     loadServerSettings();
+  }, []);
+
+  const [giftsCount, setGiftsCount] = useState(0);
+
+  useEffect(() => {
+    const fetchGiftsCount = async () => {
+      try {
+        const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/gifts`);
+        if (res.ok) {
+          const data = await res.json();
+          setGiftsCount((data.gifts || []).length);
+        }
+      } catch {}
+    };
+    fetchGiftsCount();
+    window.addEventListener('gifts_updated', fetchGiftsCount);
+    return () => window.removeEventListener('gifts_updated', fetchGiftsCount);
   }, []);
 
   const [editingNav, setEditingNav] = useState(null);
@@ -1505,7 +1523,8 @@ const AdminPage = () => {
             { id: 'coupons', label: 'Coupons', icon: <Tag size={16} />, count: couponsList.length },
             { id: 'stores', label: 'Stores', icon: <MapPin size={16} />, count: storesList.length },
             { id: 'blogs', label: 'Blogs', icon: <FileText size={16} />, count: blogsList.length },
-            { id: 'offers', label: 'Offers', icon: <Gift size={16} />, count: offersList.length },
+            { id: 'offers', label: 'Offers', icon: <Percent size={16} />, count: offersList.length },
+            { id: 'gifts', label: 'Gifts', icon: <Gift size={16} />, count: giftsCount },
             { id: 'messages', label: 'Inquiries', icon: <Mail size={16} />, count: messagesList.filter(m => m.status === 'UNREAD').length || null },
             { id: 'subscribers', label: 'Subscribers', icon: <Mail size={16} />, count: subscribersList.length },
             { id: 'navigation', label: 'Navigation', icon: <Menu size={16} />, count: navList.length },
@@ -2491,6 +2510,11 @@ const AdminPage = () => {
               </div>
             )}
           </div>
+        )}
+
+        {/* Tab: Gifts */}
+        {activeTab === 'gifts' && (
+          <AdminGiftsManagement productsList={productsList} />
         )}
 
         {/* Tab: Care Guides */}

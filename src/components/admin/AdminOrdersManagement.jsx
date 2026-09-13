@@ -246,16 +246,30 @@ const AdminOrdersManagement = ({ ordersList, fetchOrders }) => {
 
                 <h4 style={{ fontSize: '0.9rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Order Items</h4>
                 <div style={{ background: 'var(--off-white)', padding: 16, borderRadius: 12, marginBottom: 24 }}>
-                  {selectedOrder.items?.map(item => (
-                    <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, paddingBottom: 12, borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
-                      <img src={item.image} alt={item.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{item.name}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>Qty: {item.quantity} × ₹{item.price}</div>
+                  {selectedOrder.items?.map(item => {
+                    const isGift = item.isFreeGift || item.name?.includes('[FREE GIFT]') || Number(item.price) === 0;
+                    return (
+                      <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, paddingBottom: 12, borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
+                        <img src={item.image} alt={item.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} />
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{item.name}</span>
+                            {isGift && (
+                              <span style={{ fontSize: '0.68rem', background: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', padding: '1px 6px', borderRadius: 4, fontWeight: 800 }}>
+                                🎁 FREE GIFT
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>
+                            Qty: {item.quantity} {isGift ? '× FREE (₹0)' : `× ₹${item.price}`}
+                          </div>
+                        </div>
+                        <div style={{ fontWeight: 700, fontSize: '0.9rem', color: isGift ? '#059669' : 'inherit' }}>
+                          {isGift ? '₹0.00' : `₹${(item.quantity * item.price).toFixed(2)}`}
+                        </div>
                       </div>
-                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>₹{item.quantity * item.price}</div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {/* Order Financial Breakdown */}
                   {(() => {
                     const subtotal = Number(selectedOrder.shippingAddress?.subtotal || selectedOrder.items?.reduce((a, b) => a + (Number(b.price) * Number(b.quantity)), 0) || 0);

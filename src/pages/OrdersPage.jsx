@@ -377,33 +377,48 @@ const OrdersPage = () => {
                         <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.08)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'} />
                       </div>
                       <div style={{ flex: 1 }}>
-                        <Link to={`/products/${item.slug || item.productId}`} style={{ fontSize: '0.95rem', fontWeight: 700, color: '#111111', textDecoration: 'none', display: 'inline-block', marginBottom: 2, transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-primary)'} onMouseLeave={e => e.currentTarget.style.color = '#111111'}>
-                          {item.name}
-                        </Link>
-                        <div style={{ fontSize: '0.8rem', color: '#757575', marginBottom: 8 }}>Qty: {item.quantity} &nbsp;&nbsp;|&nbsp;&nbsp; ₹{item.price}</div>
-                        <div style={{ display: 'flex', gap: 8 }}>
-                          <button 
-                            onClick={() => handleBuyAgain(item)}
-                            className="btn" 
-                            style={{ padding: '4px 12px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: 4, background: '#F5F5F5', color: '#111111', border: '1px solid #E0E0E0', borderRadius: 6, fontWeight: 600 }}
-                            onMouseEnter={e => { e.currentTarget.style.background = '#EEEEEE'; e.currentTarget.style.borderColor = '#BDBDBD'; }}
-                            onMouseLeave={e => { e.currentTarget.style.background = '#F5F5F5'; e.currentTarget.style.borderColor = '#E0E0E0'; }}
-                          >
-                            <RotateCcw size={12} /> Buy it again
-                          </button>
-                          
-                          {order.status === 'DELIVERED' && (
-                            <Link 
-                              to={`/products/${item.slug || item.productId}?review=true`}
-                              className="btn" 
-                              style={{ padding: '4px 12px', fontSize: '0.75rem', background: '#FFFFFF', color: '#111111', border: '1px solid #E0E0E0', borderRadius: 6, fontWeight: 600, textDecoration: 'none' }}
-                              onMouseEnter={e => { e.currentTarget.style.background = '#F9F9F9'; e.currentTarget.style.borderColor = '#BDBDBD'; }}
-                              onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.borderColor = '#E0E0E0'; }}
-                            >
-                              Write review
-                            </Link>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 2 }}>
+                          <Link to={`/products/${item.slug || item.productId}`} style={{ fontSize: '0.95rem', fontWeight: 700, color: '#111111', textDecoration: 'none', display: 'inline-block', transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--green-primary)'} onMouseLeave={e => e.currentTarget.style.color = '#111111'}>
+                            {item.name}
+                          </Link>
+                          {(item.isFreeGift || item.name?.includes('[FREE GIFT]') || Number(item.price) === 0) && (
+                            <span style={{ fontSize: '0.68rem', background: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', padding: '1px 6px', borderRadius: 4, fontWeight: 800 }}>
+                              🎁 FREE GIFT
+                            </span>
                           )}
                         </div>
+                        <div style={{ fontSize: '0.8rem', color: '#757575', marginBottom: 8 }}>
+                          Qty: {item.quantity} &nbsp;&nbsp;|&nbsp;&nbsp; {(item.isFreeGift || item.name?.includes('[FREE GIFT]') || Number(item.price) === 0) ? (
+                            <strong style={{ color: '#059669' }}>FREE (₹0)</strong>
+                          ) : (
+                            `₹${item.price}`
+                          )}
+                        </div>
+                        {!(item.isFreeGift || item.name?.includes('[FREE GIFT]') || Number(item.price) === 0) && (
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button 
+                              onClick={() => handleBuyAgain(item)}
+                              className="btn" 
+                              style={{ padding: '4px 12px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: 4, background: '#F5F5F5', color: '#111111', border: '1px solid #E0E0E0', borderRadius: 6, fontWeight: 600 }}
+                              onMouseEnter={e => { e.currentTarget.style.background = '#EEEEEE'; e.currentTarget.style.borderColor = '#BDBDBD'; }}
+                              onMouseLeave={e => { e.currentTarget.style.background = '#F5F5F5'; e.currentTarget.style.borderColor = '#E0E0E0'; }}
+                            >
+                              <RotateCcw size={12} /> Buy it again
+                            </button>
+                            
+                            {order.status === 'DELIVERED' && (
+                              <Link 
+                                to={`/products/${item.slug || item.productId}?review=true`}
+                                className="btn" 
+                                style={{ padding: '4px 12px', fontSize: '0.75rem', background: '#FFFFFF', color: '#111111', border: '1px solid #E0E0E0', borderRadius: 6, fontWeight: 600, textDecoration: 'none' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = '#F9F9F9'; e.currentTarget.style.borderColor = '#BDBDBD'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.borderColor = '#E0E0E0'; }}
+                              >
+                                Write review
+                              </Link>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}

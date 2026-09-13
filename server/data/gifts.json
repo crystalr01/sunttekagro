@@ -1,0 +1,20 @@
+[
+  {
+    "id": "gift_welcome_jade_2000",
+    "name": "Free Jade Mini Plant on Orders Above ₹2,000",
+    "giftProductId": "2",
+    "giftProductName": "Jade Mini Plant",
+    "giftProductImage": "https://images.unsplash.com/photo-1509423350716-97f9360b4e09?w=400&h=400&fit=crop",
+    "giftProductPrice": 249,
+    "giftType": "MIN_AMOUNT",
+    "triggerProductId": null,
+    "triggerProductName": null,
+    "minAmount": 2000,
+    "quantity": 1,
+    "startDate": null,
+    "endDate": null,
+    "isActive": true,
+    "createdAt": "2026-09-13T07:00:00.000Z",
+    "updatedAt": "2026-09-13T07:00:00.000Z"
+  }
+]

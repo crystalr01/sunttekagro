@@ -369,12 +369,18 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
                   items.map((item, idx) => {
                     const itemPrice = Number(item.price || 0);
                     const itemQty = Number(item.quantity || 1);
-                    const lineTotal = itemPrice * itemQty;
+                    const isGift = item.isFreeGift || item.name?.includes('[FREE GIFT]') || itemPrice === 0;
+                    const lineTotal = isGift ? 0 : itemPrice * itemQty;
                     return (
                       <tr key={idx} style={{ borderBottom: '1px solid #E2E8F0' }}>
                         <td style={{ padding: '10px 10px', color: '#64748B' }}>{idx + 1}</td>
                         <td style={{ padding: '10px 10px', fontWeight: 600, color: '#0F172A' }}>
                           {item.name || item.title || 'Product Item'}
+                          {isGift && (
+                            <span style={{ display: 'inline-block', marginLeft: 6, fontSize: '0.68rem', background: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', padding: '1px 5px', borderRadius: 3, fontWeight: 800 }}>
+                              🎁 FREE GIFT
+                            </span>
+                          )}
                           {item.variant && (
                             <span style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 400, display: 'block' }}>
                               Size / Option: {item.variant.size || item.variant}
@@ -382,8 +388,12 @@ const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
                           )}
                         </td>
                         <td style={{ padding: '10px 10px', textAlign: 'center', fontWeight: 600 }}>{itemQty}</td>
-                        <td style={{ padding: '10px 10px', textAlign: 'right', fontWeight: 600 }}>₹{itemPrice.toFixed(2)}</td>
-                        <td style={{ padding: '10px 10px', textAlign: 'right', fontWeight: 800, color: '#166534' }}>₹{lineTotal.toFixed(2)}</td>
+                        <td style={{ padding: '10px 10px', textAlign: 'right', fontWeight: 600 }}>
+                          {isGift ? <span style={{ color: '#059669', fontWeight: 700 }}>FREE (₹0.00)</span> : `₹${itemPrice.toFixed(2)}`}
+                        </td>
+                        <td style={{ padding: '10px 10px', textAlign: 'right', fontWeight: 800, color: isGift ? '#059669' : '#166534' }}>
+                          {isGift ? '₹0.00' : `₹${lineTotal.toFixed(2)}`}
+                        </td>
                       </tr>
                     );
                   })
