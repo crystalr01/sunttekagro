@@ -24,37 +24,41 @@ const customSelectStyles = {
     },
     backgroundColor: '#FFFFFF',
     borderRadius: '8px',
-    fontSize: '0.86rem',
+    fontSize: '0.84rem',
     fontWeight: 500,
     fontFamily: 'inherit',
     transition: 'all 0.15s ease'
   }),
   valueContainer: (provided) => ({
     ...provided,
-    padding: '0 10px',
+    padding: '0 8px',
     height: '40px',
     display: 'flex',
-    alignItems: 'center'
+    alignItems: 'center',
+    overflow: 'hidden'
   }),
   input: (provided) => ({
     ...provided,
     margin: 0,
     padding: 0,
     color: '#0F172A',
-    fontSize: '0.86rem'
+    fontSize: '0.84rem'
   }),
   placeholder: (provided) => ({
     ...provided,
     color: '#94A3B8',
-    fontSize: '0.84rem',
-    fontWeight: 400
+    fontSize: '0.80rem',
+    fontWeight: 400,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis'
   }),
   singleValue: (provided) => ({
     ...provided,
     color: '#0F172A',
-    fontSize: '0.86rem',
+    fontSize: '0.83rem',
     fontWeight: 500,
-    maxWidth: '100%',
+    maxWidth: 'calc(100% - 2px)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap'
@@ -65,7 +69,7 @@ const customSelectStyles = {
   }),
   dropdownIndicator: (provided) => ({
     ...provided,
-    padding: '0 8px',
+    padding: '0 6px',
     color: '#64748B'
   }),
   indicatorSeparator: () => ({ display: 'none' }),
@@ -1205,25 +1209,55 @@ const CheckoutPage = () => {
                         </div>
                       </div>
 
-                      {/* Row 3: State (100% full width to prevent ANY truncation) */}
-                      <div className="checkout-form-group">
-                        <label className="checkout-form-label" htmlFor="chk-state">
-                          State <span className="req">*</span>
-                        </label>
-                        <Select
-                          id="chk-state"
-                          styles={customSelectStyles}
-                          menuPortalTarget={document.body}
-                          options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
-                          value={address.state ? { label: address.state, value: address.state } : null}
-                          onChange={selectedOption => setAddress({ ...address, state: selectedOption ? selectedOption.value : '', city: '' })}
-                          placeholder="Select State"
-                        />
+                      {/* Row 3: State & City/District in ONE ROW */}
+                      <div className="checkout-form-row-state-city">
+                        <div className="checkout-form-group">
+                          <label className="checkout-form-label" htmlFor="chk-state">
+                            State <span className="req">*</span>
+                          </label>
+                          <Select
+                            id="chk-state"
+                            styles={customSelectStyles}
+                            menuPortalTarget={document.body}
+                            options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
+                            value={address.state ? { label: address.state, value: address.state } : null}
+                            onChange={selectedOption => setAddress({ ...address, state: selectedOption ? selectedOption.value : '', city: '' })}
+                            placeholder="Select State"
+                          />
+                        </div>
+                        <div className="checkout-form-group">
+                          <label className="checkout-form-label" htmlFor="chk-city">
+                            City / District <span className="req">*</span>
+                          </label>
+                          <Select
+                            id="chk-city"
+                            styles={customSelectStyles}
+                            menuPortalTarget={document.body}
+                            options={address.state ? City.getCitiesOfState('IN', State.getStatesOfCountry('IN').find(s => s.name === address.state)?.isoCode).map(c => ({ label: c.name, value: c.name })) : []}
+                            value={address.city ? { label: address.city, value: address.city } : null}
+                            onChange={selectedOption => setAddress({ ...address, city: selectedOption ? selectedOption.value : '' })}
+                            placeholder={address.state ? "Select City" : "State first"}
+                            isDisabled={!address.state}
+                          />
+                        </div>
                       </div>
 
-                      {/* Row 4: PIN Code (38%) + City / District (62%) on SAME ROW */}
-                      <div className="checkout-form-row-pin-city">
-                        <div className="checkout-form-group pin-box">
+                      {/* Row 4: Flat/House No & PIN Code in ONE ROW */}
+                      <div className="checkout-form-row-house-pin">
+                        <div className="checkout-form-group">
+                          <label className="checkout-form-label" htmlFor="chk-flatNo">
+                            Flat / House No <span className="optional-hint">(Opt)</span>
+                          </label>
+                          <input
+                            id="chk-flatNo"
+                            type="text"
+                            className="checkout-form-input"
+                            value={address.flatNo}
+                            onChange={e => setAddress({ ...address, flatNo: e.target.value })}
+                            placeholder="Flat / House No"
+                          />
+                        </div>
+                        <div className="checkout-form-group">
                           <label className="checkout-form-label" htmlFor="chk-pin">
                             PIN Code <span className="req">*</span>
                           </label>
@@ -1239,52 +1273,22 @@ const CheckoutPage = () => {
                             required
                           />
                         </div>
-                        <div className="checkout-form-group city-box">
-                          <label className="checkout-form-label" htmlFor="chk-city">
-                            City / District <span className="req">*</span>
-                          </label>
-                          <Select
-                            id="chk-city"
-                            styles={customSelectStyles}
-                            menuPortalTarget={document.body}
-                            options={address.state ? City.getCitiesOfState('IN', State.getStatesOfCountry('IN').find(s => s.name === address.state)?.isoCode).map(c => ({ label: c.name, value: c.name })) : []}
-                            value={address.city ? { label: address.city, value: address.city } : null}
-                            onChange={selectedOption => setAddress({ ...address, city: selectedOption ? selectedOption.value : '' })}
-                            placeholder={address.state ? "Select City" : "Select State first"}
-                            isDisabled={!address.state}
-                          />
-                        </div>
                       </div>
 
-                      {/* Row 5: Flat/House No (38%) + Building/Street (62%) on SAME ROW */}
-                      <div className="checkout-form-row-street">
-                        <div className="checkout-form-group flat-box">
-                          <label className="checkout-form-label" htmlFor="chk-flatNo">
-                            House / Flat <span className="optional-hint">(Opt)</span>
-                          </label>
-                          <input
-                            id="chk-flatNo"
-                            type="text"
-                            className="checkout-form-input"
-                            value={address.flatNo}
-                            onChange={e => setAddress({ ...address, flatNo: e.target.value })}
-                            placeholder="e.g. 102, Wing B"
-                          />
-                        </div>
-                        <div className="checkout-form-group street-box">
-                          <label className="checkout-form-label" htmlFor="chk-street">
-                            Street & Area <span className="req">*</span>
-                          </label>
-                          <input
-                            id="chk-street"
-                            type="text"
-                            className="checkout-form-input"
-                            value={address.street}
-                            onChange={e => setAddress({ ...address, street: e.target.value })}
-                            placeholder="e.g. Main Rd, Vishrambag"
-                            required
-                          />
-                        </div>
+                      {/* Row 5: Building, Street & Area (Full Width) */}
+                      <div className="checkout-form-group">
+                        <label className="checkout-form-label" htmlFor="chk-street">
+                          Building, Street & Area <span className="req">*</span>
+                        </label>
+                        <input
+                          id="chk-street"
+                          type="text"
+                          className="checkout-form-input"
+                          value={address.street}
+                          onChange={e => setAddress({ ...address, street: e.target.value })}
+                          placeholder="e.g. 100 Footi Road, Vishrambag"
+                          required
+                        />
                       </div>
 
                       {/* Row 6: Landmark (Optional) */}
@@ -1938,22 +1942,50 @@ const CheckoutPage = () => {
                   </div>
                 </div>
 
-                <div className="checkout-form-group">
-                  <label className="checkout-form-label">
-                    State <span className="req">*</span>
-                  </label>
-                  <Select
-                    styles={customSelectStyles}
-                    menuPortalTarget={document.body}
-                    options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
-                    value={addressFormData.state ? { label: addressFormData.state, value: addressFormData.state } : null}
-                    onChange={selectedOption => setAddressFormData({ ...addressFormData, state: selectedOption ? selectedOption.value : '', city: '' })}
-                    placeholder="Select State"
-                  />
+                <div className="checkout-form-row-state-city">
+                  <div className="checkout-form-group">
+                    <label className="checkout-form-label">
+                      State <span className="req">*</span>
+                    </label>
+                    <Select
+                      styles={customSelectStyles}
+                      menuPortalTarget={document.body}
+                      options={State.getStatesOfCountry('IN').map(st => ({ label: st.name, value: st.name }))}
+                      value={addressFormData.state ? { label: addressFormData.state, value: addressFormData.state } : null}
+                      onChange={selectedOption => setAddressFormData({ ...addressFormData, state: selectedOption ? selectedOption.value : '', city: '' })}
+                      placeholder="Select State"
+                    />
+                  </div>
+                  <div className="checkout-form-group">
+                    <label className="checkout-form-label">
+                      City / District <span className="req">*</span>
+                    </label>
+                    <Select
+                      styles={customSelectStyles}
+                      menuPortalTarget={document.body}
+                      options={addressFormData.state ? City.getCitiesOfState('IN', State.getStatesOfCountry('IN').find(s => s.name === addressFormData.state)?.isoCode).map(c => ({ label: c.name, value: c.name })) : []}
+                      value={addressFormData.city ? { label: addressFormData.city, value: addressFormData.city } : null}
+                      onChange={selectedOption => setAddressFormData({ ...addressFormData, city: selectedOption ? selectedOption.value : '' })}
+                      placeholder={addressFormData.state ? "Select City" : "State first"}
+                      isDisabled={!addressFormData.state}
+                    />
+                  </div>
                 </div>
 
-                <div className="checkout-form-row-pin-city">
-                  <div className="checkout-form-group pin-box">
+                <div className="checkout-form-row-house-pin">
+                  <div className="checkout-form-group">
+                    <label className="checkout-form-label">
+                      Flat / House No <span className="optional-hint">(Opt)</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="checkout-form-input"
+                      value={addressFormData.flatNo}
+                      onChange={e => setAddressFormData({ ...addressFormData, flatNo: e.target.value })}
+                      placeholder="Flat / House No"
+                    />
+                  </div>
+                  <div className="checkout-form-group">
                     <label className="checkout-form-label">
                       PIN Code <span className="req">*</span>
                     </label>
@@ -1968,48 +2000,20 @@ const CheckoutPage = () => {
                       required
                     />
                   </div>
-                  <div className="checkout-form-group city-box">
-                    <label className="checkout-form-label">
-                      City / District <span className="req">*</span>
-                    </label>
-                    <Select
-                      styles={customSelectStyles}
-                      menuPortalTarget={document.body}
-                      options={addressFormData.state ? City.getCitiesOfState('IN', State.getStatesOfCountry('IN').find(s => s.name === addressFormData.state)?.isoCode).map(c => ({ label: c.name, value: c.name })) : []}
-                      value={addressFormData.city ? { label: addressFormData.city, value: addressFormData.city } : null}
-                      onChange={selectedOption => setAddressFormData({ ...addressFormData, city: selectedOption ? selectedOption.value : '' })}
-                      placeholder={addressFormData.state ? "Select City" : "Select State first"}
-                      isDisabled={!addressFormData.state}
-                    />
-                  </div>
                 </div>
 
-                <div className="checkout-form-row-street">
-                  <div className="checkout-form-group flat-box">
-                    <label className="checkout-form-label">
-                      House / Flat <span className="optional-hint">(Opt)</span>
-                    </label>
-                    <input
-                      type="text"
-                      className="checkout-form-input"
-                      value={addressFormData.flatNo}
-                      onChange={e => setAddressFormData({ ...addressFormData, flatNo: e.target.value })}
-                      placeholder="e.g. 102, Wing B"
-                    />
-                  </div>
-                  <div className="checkout-form-group street-box">
-                    <label className="checkout-form-label">
-                      Building & Street <span className="req">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className="checkout-form-input"
-                      value={addressFormData.street}
-                      onChange={e => setAddressFormData({ ...addressFormData, street: e.target.value })}
-                      placeholder="e.g. Main Rd, Vishrambag"
-                      required
-                    />
-                  </div>
+                <div className="checkout-form-group">
+                  <label className="checkout-form-label">
+                    Building & Street <span className="req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="checkout-form-input"
+                    value={addressFormData.street}
+                    onChange={e => setAddressFormData({ ...addressFormData, street: e.target.value })}
+                    placeholder="e.g. Main Rd, Vishrambag"
+                    required
+                  />
                 </div>
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginTop: 4 }}>
@@ -2345,14 +2349,14 @@ const CheckoutPage = () => {
           grid-template-columns: 1fr 1fr;
           gap: 10px;
         }
-        .checkout-form-row-pin-city {
+        .checkout-form-row-state-city {
           display: grid;
-          grid-template-columns: 120px 1fr;
+          grid-template-columns: 1fr 1fr;
           gap: 10px;
         }
-        .checkout-form-row-street {
+        .checkout-form-row-house-pin {
           display: grid;
-          grid-template-columns: 110px 1fr;
+          grid-template-columns: 1fr 1fr;
           gap: 10px;
         }
         .checkout-form-group {
@@ -2623,14 +2627,14 @@ const CheckoutPage = () => {
             flex-direction: column !important;
             gap: 8px !important;
           }
-          .checkout-form-row-pin-city {
+          .checkout-form-row-state-city {
             display: grid !important;
-            grid-template-columns: 105px 1fr !important;
+            grid-template-columns: 1fr 1fr !important;
             gap: 8px !important;
           }
-          .checkout-form-row-street {
+          .checkout-form-row-house-pin {
             display: grid !important;
-            grid-template-columns: 95px 1fr !important;
+            grid-template-columns: 1fr 1fr !important;
             gap: 8px !important;
           }
           .checkout-form-group {
