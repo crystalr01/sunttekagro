@@ -487,7 +487,15 @@ const Footer = () => {
         .footer-bottom-bar {
           flex-direction: column;
           align-items: flex-start;
-          gap: 10px;
+          gap: 12px;
+          padding-bottom: 85px !important;
+          padding-right: 76px !important;
+        }
+        .footer-bottom-links {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px 12px;
+          line-height: 1.6;
         }
       }
     `}</style>

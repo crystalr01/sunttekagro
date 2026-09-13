@@ -2200,6 +2200,7 @@ const CheckoutPage = () => {
             display: flex !important;
             flex-direction: column !important;
             gap: 20px !important;
+            padding-bottom: 75px !important;
           }
           /* In Step 2 on mobile: Order items & summary on TOP, Payment gateway & Pay button BELOW */
           .checkout-grid.step-2 .checkout-sidebar-col {

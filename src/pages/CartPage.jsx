@@ -493,7 +493,7 @@ const CartPage = () => {
 
       <style>{`
         @media(max-width:900px){
-          .cart-page-layout{grid-template-columns:1fr!important;}
+          .cart-page-layout{grid-template-columns:1fr!important;padding-bottom:75px!important;}
           .cart-table-header{display:none!important;}
           .cart-table-row{grid-template-columns:1fr!important;gap:8px!important;}
         }
