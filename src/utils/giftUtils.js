@@ -32,12 +32,16 @@ export const evaluateEligibleGifts = (items = [], giftRules = []) => {
 
     if (rule.giftType === 'PRODUCT_BASED') {
       const triggerId = String(rule.triggerProductId || '').toLowerCase();
-      const hasTrigger = nonGiftItems.some(item => {
+      const requiredQty = Math.max(1, parseInt(rule.triggerProductMinQty || rule.triggerProductQty || 1, 10));
+      const matchingItems = nonGiftItems.filter(item => {
         const pId = String(item.productId || item.id || '').toLowerCase();
         const pSlug = String(item.slug || '').toLowerCase();
-        return (pId === triggerId || pSlug === triggerId) && Number(item.quantity || 1) >= 1;
+        return (pId === triggerId || pSlug === triggerId);
       });
-      if (hasTrigger) isEligible = true;
+      const totalTriggerQty = matchingItems.reduce((acc, it) => acc + Number(it.quantity || 1), 0);
+      if (totalTriggerQty >= requiredQty) {
+        isEligible = true;
+      }
     } else if (rule.giftType === 'MIN_AMOUNT_BASED') {
       if (nonGiftSubtotal >= Number(rule.minAmount || 0)) {
         isEligible = true;

@@ -29,6 +29,7 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
     giftType: 'MIN_AMOUNT_BASED', // 'PRODUCT_BASED' or 'MIN_AMOUNT_BASED'
     triggerProductId: '',
     triggerProductName: '',
+    triggerProductMinQty: 1,
     minAmount: 1999,
     quantity: 1,
     startDate: '',
@@ -95,7 +96,8 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
       giftProductImage: defaultGiftProduct ? defaultGiftProduct.image : '',
       giftProductPrice: defaultGiftProduct ? Number(defaultGiftProduct.price || 0) : 0,
       triggerProductId: productsList.length > 1 ? productsList[1].id : (defaultGiftProduct ? defaultGiftProduct.id : ''),
-      triggerProductName: productsList.length > 1 ? productsList[1].name : (defaultGiftProduct ? defaultGiftProduct.name : '')
+      triggerProductName: productsList.length > 1 ? productsList[1].name : (defaultGiftProduct ? defaultGiftProduct.name : ''),
+      triggerProductMinQty: 1
     });
     setIsModalOpen(true);
   };
@@ -111,6 +113,7 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
       giftType: gift.giftType || 'MIN_AMOUNT_BASED',
       triggerProductId: gift.triggerProductId || '',
       triggerProductName: gift.triggerProductName || '',
+      triggerProductMinQty: gift.triggerProductMinQty || 1,
       minAmount: gift.minAmount !== undefined ? gift.minAmount : 1999,
       quantity: gift.quantity || 1,
       startDate: gift.startDate ? gift.startDate.split('T')[0] : '',
@@ -358,7 +361,7 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                           📦 Product-Based
                         </span>
                         <div style={{ fontSize: '0.74rem', color: '#334155' }}>
-                          Trigger: <strong>{gift.triggerProductName || 'Specific Product'}</strong>
+                          Buy <strong>{gift.triggerProductMinQty || 1}+</strong> of <strong>{gift.triggerProductName || 'Specific Product'}</strong>
                         </div>
                       </div>
                     ) : (
@@ -567,26 +570,46 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                       </p>
                     </div>
                   ) : (
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                        Select Trigger Qualifying Product *
-                      </label>
-                      <select
-                        required
-                        value={formData.triggerProductId}
-                        onChange={e => handleTriggerProductSelect(e.target.value)}
-                        style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
-                      >
-                        <option value="">-- Choose trigger product --</option>
-                        {productsList.map(p => (
-                          <option key={p.id} value={p.id}>
-                            {p.name} (₹{p.price})
-                          </option>
-                        ))}
-                      </select>
-                      <p style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 3 }}>
-                        When the customer adds this specific product to their cart, the free gift is automatically added.
-                      </p>
+                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                          Select Trigger Qualifying Product *
+                        </label>
+                        <select
+                          required
+                          value={formData.triggerProductId}
+                          onChange={e => handleTriggerProductSelect(e.target.value)}
+                          style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
+                        >
+                          <option value="">-- Choose trigger product --</option>
+                          {productsList.map(p => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} (₹{p.price})
+                            </option>
+                          ))}
+                        </select>
+                        <p style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 3 }}>
+                          Customer must purchase this product to qualify for the gift.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                          Min Qty (Count) to Buy *
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          required
+                          value={formData.triggerProductMinQty || 1}
+                          onChange={e => setFormData({ ...formData, triggerProductMinQty: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                          style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
+                          placeholder="e.g. 3"
+                        />
+                        <p style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 3 }}>
+                          Unlock gift after buying this count (e.g. 3).
+                        </p>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -640,7 +663,7 @@ const AdminGiftsManagement = ({ productsList = [] }) => {
                 </div>
                 <div style={{ fontSize: '0.82rem', color: '#166534', fontWeight: 600 }}>
                   {formData.giftType === 'PRODUCT_BASED' ? (
-                    <>When customer buys <strong>"{formData.triggerProductName || 'Trigger Product'}"</strong>, they automatically get <strong>{formData.quantity}x "{formData.giftProductName || 'Gift Product'}"</strong> as a <strong>FREE GIFT (₹0)</strong>!</>
+                    <>When customer buys <strong>{formData.triggerProductMinQty || 1} or more units of "{formData.triggerProductName || 'Trigger Product'}"</strong>, they automatically get <strong>{formData.quantity}x "{formData.giftProductName || 'Gift Product'}"</strong> as a <strong>FREE GIFT (₹0)</strong>!</>
                   ) : (
                     <>When customer purchases for <strong>₹{Number(formData.minAmount || 0).toLocaleString('en-IN')} or more</strong>, they automatically receive <strong>{formData.quantity}x "{formData.giftProductName || 'Gift Product'}"</strong> as a <strong>FREE GIFT (₹0)</strong>!</>
                   )}
