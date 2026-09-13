@@ -2064,13 +2064,13 @@ const CheckoutPage = () => {
         }}>
           <div style={{
             background: '#FFFFFF',
-            borderRadius: '24px',
-            padding: '32px 36px',
-            maxWidth: 440,
+            borderRadius: '20px',
+            padding: '28px 22px',
+            maxWidth: 400,
             width: '100%',
             textAlign: 'center',
-            boxShadow: '0 24px 48px rgba(0,0,0,0.22)',
-            border: '1px solid var(--border-light)',
+            boxShadow: '0 20px 48px rgba(0,0,0,0.22)',
+            border: '1px solid #E2E8F0',
             position: 'relative'
           }}>
             {/* Close Button */}
@@ -2082,83 +2082,74 @@ const CheckoutPage = () => {
               }}
               style={{
                 position: 'absolute',
-                top: 16,
-                right: 16,
-                background: 'transparent',
+                top: 14,
+                right: 14,
+                background: '#F1F5F9',
                 border: 'none',
                 cursor: 'pointer',
-                color: 'var(--text-light)',
-                padding: 4,
-                borderRadius: '50%'
+                color: '#64748B',
+                width: 28,
+                height: 28,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: '50%',
+                transition: 'all 0.15s ease'
               }}
               title="Close"
             >
-              <X size={20} />
+              <X size={16} />
             </button>
 
             {/* WhatsApp Badge Icon */}
             <div style={{
-              width: 60,
-              height: 60,
+              width: 52,
+              height: 52,
               borderRadius: '50%',
               background: '#E8F5E9',
               border: '2px solid #25D366',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              margin: '0 auto 16px',
+              margin: '0 auto 12px',
               color: '#25D366'
             }}>
-              <MessageSquare size={30} />
+              <MessageSquare size={26} />
             </div>
 
             <h3 style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '1.35rem',
+              fontSize: '1.2rem',
               fontWeight: 800,
-              color: 'var(--text-dark)',
-              marginBottom: 8
+              color: '#0F172A',
+              marginBottom: 6
             }}>
               {paymentMethod === 'cod' ? 'Verify WhatsApp for COD' : 'Confirm Mobile Number'}
             </h3>
 
             <p style={{
-              fontSize: '0.88rem',
-              color: 'var(--text-medium)',
-              lineHeight: 1.5,
-              marginBottom: 20
+              fontSize: '0.84rem',
+              color: '#64748B',
+              lineHeight: 1.45,
+              marginBottom: 16
             }}>
               {paymentMethod === 'cod'
-                ? 'To confirm your Cash on Delivery order, a 6-digit verification code was dispatched to your WhatsApp at '
-                : 'To confirm your order, a 6-digit verification code was dispatched to your WhatsApp at '}
-              <strong style={{ color: 'var(--green-primary)' }}>+{otpTargetPhone}</strong>.
+                ? 'To confirm your Cash on Delivery order, enter the 6-digit code sent to '
+                : 'To confirm your order, enter the 6-digit code sent to '}
+              <strong style={{ color: '#16A34A' }}>+{otpTargetPhone}</strong>.
             </p>
 
             <form onSubmit={handleVerifyOrderOtp}>
-              <div style={{ marginBottom: 20 }}>
+              <div style={{ marginBottom: 14 }}>
                 <input
                   type="text"
                   maxLength={6}
+                  inputMode="numeric"
                   placeholder="• • • • • •"
                   value={orderOtp}
                   onChange={(e) => setOrderOtp(e.target.value.replace(/\D/g, ''))}
                   autoFocus
-                  style={{
-                    width: '100%',
-                    height: 52,
-                    fontSize: '1.75rem',
-                    fontWeight: 800,
-                    letterSpacing: '8px',
-                    textAlign: 'center',
-                    border: '2px solid var(--green-mint)',
-                    borderRadius: '12px',
-                    outline: 'none',
-                    background: '#F8FAF8',
-                    color: 'var(--text-dark)',
-                    transition: 'border-color 0.2s ease'
-                  }}
-                  onFocus={(e) => e.target.style.borderColor = 'var(--green-primary)'}
-                  onBlur={(e) => e.target.style.borderColor = 'var(--green-mint)'}
+                  className="otp-code-input"
                 />
               </div>
 
@@ -2167,13 +2158,13 @@ const CheckoutPage = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                fontSize: '0.82rem',
-                marginBottom: 24,
-                color: 'var(--text-medium)'
+                fontSize: '0.8rem',
+                marginBottom: 18,
+                color: '#64748B'
               }}>
-                <span>Didn't receive the code?</span>
+                <span>Didn't receive code?</span>
                 {otpCountdown > 0 ? (
-                  <span style={{ color: 'var(--text-light)', fontWeight: 600 }}>
+                  <span style={{ color: '#94A3B8', fontWeight: 600 }}>
                     Resend in {otpCountdown}s
                   </span>
                 ) : (
@@ -2184,7 +2175,7 @@ const CheckoutPage = () => {
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: 'var(--green-primary)',
+                      color: '#16A34A',
                       fontWeight: 700,
                       cursor: 'pointer',
                       display: 'flex',
@@ -2193,45 +2184,40 @@ const CheckoutPage = () => {
                       padding: 0
                     }}
                   >
-                    <RefreshCw size={13} className={otpSending ? 'animate-spin' : ''} />
+                    <RefreshCw size={12} className={otpSending ? 'animate-spin' : ''} />
                     {otpSending ? 'Sending...' : 'Resend on WhatsApp'}
                   </button>
                 )}
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: 12 }}>
+              <div className="otp-modal-actions">
                 <button
                   type="button"
                   onClick={() => {
                     setOtpModalOpen(false);
                     setStep(1); // take user back to edit phone if needed
                   }}
-                  className="btn btn-secondary"
-                  style={{ flex: 1, justifyContent: 'center' }}
+                  className="otp-btn-secondary"
                 >
-                  Edit Number
+                  <Edit2 size={13} />
+                  <span>Edit Number</span>
                 </button>
                 <button
                   type="submit"
                   disabled={otpVerifying || orderOtp.length < 4}
-                  className="btn btn-primary"
-                  style={{
-                    flex: 1.6,
-                    justifyContent: 'center',
-                    opacity: (otpVerifying || orderOtp.length < 4) ? 0.7 : 1,
-                    cursor: (otpVerifying || orderOtp.length < 4) ? 'not-allowed' : 'pointer',
-                    background: '#25D366',
-                    borderColor: '#25D366'
-                  }}
+                  className={`otp-btn-primary ${orderOtp.length >= 4 && !otpVerifying ? 'is-active' : ''}`}
                 >
                   {otpVerifying ? (
                     <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ width: 16, height: 16, border: '2px solid #fff', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                      <span className="otp-spinner" />
                       Verifying...
                     </span>
                   ) : (
-                    'Verify & Confirm Order'
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <CheckCircle2 size={15} />
+                      Verify & Confirm
+                    </span>
                   )}
                 </button>
               </div>
@@ -2242,6 +2228,90 @@ const CheckoutPage = () => {
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* WhatsApp OTP Modal Styling */
+        .otp-code-input {
+          width: 100%;
+          height: 48px;
+          font-size: 1.6rem;
+          font-weight: 800;
+          letter-spacing: 8px;
+          text-align: center;
+          border: 1.5px solid #CBD5E1;
+          border-radius: 10px;
+          outline: none;
+          background: #FFFFFF;
+          color: #0F172A;
+          transition: all 0.2s ease;
+          font-family: inherit;
+          box-sizing: border-box;
+        }
+        .otp-code-input:focus {
+          border-color: #25D366 !important;
+          box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.16) !important;
+        }
+        .otp-modal-actions {
+          display: grid;
+          grid-template-columns: 1fr 1.5fr;
+          gap: 10px;
+        }
+        .otp-btn-secondary {
+          height: 44px;
+          background: #F8FAFC;
+          border: 1.5px solid #CBD5E1;
+          border-radius: 10px;
+          color: #475569;
+          font-size: 0.86rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .otp-btn-secondary:hover {
+          background: #F1F5F9;
+          color: #0F172A;
+          border-color: #94A3B8;
+        }
+        .otp-btn-primary {
+          height: 44px;
+          background: #E2E8F0;
+          border: none;
+          border-radius: 10px;
+          color: #94A3B8;
+          font-size: 0.88rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          cursor: not-allowed;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          box-shadow: none;
+        }
+        .otp-btn-primary.is-active {
+          background: linear-gradient(135deg, #25D366 0%, #16A34A 100%);
+          color: #FFFFFF;
+          cursor: pointer;
+          box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35);
+        }
+        .otp-btn-primary.is-active:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 6px 18px rgba(37, 211, 102, 0.45);
+        }
+        .otp-btn-primary.is-active:active {
+          transform: translateY(0);
+        }
+        .otp-spinner {
+          width: 14px;
+          height: 14px;
+          border: 2px solid #FFFFFF;
+          border-top-color: transparent;
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
+        }
 
         .checkout-step-tabs {
           display: flex;
