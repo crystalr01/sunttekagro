@@ -5,7 +5,7 @@ const rooms = [
   {
     name: 'Garden organic fertilizers',
     slug: 'organic',
-    image: '/images/room1.png',
+    image: '/pro_img/download-Picsart-BackgroundRemover.jpeg',
     subtitle: 'ORGANIC GOODNESS',
     desc: 'Natural fertilizers that enrich the soil and support healthy, sustainable growth.'
   },
