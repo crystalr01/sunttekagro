@@ -896,32 +896,32 @@ const CheckoutPage = () => {
   return (
     <div style={{ background: 'var(--off-white)', minHeight: '90vh', padding: '24px 0' }}>
       <div className="container">
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 40 }} className="checkout-grid">
+        {/* Step Indicators (Tabs) */}
+        <div className="checkout-step-tabs">
+          <button
+            className={`checkout-step-tab ${step === 1 ? 'active' : ''}`}
+            onClick={() => { setStep(1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            type="button"
+          >
+            <span className="step-badge">1</span>
+            <span className="step-text-full">Shipping Address</span>
+            <span className="step-text-short">Address</span>
+          </button>
+          <button
+            className={`checkout-step-tab ${step === 2 ? 'active' : ''}`}
+            onClick={() => { setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            type="button"
+          >
+            <span className="step-badge">2</span>
+            <span className="step-text-full">Payment Method</span>
+            <span className="step-text-short">Payment</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 40 }} className={`checkout-grid step-${step}`}>
 
           {/* Left Form Funnel */}
-          <div>
-            {/* Step Indicators (Tabs) */}
-            <div className="checkout-step-tabs">
-              <button
-                className={`checkout-step-tab ${step === 1 ? 'active' : ''}`}
-                onClick={() => setStep(1)}
-                type="button"
-              >
-                <span className="step-badge">1</span>
-                <span className="step-text-full">Shipping Address</span>
-                <span className="step-text-short">Address</span>
-              </button>
-              <button
-                className={`checkout-step-tab ${step === 2 ? 'active' : ''}`}
-                onClick={() => setStep(2)}
-                type="button"
-              >
-                <span className="step-badge">2</span>
-                <span className="step-text-full">Payment Method</span>
-                <span className="step-text-short">Payment</span>
-              </button>
-            </div>
-
+          <div className="checkout-funnel-col">
             {/* Step 1: Address Form */}
             {step === 1 && (
               <div className="checkout-card">
@@ -929,7 +929,7 @@ const CheckoutPage = () => {
                   Contact & Shipping Address
                 </h2>
 
-                <form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
+                <form onSubmit={(e) => { e.preventDefault(); setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                   <div style={{ marginBottom: 28 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
                       <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-dark)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1368,8 +1368,8 @@ const CheckoutPage = () => {
           </div>
 
           {/* Right Order Summary Sidebar */}
-          <div>
-            <div className="checkout-card" style={{ position: 'sticky', top: 100 }}>
+          <div className="checkout-sidebar-col">
+            <div className="checkout-card checkout-sidebar-card" style={{ position: 'sticky', top: 100 }}>
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 16 }}>
                 Order Items ({totalItems})
               </h3>
@@ -2197,8 +2197,20 @@ const CheckoutPage = () => {
 
         @media (max-width: 900px) {
           .checkout-grid {
-            grid-template-columns: 1fr !important;
+            display: flex !important;
+            flex-direction: column !important;
             gap: 20px !important;
+          }
+          /* In Step 2 on mobile: Order items & summary on TOP, Payment gateway & Pay button BELOW */
+          .checkout-grid.step-2 .checkout-sidebar-col {
+            order: 1 !important;
+          }
+          .checkout-grid.step-2 .checkout-funnel-col {
+            order: 2 !important;
+          }
+          .checkout-sidebar-card {
+            position: static !important;
+            top: auto !important;
           }
         }
 
