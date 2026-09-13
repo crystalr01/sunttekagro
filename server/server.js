@@ -13,6 +13,7 @@ import userRoutes from './routes/userRoutes.js';
 import subscriberRoutes from './routes/subscriberRoutes.js';
 import storeRoutes from './routes/storeRoutes.js';
 import indiaPostRoutes from './routes/indiaPostRoutes.js';
+import offerRoutes from './routes/offerRoutes.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import { initCleanupJob } from './jobs/cleanupJob.js';
 
@@ -110,6 +111,7 @@ apiRouter.use('/users', userRoutes);
 apiRouter.use('/subscribers', subscriberRoutes);
 apiRouter.use('/stores', storeRoutes);
 apiRouter.use('/india-post', indiaPostRoutes);
+apiRouter.use('/offers', offerRoutes);
 
 // Mount on both /api (for local dev) and / (for Vercel serverless functions where /api is stripped)
 app.use('/api', apiRouter);

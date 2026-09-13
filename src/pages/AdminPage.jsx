@@ -315,6 +315,18 @@ const AdminPage = () => {
     }
   };
 
+  const fetchOffers = async () => {
+    try {
+      const data = await apiFetch('/offers');
+      if (Array.isArray(data)) {
+        saveOffersList(data);
+        return data;
+      }
+    } catch (err) {
+      console.warn('Failed to fetch offers from backend API, using local storage:', err);
+    }
+  };
+
   useEffect(() => {
     if (user?.role === 'ADMIN') {
       fetchOrders();
@@ -322,6 +334,7 @@ const AdminPage = () => {
       fetchSubscribers();
       fetchStores();
       fetchCoupons();
+      fetchOffers();
     }
   }, [user]);
 
@@ -401,6 +414,14 @@ const AdminPage = () => {
       return saved ? JSON.parse(saved) : initialOffersData;
     } catch { return initialOffersData; }
   });
+  const saveOffersList = (newList) => {
+    setOffersList(newList);
+    try {
+      localStorage.setItem('Sunttekagro_admin_offers', JSON.stringify(newList));
+    } catch (err) {
+      console.error('Failed to save offers', err);
+    }
+  };
   const [careGuidesList, setCareGuidesList] = useState(() => {
     try {
       const saved = localStorage.getItem('Sunttekagro_admin_care_guides');
@@ -612,7 +633,21 @@ const AdminPage = () => {
 
   // New Service Form
   const [newService, setNewService] = useState({ name: '', desc: '', features: '', price: '', image: '', icon: '🌿' });
-  const [newOffer, setNewOffer] = useState({ tag: '', title: '', subtitle: '', img: '', link: '' });
+  const emptyOfferState = {
+    tag: 'BUY ANY',
+    title: '',
+    subtitle: '',
+    img: '',
+    link: '/collections/fertilizers',
+    discountType: 'PERCENTAGE',
+    discountValue: 10,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  };
+  const [newOffer, setNewOffer] = useState(emptyOfferState);
+  const [offerProductSearch, setOfferProductSearch] = useState('');
   const [newCareGuide, setNewCareGuide] = useState({ title: '', description: '', fileUrl: '' });
   const [newPolicy, setNewPolicy] = useState({ title: '', description: '', fileUrl: '' });
 
@@ -1089,38 +1124,132 @@ const AdminPage = () => {
     showToast(`🗑️ Service deleted!`, 'cart');
   };
 
-  const handleSaveOffer = (e) => {
+  const handleSaveOffer = async (e) => {
     e.preventDefault();
-    if (!newOffer.title) return;
-    
-    let updated;
-    if (editingOfferId) {
-      updated = offersList.map(o => o.id === editingOfferId ? { ...newOffer, id: editingOfferId } : o);
-      showToast(`🎁 Offer "${newOffer.title}" updated!`, 'cart');
-    } else {
-      const created = { ...newOffer, id: Date.now() };
-      updated = [created, ...offersList];
-      showToast(`🎁 Offer "${created.title}" created!`, 'cart');
+    if (!newOffer.title?.trim()) {
+      showToast('Offer title is required', 'error');
+      return;
     }
-    
-    setOffersList(updated);
-    try { localStorage.setItem('Sunttekagro_admin_offers', JSON.stringify(updated)); } catch {}
-    setAddOfferOpen(false);
-    setEditingOfferId(null);
-    setNewOffer({ tag: '', title: '', subtitle: '', img: '', link: '' });
+
+    const typeNorm = newOffer.discountType === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
+    const val = parseFloat(newOffer.discountValue);
+    if (isNaN(val) || val <= 0) {
+      showToast('Please enter a positive discount value', 'error');
+      return;
+    }
+    if (typeNorm === 'PERCENTAGE' && val > 100) {
+      showToast('Percentage discount cannot exceed 100%', 'error');
+      return;
+    }
+    if (newOffer.applyTo === 'SPECIFIC' && (!newOffer.productIds || newOffer.productIds.length === 0)) {
+      showToast('Please select at least one product for specific-product offer', 'error');
+      return;
+    }
+
+    const payload = {
+      tag: newOffer.tag?.trim() || 'SPECIAL OFFER',
+      title: newOffer.title.trim(),
+      subtitle: newOffer.subtitle?.trim() || '',
+      img: newOffer.img || '',
+      link: newOffer.link?.trim() || '/collections/fertilizers',
+      discountType: typeNorm,
+      discountValue: val,
+      applyTo: newOffer.applyTo === 'SPECIFIC' ? 'SPECIFIC' : 'ALL',
+      productIds: newOffer.applyTo === 'SPECIFIC' ? (newOffer.productIds || []) : [],
+      minSpend: Math.max(0, parseFloat(newOffer.minSpend) || 0),
+      isActive: newOffer.isActive !== undefined ? Boolean(newOffer.isActive) : true
+    };
+
+    try {
+      if (editingOfferId) {
+        let updatedOffer;
+        try {
+          updatedOffer = await apiFetch(`/offers/${editingOfferId}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload)
+          });
+        } catch (apiErr) {
+          console.warn('Backend offer update fallback to local:', apiErr);
+          const existing = offersList.find(o => o.id === editingOfferId);
+          updatedOffer = { ...existing, ...payload };
+        }
+
+        const updated = offersList.map(o => o.id === editingOfferId ? updatedOffer : o);
+        saveOffersList(updated);
+        showToast(`🎁 Offer "${updatedOffer.title}" updated successfully!`, 'cart');
+      } else {
+        let createdOffer;
+        try {
+          createdOffer = await apiFetch('/offers', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+        } catch (apiErr) {
+          console.warn('Backend offer create fallback to local:', apiErr);
+          createdOffer = { ...payload, id: `off_${Date.now()}` };
+        }
+
+        const updated = [createdOffer, ...offersList];
+        saveOffersList(updated);
+        showToast(`🎁 Offer "${createdOffer.title}" created successfully!`, 'cart');
+      }
+
+      setAddOfferOpen(false);
+      setEditingOfferId(null);
+      setNewOffer(emptyOfferState);
+      setOfferProductSearch('');
+    } catch (err) {
+      showToast(err.message || 'Failed to save offer', 'error');
+    }
   };
 
   const handleEditOffer = (offer) => {
-    setNewOffer(offer);
+    const discType = offer.discountType === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
+    const discVal = offer.discountValue !== undefined ? offer.discountValue : 10;
+    setNewOffer({
+      tag: offer.tag || '',
+      title: offer.title || '',
+      subtitle: offer.subtitle || '',
+      img: offer.img || '',
+      link: offer.link || '',
+      discountType: discType,
+      discountValue: discVal,
+      applyTo: offer.applyTo === 'SPECIFIC' ? 'SPECIFIC' : 'ALL',
+      productIds: Array.isArray(offer.productIds) ? offer.productIds : [],
+      minSpend: offer.minSpend !== undefined ? offer.minSpend : 0,
+      isActive: offer.isActive !== undefined ? offer.isActive : true
+    });
     setEditingOfferId(offer.id);
+    setOfferProductSearch('');
     setAddOfferOpen(true);
   };
 
-  const handleDeleteOffer = (id) => {
-    const updated = offersList.filter(o => o.id !== id);
-    setOffersList(updated);
-    try { localStorage.setItem('Sunttekagro_admin_offers', JSON.stringify(updated)); } catch {}
-    showToast(`🗑️ Offer deleted!`, 'cart');
+  const handleDeleteOffer = async (id) => {
+    if (window.confirm('Delete this promotional offer?')) {
+      try {
+        await apiFetch(`/offers/${id}`, { method: 'DELETE' });
+      } catch (err) {
+        console.warn('Failed to delete offer on server:', err);
+      }
+      const updated = offersList.filter(o => o.id !== id);
+      saveOffersList(updated);
+      showToast(`🗑️ Offer deleted!`, 'cart');
+    }
+  };
+
+  const handleToggleOfferStatus = async (offer) => {
+    const nextStatus = offer.isActive === false ? true : false;
+    try {
+      await apiFetch(`/offers/${offer.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ isActive: nextStatus })
+      });
+    } catch (err) {
+      console.warn('Failed to toggle offer status on server:', err);
+    }
+    const updated = offersList.map(o => o.id === offer.id ? { ...o, isActive: nextStatus } : o);
+    saveOffersList(updated);
+    showToast(`Offer "${offer.title}" is now ${nextStatus ? 'ACTIVE' : 'PAUSED'}`, 'cart');
   };
 
   const handleCareGuideFileUpload = (e) => {
@@ -2094,33 +2223,198 @@ const AdminPage = () => {
 
         {/* Tab: Offers */}
         {activeTab === 'offers' && (
-          <div style={{ background: '#fff', padding: 16, borderRadius: 12, border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h2 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-dark)' }}>🎁 Active Offers</h2>
-              <button className="btn btn-primary btn-sm" style={{ padding: '4px 10px', fontSize: '0.74rem' }} onClick={() => { setNewOffer({ tag: '', title: '', subtitle: '', img: '', link: '' }); setEditingOfferId(null); setAddOfferOpen(true); }}>
-                <Plus size={13} /> Create Offer
+          <div style={{ background: '#fff', padding: 20, borderRadius: 12, border: '1px solid var(--border-light)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+              <div>
+                <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
+                  🎁 Promotional Offers & Discounts ({offersList.length})
+                </h2>
+                <p style={{ margin: '3px 0 0 0', fontSize: '0.76rem', color: 'var(--text-medium)' }}>
+                  Manage store-wide or product-specific promotional offers shown at checkout and banner pages.
+                </p>
+              </div>
+              <button
+                className="btn btn-primary btn-sm"
+                style={{ padding: '6px 14px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 6 }}
+                onClick={() => {
+                  setNewOffer(emptyOfferState);
+                  setEditingOfferId(null);
+                  setOfferProductSearch('');
+                  setAddOfferOpen(true);
+                }}
+              >
+                <Plus size={14} /> Create Offer
               </button>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
-              {offersList.map((offer, i) => (
-                <div key={i} style={{ border: '1px solid var(--border-light)', padding: 12, borderRadius: 8, display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <img src={offer.img} alt={offer.title} style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 6, background: '#f8fafc' }} />
-                  <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--green-primary)' }}>{offer.tag}</span>
-                    <h4 style={{ margin: '2px 0', fontSize: '0.95rem', fontWeight: 700 }}>{offer.title}</h4>
-                    <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--text-medium)' }}>{offer.subtitle}</p>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <button onClick={() => handleEditOffer(offer)} style={{ background: 'none', border: 'none', color: 'var(--text-medium)', cursor: 'pointer', padding: 4 }}>
-                      <Edit size={14} />
-                    </button>
-                    <button onClick={() => handleDeleteOffer(offer.id)} style={{ background: 'none', border: 'none', color: 'var(--accent-red)', cursor: 'pointer', padding: 4 }}>
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+
+            {offersList.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px 20px', border: '1px dashed #cbd5e1', borderRadius: 8 }}>
+                <Gift size={36} color="#94a3b8" style={{ marginBottom: 8 }} />
+                <p style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 600 }}>No promotional offers created yet</p>
+                <p style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Click "+ Create Offer" to create your first percentage or fixed rupee discount offer.</p>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 14 }}>
+                {offersList.map((offer) => {
+                  const isSpecific = offer.applyTo === 'SPECIFIC';
+                  const active = offer.isActive !== false;
+                  const discountLabel = offer.discountType === 'FIXED' 
+                    ? `₹${offer.discountValue} FLAT OFF` 
+                    : `${offer.discountValue}% OFF`;
+
+                  // Find selected product names
+                  const selectedProducts = isSpecific && Array.isArray(offer.productIds)
+                    ? productsList.filter(p => offer.productIds.some(id => String(id) === String(p.id)))
+                    : [];
+
+                  return (
+                    <div
+                      key={offer.id}
+                      style={{
+                        border: '1px solid var(--border-light)',
+                        padding: 14,
+                        borderRadius: 10,
+                        background: active ? '#ffffff' : '#f8fafc',
+                        opacity: active ? 1 : 0.82,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                        position: 'relative'
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                        <img
+                          src={offer.img || '/images/bundle_offer_1.png'}
+                          alt={offer.title}
+                          style={{ width: 68, height: 68, objectFit: 'cover', borderRadius: 8, background: '#f1f5f9', flexShrink: 0 }}
+                          onError={(e) => { e.target.src = '/images/bundle_offer_1.png'; }}
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
+                            <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--green-primary)', background: '#ecfdf5', padding: '1px 6px', borderRadius: 4, letterSpacing: '0.04em' }}>
+                              {offer.tag || 'OFFER'}
+                            </span>
+                            <span style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              color: offer.discountType === 'FIXED' ? '#0369a1' : '#15803d',
+                              background: offer.discountType === 'FIXED' ? '#e0f2fe' : '#dcfce7',
+                              padding: '1px 7px',
+                              borderRadius: 4
+                            }}>
+                              🏷️ {discountLabel}
+                            </span>
+                          </div>
+
+                          <h4 style={{ margin: '2px 0', fontSize: '0.96rem', fontWeight: 700, color: 'var(--text-dark)' }}>
+                            {offer.title}
+                          </h4>
+                          {offer.subtitle && (
+                            <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-medium)' }}>
+                              {offer.subtitle}
+                            </p>
+                          )}
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <button
+                            title="Edit Offer"
+                            onClick={() => handleEditOffer(offer)}
+                            style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, color: 'var(--text-medium)', cursor: 'pointer', padding: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                          >
+                            <Edit size={13} />
+                          </button>
+                          <button
+                            title="Delete Offer"
+                            onClick={() => handleDeleteOffer(offer.id)}
+                            style={{ background: '#fef2f2', border: '1px solid #fee2e2', borderRadius: 6, color: 'var(--accent-red)', cursor: 'pointer', padding: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Offer Config Details */}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: '0.72rem', paddingTop: 6, borderTop: '1px solid #f1f5f9', alignItems: 'center' }}>
+                        {/* Scope */}
+                        <span style={{
+                          background: isSpecific ? '#fef3c7' : '#f1f5f9',
+                          color: isSpecific ? '#92400e' : '#475569',
+                          fontWeight: 600,
+                          padding: '2px 7px',
+                          borderRadius: 4
+                        }}>
+                          {isSpecific ? `🎯 Specific Products (${offer.productIds?.length || 0})` : '🌐 All Products'}
+                        </span>
+
+                        {/* Min Spend */}
+                        {offer.minSpend > 0 ? (
+                          <span style={{ background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', fontWeight: 500, padding: '2px 7px', borderRadius: 4 }}>
+                            Min Spend: ₹{offer.minSpend}
+                          </span>
+                        ) : (
+                          <span style={{ color: '#94a3b8', fontSize: '0.68rem' }}>No Min Spend</span>
+                        )}
+
+                        {/* Status Toggle Button */}
+                        <div style={{ marginLeft: 'auto' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleOfferStatus(offer)}
+                            style={{
+                              border: 'none',
+                              cursor: 'pointer',
+                              borderRadius: 20,
+                              padding: '3px 9px',
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              background: active ? '#dcfce7' : '#f1f5f9',
+                              color: active ? '#166534' : '#64748b'
+                            }}
+                          >
+                            {active ? '● Active' : '⏸ Paused'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* If Specific: Show list of selected products */}
+                      {isSpecific && (
+                        <div style={{ background: '#fafafa', padding: '6px 8px', borderRadius: 6, border: '1px solid #f1f5f9' }}>
+                          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', marginBottom: 4 }}>
+                            Applicable Products ({selectedProducts.length}):
+                          </div>
+                          {selectedProducts.length > 0 ? (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, maxHeight: 60, overflowY: 'auto' }}>
+                              {selectedProducts.map(p => (
+                                <span
+                                  key={p.id}
+                                  style={{
+                                    fontSize: '0.66rem',
+                                    background: '#fff',
+                                    border: '1px solid #e2e8f0',
+                                    color: '#334155',
+                                    padding: '1px 6px',
+                                    borderRadius: 4,
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                >
+                                  {p.name.substring(0, 22)}{p.name.length > 22 ? '...' : ''}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span style={{ fontSize: '0.68rem', color: '#dc2626' }}>
+                              ⚠️ No matching products found (IDs: {(offer.productIds || []).join(', ')})
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -3992,37 +4286,320 @@ const AdminPage = () => {
       {/* Add Offer Modal */}
       {addOfferOpen && (
         <div className="cart-overlay open" style={{ zIndex: 1600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={(e) => { if (e.target === e.currentTarget) setAddOfferOpen(false); }}>
-          <div className="auth-card" style={{ maxWidth: 500, width: '100%', padding: 24, position: 'relative' }}>
+          <div className="auth-card" style={{ maxWidth: 580, width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: 24, position: 'relative' }}>
             <button onClick={() => setAddOfferOpen(false)} style={{ position: 'absolute', top: 16, right: 16, background: 'var(--green-pale)', border: 'none', borderRadius: '50%', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
               <X size={16} />
             </button>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, marginBottom: 16 }}>{editingOfferId ? 'Edit Offer' : 'Create New Offer'}</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, marginBottom: 16 }}>
+              {editingOfferId ? 'Edit Promotional Offer' : 'Create New Promotional Offer'}
+            </h2>
             <form onSubmit={handleSaveOffer}>
+              {/* Tag & Title */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
                 <div className="form-group" style={{ margin: 0 }}>
                   <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Tag</label>
-                  <input type="text" className="form-input" placeholder="e.g. BUY ANY" value={newOffer.tag} onChange={e => setNewOffer({ ...newOffer, tag: e.target.value })} required style={{ height: 36, fontSize: '0.8rem' }} />
+                  <input type="text" className="form-input" placeholder="e.g. BUY ANY, MEGA DEAL" value={newOffer.tag} onChange={e => setNewOffer({ ...newOffer, tag: e.target.value })} required style={{ height: 36, fontSize: '0.8rem' }} />
                 </div>
                 <div className="form-group" style={{ margin: 0 }}>
                   <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Title</label>
-                  <input type="text" className="form-input" placeholder="e.g. 4 @ ₹799" value={newOffer.title} onChange={e => setNewOffer({ ...newOffer, title: e.target.value })} required style={{ height: 36, fontSize: '0.8rem' }} />
+                  <input type="text" className="form-input" placeholder="e.g. 10% OFF or 4 @ ₹799" value={newOffer.title} onChange={e => setNewOffer({ ...newOffer, title: e.target.value })} required style={{ height: 36, fontSize: '0.8rem' }} />
                 </div>
               </div>
-              <div className="form-group" style={{ marginBottom: 10 }}>
-                <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Subtitle</label>
-                <input type="text" className="form-input" placeholder="e.g. WITH GROPOT" value={newOffer.subtitle} onChange={e => setNewOffer({ ...newOffer, subtitle: e.target.value })} style={{ height: 36, fontSize: '0.8rem' }} />
+
+              {/* Subtitle & Target Link */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Subtitle</label>
+                  <input type="text" className="form-input" placeholder="e.g. WITH GROPOT or FLAT DISCOUNT" value={newOffer.subtitle} onChange={e => setNewOffer({ ...newOffer, subtitle: e.target.value })} style={{ height: 36, fontSize: '0.8rem' }} />
+                </div>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Target Link</label>
+                  <input type="text" className="form-input" placeholder="e.g. /collections/fertilizers" value={newOffer.link} onChange={e => setNewOffer({ ...newOffer, link: e.target.value })} required style={{ height: 36, fontSize: '0.8rem' }} />
+                </div>
               </div>
-              <div className="form-group" style={{ marginBottom: 10 }}>
+
+              {/* Image URL */}
+              <div className="form-group" style={{ marginBottom: 14 }}>
                 <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Image URL <span style={{ color: '#94a3b8', fontWeight: 400 }}>(Recommended: 800x800px)</span></label>
                 <ImageUploader value={newOffer.img} onChange={val => setNewOffer({ ...newOffer, img: val })} placeholder="e.g. /images/bundle_offer_1.png or https://..." />
               </div>
-              <div className="form-group" style={{ marginBottom: 14 }}>
-                <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Target Link</label>
-                <input type="text" className="form-input" placeholder="e.g. /collections/fertilizers" value={newOffer.link} onChange={e => setNewOffer({ ...newOffer, link: e.target.value })} required style={{ height: 36, fontSize: '0.8rem' }} />
+
+              {/* Offer Discount Configuration Card */}
+              <div style={{ background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 14 }}>
+                <h4 style={{ margin: '0 0 10px 0', fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-dark)' }}>
+                  ⚙️ Offer Discount Configuration
+                </h4>
+
+                {/* Discount Type */}
+                <div style={{ marginBottom: 12 }}>
+                  <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 6 }}>Discount Type</label>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => setNewOffer({ ...newOffer, discountType: 'PERCENTAGE' })}
+                      style={{
+                        flex: 1,
+                        padding: '8px 10px',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        borderRadius: 6,
+                        border: (newOffer.discountType || 'PERCENTAGE') === 'PERCENTAGE' ? '2px solid var(--green-primary)' : '1px solid #cbd5e1',
+                        background: (newOffer.discountType || 'PERCENTAGE') === 'PERCENTAGE' ? '#f0fdf4' : '#ffffff',
+                        color: (newOffer.discountType || 'PERCENTAGE') === 'PERCENTAGE' ? 'var(--green-primary)' : '#64748b',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      % Percentage Discount
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewOffer({ ...newOffer, discountType: 'FIXED' })}
+                      style={{
+                        flex: 1,
+                        padding: '8px 10px',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        borderRadius: 6,
+                        border: newOffer.discountType === 'FIXED' ? '2px solid var(--green-primary)' : '1px solid #cbd5e1',
+                        background: newOffer.discountType === 'FIXED' ? '#f0fdf4' : '#ffffff',
+                        color: newOffer.discountType === 'FIXED' ? 'var(--green-primary)' : '#64748b',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      ₹ Fixed Amount (₹)
+                    </button>
+                  </div>
+                </div>
+
+                {/* Discount Value & Min Spend */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
+                      Discount Value {newOffer.discountType === 'FIXED' ? '(₹ Flat Amount)' : '(% Percentage)'}
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: 'var(--green-primary)', fontSize: '0.85rem' }}>
+                        {newOffer.discountType === 'FIXED' ? '₹' : '%'}
+                      </span>
+                      <input
+                        type="number"
+                        min="1"
+                        max={newOffer.discountType === 'FIXED' ? '100000' : '100'}
+                        className="form-input"
+                        placeholder={newOffer.discountType === 'FIXED' ? '200' : '10'}
+                        value={newOffer.discountValue}
+                        onChange={e => setNewOffer({ ...newOffer, discountValue: e.target.value })}
+                        required
+                        style={{ height: 36, fontSize: '0.82rem', paddingLeft: 26 }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
+                      Minimum Cart Spend (₹)
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: '#64748b', fontSize: '0.85rem' }}>₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-input"
+                        placeholder="0 for no minimum"
+                        value={newOffer.minSpend}
+                        onChange={e => setNewOffer({ ...newOffer, minSpend: e.target.value })}
+                        style={{ height: 36, fontSize: '0.82rem', paddingLeft: 26 }}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                {editingOfferId ? 'Save Changes' : 'Create Offer'}
-              </button>
+
+              {/* Apply To: All Products vs Specific Products */}
+              <div style={{ background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 14 }}>
+                <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 6 }}>
+                  Apply To
+                </label>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+                  <button
+                    type="button"
+                    onClick={() => setNewOffer({ ...newOffer, applyTo: 'ALL', productIds: [] })}
+                    style={{
+                      flex: 1,
+                      padding: '8px 10px',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      borderRadius: 6,
+                      border: (newOffer.applyTo || 'ALL') === 'ALL' ? '2px solid var(--green-primary)' : '1px solid #cbd5e1',
+                      background: (newOffer.applyTo || 'ALL') === 'ALL' ? '#f0fdf4' : '#ffffff',
+                      color: (newOffer.applyTo || 'ALL') === 'ALL' ? 'var(--green-primary)' : '#64748b',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    🌐 All Products
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewOffer({ ...newOffer, applyTo: 'SPECIFIC' })}
+                    style={{
+                      flex: 1,
+                      padding: '8px 10px',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      borderRadius: 6,
+                      border: newOffer.applyTo === 'SPECIFIC' ? '2px solid var(--green-primary)' : '1px solid #cbd5e1',
+                      background: newOffer.applyTo === 'SPECIFIC' ? '#f0fdf4' : '#ffffff',
+                      color: newOffer.applyTo === 'SPECIFIC' ? 'var(--green-primary)' : '#64748b',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    🎯 Specific Products ({Array.isArray(newOffer.productIds) ? newOffer.productIds.length : 0})
+                  </button>
+                </div>
+
+                {newOffer.applyTo === 'SPECIFIC' && (
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>Select Eligible Products:</span>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => setNewOffer({ ...newOffer, productIds: productsList.map(p => String(p.id)) })}
+                          style={{ fontSize: '0.68rem', background: '#e0f2fe', color: '#0369a1', border: 'none', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontWeight: 600 }}
+                        >
+                          Select All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNewOffer({ ...newOffer, productIds: [] })}
+                          style={{ fontSize: '0.68rem', background: '#fee2e2', color: '#991b1b', border: 'none', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontWeight: 600 }}
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="Search products by name or category..."
+                      value={offerProductSearch}
+                      onChange={e => setOfferProductSearch(e.target.value)}
+                      style={{ height: 32, fontSize: '0.78rem', marginBottom: 8 }}
+                    />
+
+                    {/* Selected Chips */}
+                    {Array.isArray(newOffer.productIds) && newOffer.productIds.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8, maxHeight: 65, overflowY: 'auto' }}>
+                        {newOffer.productIds.map(pid => {
+                          const p = productsList.find(item => String(item.id) === String(pid) || item.slug === pid);
+                          return (
+                            <span key={pid} style={{ background: '#e0f2fe', color: '#0369a1', fontSize: '0.68rem', fontWeight: 600, padding: '2px 6px', borderRadius: 4, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              {p ? p.name.substring(0, 22) + (p.name.length > 22 ? '...' : '') : pid}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewOffer({
+                                    ...newOffer,
+                                    productIds: newOffer.productIds.filter(id => String(id) !== String(pid))
+                                  });
+                                }}
+                                style={{ background: 'none', border: 'none', color: '#0284c7', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}
+                              >
+                                <X size={11} />
+                              </button>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Scrollable list */}
+                    <div style={{ maxHeight: 150, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 6, background: '#fff' }}>
+                      {productsList
+                        .filter(p => {
+                          if (!offerProductSearch.trim()) return true;
+                          const q = offerProductSearch.toLowerCase();
+                          return (p.name && p.name.toLowerCase().includes(q)) || (p.category && p.category.toLowerCase().includes(q));
+                        })
+                        .map(p => {
+                          const isSelected = Array.isArray(newOffer.productIds) && newOffer.productIds.some(id => String(id) === String(p.id));
+                          return (
+                            <label
+                              key={p.id}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                padding: '6px 8px',
+                                borderBottom: '1px solid #f1f5f9',
+                                cursor: 'pointer',
+                                background: isSelected ? '#f0fdf4' : 'transparent'
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => {
+                                  const current = Array.isArray(newOffer.productIds) ? [...newOffer.productIds] : [];
+                                  const pIdStr = String(p.id);
+                                  const next = isSelected ? current.filter(id => String(id) !== pIdStr) : [...current, pIdStr];
+                                  setNewOffer({ ...newOffer, productIds: next });
+                                }}
+                              />
+                              <img
+                                src={p.image || p.images?.[0] || '/images/hero_main.jpg'}
+                                alt=""
+                                style={{ width: 24, height: 24, borderRadius: 4, objectFit: 'cover' }}
+                              />
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ fontSize: '0.74rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {p.name}
+                                </div>
+                                <div style={{ fontSize: '0.66rem', color: 'var(--text-medium)' }}>
+                                  ₹{p.price} • {p.category}
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Status */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+                <input
+                  id="offer-active-cb"
+                  type="checkbox"
+                  checked={newOffer.isActive !== false}
+                  onChange={e => setNewOffer({ ...newOffer, isActive: e.target.checked })}
+                  style={{ width: 16, height: 16, accentColor: 'var(--green-primary)', cursor: 'pointer' }}
+                />
+                <label htmlFor="offer-active-cb" style={{ fontSize: '0.78rem', color: 'var(--text-dark)', cursor: 'pointer', fontWeight: 600 }}>
+                  Active (Offer is enabled and redeemable at checkout)
+                </label>
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setAddOfferOpen(false)}
+                  style={{ flex: 1, justifyContent: 'center', background: '#f1f5f9', border: 'none', color: '#475569' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  style={{ flex: 2, justifyContent: 'center' }}
+                >
+                  {editingOfferId ? 'Save Changes' : 'Create Offer'}
+                </button>
+              </div>
             </form>
           </div>
         </div>

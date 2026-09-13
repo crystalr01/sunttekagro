@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, Check, X } from 'lucide-react';
+import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, Check, X, Gift, Sparkles } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { coupons, validateCoupon, validateCouponWithApi } from '../data/coupons';
+import { defaultOffers, getAdminOffers, validateOffer, validateOfferWithApi } from '../data/offers';
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 
 const CartPage = () => {
@@ -17,6 +18,45 @@ const CartPage = () => {
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [giftNote, setGiftNote] = useState('');
+
+  // Offers State
+  const [availableOffers, setAvailableOffers] = useState(defaultOffers);
+  const [appliedOffer, setAppliedOffer] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sunttekagro_applied_offer');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.offer || null;
+      }
+    } catch {}
+    return null;
+  });
+  const [offerDiscount, setOfferDiscount] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sunttekagro_applied_offer');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Number(parsed.discount || 0);
+      }
+    } catch {}
+    return 0;
+  });
+
+  // Fetch active promotional offers
+  useEffect(() => {
+    fetch('/api/offers?activeOnly=true')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setAvailableOffers(data);
+        } else {
+          setAvailableOffers(getAdminOffers());
+        }
+      })
+      .catch(() => {
+        setAvailableOffers(getAdminOffers());
+      });
+  }, []);
 
   const handleApplyCoupon = async (codeToApply) => {
     const code = codeToApply || couponCode;
@@ -52,8 +92,53 @@ const CartPage = () => {
     showToast('Coupon code removed', 'cart');
   };
 
+  // Offer Handlers
+  const handleApplyOffer = async (offerToApply) => {
+    const res = await validateOfferWithApi(offerToApply.id, items, totalPrice);
+    if (res.valid) {
+      setAppliedOffer(res.offer);
+      setOfferDiscount(res.discountAmount);
+      try {
+        localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer: res.offer, discount: res.discountAmount }));
+      } catch (e) {}
+      showToast(`🎁 Offer "${res.offer.title}" applied! Saved ₹${res.discountAmount}`, 'cart');
+    } else {
+      showToast(res.message || 'Cannot apply offer to this cart', 'error');
+    }
+  };
+
+  const handleRemoveOffer = () => {
+    setAppliedOffer(null);
+    setOfferDiscount(0);
+    try {
+      localStorage.removeItem('sunttekagro_applied_offer');
+    } catch (e) {}
+    showToast('Offer removed', 'cart');
+  };
+
+  // Re-verify offer if cart items or total price change
+  useEffect(() => {
+    if (appliedOffer) {
+      const res = validateOffer(appliedOffer, items, totalPrice);
+      if (res.valid) {
+        setOfferDiscount(res.discountAmount);
+        try {
+          localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer: appliedOffer, discount: res.discountAmount }));
+        } catch (e) {}
+      } else {
+        setAppliedOffer(null);
+        setOfferDiscount(0);
+        try {
+          localStorage.removeItem('sunttekagro_applied_offer');
+        } catch (e) {}
+        showToast(`Offer removed: ${res.message}`, 'cart');
+      }
+    }
+  }, [items, totalPrice]);
+
   const [chargesSettings, setChargesSettings] = useState(() => getSiteChargesSettings());
 
+  const totalCombinedDiscount = discountAmount + offerDiscount;
   const {
     subTotalAfterDiscount,
     deliveryFee,
@@ -65,7 +150,7 @@ const CartPage = () => {
     gstRate,
     isGstExtra,
     finalTotal
-  } = calculateCartCharges(items, chargesSettings, discountAmount);
+  } = calculateCartCharges(items, chargesSettings, totalCombinedDiscount);
 
   return (
     <div style={{ background: '#FAF9F6', minHeight: '80vh' }}>
@@ -132,6 +217,17 @@ const CartPage = () => {
                             {((item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0) && (
                               <span style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 700, color: '#EA580C', background: '#FFF7ED', border: '1px solid #FED7AA', padding: '1px 6px', borderRadius: 4, marginTop: 4 }}>
                                 🚚 +₹{item.courierCharge || item.careGuide?.courierCharge} Extra Courier / item
+                              </span>
+                            )}
+                            {appliedOffer && (
+                              appliedOffer.applyTo === 'ALL' ||
+                              (appliedOffer.productIds || []).some(pid =>
+                                String(pid).toLowerCase() === String(item.id || item.productId || '').toLowerCase() ||
+                                String(pid).toLowerCase() === String(item.slug || '').toLowerCase()
+                              )
+                            ) && (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: '0.7rem', fontWeight: 700, color: '#c2410c', background: '#fff7ed', border: '1px solid #fed7aa', padding: '1px 6px', borderRadius: 4, marginTop: 4 }}>
+                                <Gift size={11} color="#ea580c" /> {appliedOffer.discountType === 'PERCENTAGE' ? `${appliedOffer.discountValue}% OFF Offer` : `₹${appliedOffer.discountValue} OFF Offer`}
                               </span>
                             )}
                             <button
@@ -243,6 +339,78 @@ const CartPage = () => {
                   </form>
                 )}
 
+                {/* Promotional Offers Section */}
+                <div style={{ marginBottom: 20 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Gift size={15} color="#ea580c" /> Available Offers
+                    </span>
+                    <Link to="/offers" style={{ fontSize: '0.74rem', color: 'var(--green-primary)', textDecoration: 'none', fontWeight: 600 }}>
+                      View All
+                    </Link>
+                  </div>
+
+                  {appliedOffer ? (
+                    <div style={{ background: '#fff7ed', border: '1.5px solid #fed7aa', padding: '10px 14px', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Gift size={16} color="#ea580c" />
+                        <div>
+                          <span style={{ fontWeight: 800, fontSize: '0.86rem', color: '#c2410c', display: 'block' }}>
+                            {appliedOffer.tag || 'OFFER'}: {appliedOffer.title}
+                          </span>
+                          <span style={{ fontSize: '0.74rem', color: '#9a3412' }}>
+                            {appliedOffer.discountType === 'PERCENTAGE' ? `${appliedOffer.discountValue}% OFF` : `₹${appliedOffer.discountValue} FLAT OFF`}
+                            {appliedOffer.applyTo === 'SPECIFIC' ? ' on eligible items' : ' on order'}
+                          </span>
+                        </div>
+                      </div>
+                      <button onClick={handleRemoveOffer} style={{ background: 'none', border: 'none', color: '#ea580c', cursor: 'pointer', display: 'flex', padding: 2 }} title="Remove Offer">
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
+                      {availableOffers.filter(o => o.isActive !== false).slice(0, 3).map((o, idx) => (
+                        <div
+                          key={o.id || idx}
+                          style={{
+                            border: '1px solid #fed7aa',
+                            background: '#fffaf5',
+                            borderRadius: 8,
+                            padding: '8px 10px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8
+                          }}
+                        >
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#ea580c', textTransform: 'uppercase' }}>{o.tag || 'SPECIAL'}</div>
+                            <div style={{ fontSize: '0.76rem', fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.title}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleApplyOffer(o)}
+                            style={{
+                              background: '#ea580c',
+                              color: '#fff',
+                              border: 'none',
+                              padding: '4px 10px',
+                              borderRadius: 6,
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            Apply
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 {/* Summary Rows */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20, fontSize: '0.9rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-medium)' }}>
@@ -252,8 +420,17 @@ const CartPage = () => {
 
                   {discountAmount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--green-primary)' }}>
-                      <span>Coupon Discount</span>
+                      <span>Coupon Discount ({appliedCoupon?.code})</span>
                       <span style={{ fontWeight: 700 }}>-₹{discountAmount}</span>
+                    </div>
+                  )}
+
+                  {offerDiscount > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#ea580c' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <Gift size={13} /> Offer Discount ({appliedOffer?.tag || 'OFFER'})
+                      </span>
+                      <span style={{ fontWeight: 700 }}>-₹{offerDiscount}</span>
                     </div>
                   )}
 

@@ -94,6 +94,23 @@ model Coupon {
   updatedAt       DateTime  @default(now()) @updatedAt
 }
 
+model Offer {
+  id            String    @id @default(uuid())
+  tag           String    @default("SPECIAL OFFER")
+  title         String
+  subtitle      String?   @default("")
+  img           String?   @default("")
+  link          String?   @default("/collections/fertilizers")
+  discountType  String    @default("PERCENTAGE") // "PERCENTAGE" or "FIXED"
+  discountValue Float     @default(10)
+  applyTo       String    @default("ALL")        // "ALL" or "SPECIFIC"
+  productIds    String[]  @default([])
+  minSpend      Float     @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+}
+
 model Store {
   id      String @id @default(uuid())
   city    String

@@ -138,7 +138,7 @@ export const createOrder = async (req, res, next) => {
       }
 
       // Backend coupon validation and tamper-proof recalculation
-      let verifiedDiscount = Number(discountAmount || 0);
+      let verifiedCouponDiscount = 0;
       const appliedCouponCode = (req.body.couponCode || shippingAddress?.couponCode || '').trim().toUpperCase();
 
       if (appliedCouponCode) {
@@ -190,12 +190,12 @@ export const createOrder = async (req, res, next) => {
           const discountValue = Number(coupon.discountValue !== undefined ? coupon.discountValue : (coupon.discountPercent || 0));
 
           if (discountType === 'PERCENTAGE') {
-            verifiedDiscount = Math.round((eligibleAmount * discountValue) / 100);
+            verifiedCouponDiscount = Math.round((eligibleAmount * discountValue) / 100);
           } else {
-            verifiedDiscount = Math.round(discountValue);
+            verifiedCouponDiscount = Math.round(discountValue);
           }
 
-          verifiedDiscount = Math.max(0, Math.min(verifiedDiscount, Math.round(eligibleAmount)));
+          verifiedCouponDiscount = Math.max(0, Math.min(verifiedCouponDiscount, Math.round(eligibleAmount)));
 
           // Increment coupon usedCount in database
           await tx.$executeRawUnsafe(`
@@ -204,9 +204,76 @@ export const createOrder = async (req, res, next) => {
         }
       }
 
+      // Backend offer validation and tamper-proof recalculation
+      let verifiedOfferDiscount = 0;
+      let appliedOfferRecord = null;
+      const appliedOfferId = (req.body.appliedOfferId || req.body.offerId || shippingAddress?.appliedOfferId || shippingAddress?.offerId || '').trim();
+
+      if (appliedOfferId) {
+        const offerRows = await tx.$queryRawUnsafe(`
+          SELECT * FROM "Offer" WHERE "id" = $1 LIMIT 1
+        `, appliedOfferId);
+
+        if (offerRows && offerRows.length > 0) {
+          const offer = offerRows[0];
+          appliedOfferRecord = offer;
+          const isActive = offer.isActive !== false;
+
+          if (!isActive) {
+            throw new Error(`Offer "${offer.title}" is currently inactive`);
+          }
+
+          const itemsSubtotal = items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+
+          if (itemsSubtotal < Number(offer.minSpend || 0)) {
+            throw new Error(`Offer "${offer.title}" requires a minimum order of ₹${offer.minSpend}`);
+          }
+
+          let eligibleAmount = 0;
+          const applyTo = (offer.applyTo || 'ALL').toUpperCase();
+
+          if (applyTo === 'SPECIFIC') {
+            let pIds = [];
+            if (Array.isArray(offer.productIds)) {
+              pIds = offer.productIds;
+            } else if (typeof offer.productIds === 'string') {
+              try { pIds = JSON.parse(offer.productIds); } catch { pIds = [offer.productIds]; }
+            }
+            const allowedIds = pIds.map(id => String(id).toLowerCase());
+            const eligibleItems = items.filter(item => {
+              const pId = String(item.productId || item.id || '').toLowerCase();
+              const pSlug = String(item.slug || '').toLowerCase();
+              return allowedIds.includes(pId) || allowedIds.includes(pSlug);
+            });
+
+            if (eligibleItems.length === 0) {
+              throw new Error(`Offer "${offer.title}" is not applicable to the selected items in your order`);
+            }
+
+            eligibleAmount = eligibleItems.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+          } else {
+            eligibleAmount = itemsSubtotal;
+          }
+
+          const discType = (offer.discountType || 'PERCENTAGE').toUpperCase();
+          const discVal = Number(offer.discountValue || 0);
+
+          if (discType === 'PERCENTAGE') {
+            verifiedOfferDiscount = Math.round((eligibleAmount * discVal) / 100);
+          } else {
+            verifiedOfferDiscount = Math.round(discVal);
+          }
+
+          verifiedOfferDiscount = Math.max(0, Math.min(verifiedOfferDiscount, Math.round(eligibleAmount)));
+        }
+      }
+
+      // Total verified discount across coupon and offer
+      const totalVerifiedDiscount = Math.max(0, verifiedCouponDiscount + verifiedOfferDiscount);
+
       // Re-evaluate final total with validated discount
       const calculatedSubtotal = subtotal !== undefined ? Number(subtotal) : items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
-      const postDiscountSubtotal = Math.max(0, calculatedSubtotal - verifiedDiscount);
+      const postDiscountSubtotal = Math.max(0, calculatedSubtotal - totalVerifiedDiscount);
       const calculatedGst = gstAmount !== undefined ? Number(gstAmount) : 0;
       const calculatedDelivery = deliveryFee !== undefined ? Number(deliveryFee) : 0;
       const calculatedHandling = handlingFee !== undefined ? Number(handlingFee) : 0;
@@ -252,8 +319,12 @@ export const createOrder = async (req, res, next) => {
           shippingAddress: {
             ...(typeof shippingAddress === 'object' && shippingAddress !== null ? shippingAddress : {}),
             subtotal: subtotal !== undefined ? Number(subtotal) : undefined,
-            discountAmount: verifiedDiscount > 0 ? verifiedDiscount : (discountAmount !== undefined ? Number(discountAmount) : undefined),
+            discountAmount: totalVerifiedDiscount > 0 ? totalVerifiedDiscount : (discountAmount !== undefined ? Number(discountAmount) : undefined),
             couponCode: appliedCouponCode || undefined,
+            couponDiscount: verifiedCouponDiscount > 0 ? verifiedCouponDiscount : undefined,
+            appliedOfferId: appliedOfferRecord ? appliedOfferRecord.id : undefined,
+            offerTitle: appliedOfferRecord ? appliedOfferRecord.title : undefined,
+            offerDiscount: verifiedOfferDiscount > 0 ? verifiedOfferDiscount : undefined,
             gstAmount: gstAmount !== undefined ? Number(gstAmount) : undefined,
             gstRate: gstRate !== undefined ? Number(gstRate) : undefined,
             deliveryFee: deliveryFee !== undefined ? Number(deliveryFee) : undefined,

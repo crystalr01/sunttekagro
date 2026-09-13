@@ -76,20 +76,38 @@ const OffersPage = () => {
       .catch(console.error);
   }, []);
 
+  const [appliedOfferId, setAppliedOfferId] = useState(() => {
+    return localStorage.getItem('sunttekagro_applied_offer') || '';
+  });
+
   // Load admin offers and coupons
   useEffect(() => {
-    // 1. Promotional Offers
-    try {
-      const savedOffers = localStorage.getItem('Sunttekagro_admin_offers');
-      if (savedOffers) {
-        const parsed = JSON.parse(savedOffers);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setOffers(parsed);
+    const tryFallbackOffers = () => {
+      try {
+        const savedOffers = localStorage.getItem('Sunttekagro_admin_offers');
+        if (savedOffers) {
+          const parsed = JSON.parse(savedOffers);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setOffers(parsed.filter(o => o.isActive !== false));
+          }
         }
+      } catch (e) {
+        console.error('Error loading admin offers:', e);
       }
-    } catch (e) {
-      console.error('Error loading admin offers:', e);
-    }
+    };
+
+    // 1. Promotional Offers from API or fallback
+    apiFetch('/offers?activeOnly=true')
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setOffers(data);
+        } else {
+          tryFallbackOffers();
+        }
+      })
+      .catch(() => {
+        tryFallbackOffers();
+      });
 
     // 2. Active Coupons
     try {
@@ -101,6 +119,12 @@ const OffersPage = () => {
       console.error('Error loading coupons:', e);
     }
   }, []);
+
+  const handleApplyOffer = (offer) => {
+    localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+    setAppliedOfferId(String(offer.id));
+    showToast(`🎁 Offer "${offer.title}" activated for your cart!`, 'cart');
+  };
 
   const discountedProducts = products.filter(p => p.mrp && p.mrp > p.price).slice(0, 8);
 
@@ -390,21 +414,27 @@ const OffersPage = () => {
                     {/* Right: Offer Info */}
                     <div style={{ padding: '20px 22px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                       <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
                           <span style={{
-                            background: offer.badgeColor ? `${offer.badgeColor}18` : '#EBF8FF',
-                            color: offer.badgeColor || '#0284C7',
-                            fontSize: '0.72rem',
+                            background: offer.discountType === 'FIXED' ? '#e0f2fe' : '#dcfce7',
+                            color: offer.discountType === 'FIXED' ? '#0369a1' : '#15803d',
+                            fontSize: '0.74rem',
                             fontWeight: 800,
                             padding: '3px 10px',
                             borderRadius: 'var(--radius-full)',
                             letterSpacing: '0.03em'
                           }}>
-                            {offer.badge || 'Active Offer'}
+                            🏷️ {offer.discountType === 'FIXED' 
+                              ? `Flat ₹${offer.discountValue} OFF` 
+                              : (offer.discountValue ? `${offer.discountValue}% OFF` : (offer.badge || 'Special Offer'))}
                           </span>
-                          {offer.discount && (
-                            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--green-primary)' }}>
-                              ⚡ {offer.discount}
+                          {offer.minSpend > 0 ? (
+                            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-medium)' }}>
+                              Min Cart: ₹{offer.minSpend}
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--green-primary)' }}>
+                              ⚡ No Minimum
                             </span>
                           )}
                         </div>
@@ -420,28 +450,45 @@ const OffersPage = () => {
                         )}
 
                         <p style={{ color: 'var(--text-medium)', fontSize: '0.84rem', lineHeight: 1.5, margin: 0 }}>
-                          {offer.desc || 'Exclusive promotion for high-quality fertilizers and plant nutrients.'}
+                          {offer.desc || (offer.applyTo === 'SPECIFIC' ? 'Applicable on selected eligible fertilizers at checkout.' : 'Applicable on all eligible items at checkout.')}
                         </p>
                       </div>
 
                       <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                        <span style={{ fontSize: '0.78rem', color: 'var(--green-primary)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <Check size={14} /> Auto-applied at checkout
-                        </span>
+                        {String(offer.id) === String(appliedOfferId) ? (
+                          <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5, background: '#dcfce7', padding: '5px 12px', borderRadius: 20 }}>
+                            <CheckCircle size={14} /> Activated on Cart
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleApplyOffer(offer)}
+                            className="btn btn-primary btn-sm"
+                            style={{
+                              padding: '6px 14px',
+                              fontSize: '0.82rem',
+                              fontWeight: 700,
+                              borderRadius: 6,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6
+                            }}
+                          >
+                            <Gift size={14} /> Activate Offer
+                          </button>
+                        )}
                         <Link
                           to={offer.link || '/collections/fertilizers'}
-                          className="btn btn-primary btn-sm"
                           style={{
-                            padding: '6px 14px',
                             fontSize: '0.82rem',
-                            fontWeight: 700,
-                            borderRadius: 6,
+                            fontWeight: 600,
+                            color: 'var(--green-primary)',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 6
+                            gap: 4
                           }}
                         >
-                          Claim Offer <ArrowRight size={14} />
+                          Shop Products <ArrowRight size={14} />
                         </Link>
                       </div>
                     </div>
