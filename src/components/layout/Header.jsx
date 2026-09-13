@@ -173,15 +173,77 @@ const Header = ({ onSearchOpen }) => {
             {/* Utility Icons (Login / Register + Wishlist + Cart) */}
             <div className="header-utilities" style={{ display: 'flex', alignItems: 'center', gap: 18, flexShrink: 0 }}>
               
+              <div className="mobile-group-bottom" style={{ display: 'contents' }}>
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Follow on Instagram"
+                  title="Follow us on Instagram @sunttekagricultureproducts"
+                  className="header-instagram-btn"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textDecoration: 'none',
+                    transition: 'transform 0.2s ease',
+                    cursor: 'pointer',
+                    padding: 0
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.12)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+                >
+                  <InstagramLogo size={24} />
+                </a>
+
+                <Link className="header-wishlist" to="/wishlist" aria-label="Wishlist" style={{ color: 'var(--text-dark)', display: 'flex', alignItems: 'center', position: 'relative' }}>
+                  <Heart size={21} />
+                  {wishlistItems.length > 0 && (
+                    <span style={{ position: 'absolute', top: -6, right: -6, background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.65rem', fontWeight: 700, width: 17, height: 17, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {wishlistItems.length}
+                    </span>
+                  )}
+                </Link>
+
+                <button
+                  type="button"
+                  className="header-cart"
+                  onClick={toggleCart}
+                  aria-label="Shopping Cart"
+                  style={{
+                    background: 'var(--bg-cream)',
+                    color: 'var(--green-primary)',
+                    border: '1.5px solid var(--border)',
+                    borderRadius: 'var(--radius-full)',
+                    padding: '7px 12px',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    position: 'relative'
+                  }}
+                  id="header-cart-btn"
+                >
+                  <ShoppingBag size={18} color="var(--green-primary)" />
+                  <span className="hide-on-mobile" style={{ color: 'var(--text-dark)' }}>Cart</span>
+                  <span className="cart-badge" style={{ background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.72rem', fontWeight: 800, padding: '2px 7px', borderRadius: 10 }}>
+                    {totalItems}
+                  </span>
+                </button>
+              </div>
+
               <div className="mobile-group-top" style={{ display: 'contents' }}>
                 {user ? (
-                  <div className="header-user" style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative' }}>
+                  <div className="header-user" style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
                     <button 
                       onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                       className="header-login-btn"
-                      style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                      style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '4px' }}
+                      aria-label="User profile"
                     >
-                      <User size={18} />
+                      <User size={20} />
                       <span className="hide-on-mobile">Hi, {user.name ? user.name.split(' ')[0] : 'User'}</span>
                     </button>
                     
@@ -229,8 +291,8 @@ const Header = ({ onSearchOpen }) => {
                     )}
                   </div>
                 ) : (
-                  <Link className="header-login-btn header-user" to="/account/login">
-                    <User size={18} />
+                  <Link className="header-login-btn header-user" to="/account/login" aria-label="Login" style={{ padding: '4px' }}>
+                    <User size={20} />
                     <span className="hide-on-mobile">Login / Register</span>
                   </Link>
                 )}
@@ -240,70 +302,9 @@ const Header = ({ onSearchOpen }) => {
                   className="header-menu mobile-menu-btn"
                   onClick={() => setMobileOpen(true)}
                   aria-label="Open menu"
-                  style={{ display: 'none', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#1E1E1E', alignItems: 'center', justifyContent: 'center' }}
+                  style={{ display: 'none', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#1E1E1E', alignItems: 'center', justifyContent: 'center' }}
                 >
                   <Menu size={24} />
-                </button>
-              </div>
-
-              <div className="mobile-group-bottom" style={{ display: 'contents' }}>
-                <a
-                  href={INSTAGRAM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Follow on Instagram"
-                  title="Follow us on Instagram @sunttekagricultureproducts"
-                  className="header-instagram-btn"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textDecoration: 'none',
-                    transition: 'transform 0.2s ease',
-                    cursor: 'pointer',
-                    padding: 0
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.12)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-                >
-                  <InstagramLogo size={26} />
-                </a>
-
-                <Link className="header-wishlist" to="/wishlist" aria-label="Wishlist" style={{ color: 'var(--text-dark)', display: 'flex', alignItems: 'center', position: 'relative' }}>
-                  <Heart size={22} />
-                  {wishlistItems.length > 0 && (
-                    <span style={{ position: 'absolute', top: -6, right: -6, background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.65rem', fontWeight: 700, width: 18, height: 18, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {wishlistItems.length}
-                    </span>
-                  )}
-                </Link>
-
-                <button
-                  type="button"
-                  className="header-cart"
-                  onClick={toggleCart}
-                  aria-label="Shopping Cart"
-                  style={{
-                    background: 'var(--bg-cream)',
-                    color: 'var(--green-primary)',
-                    border: '1.5px solid var(--border)',
-                    borderRadius: 'var(--radius-full)',
-                    padding: '8px 16px',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    position: 'relative'
-                  }}
-                  id="header-cart-btn"
-                >
-                  <ShoppingBag size={18} color="var(--green-primary)" />
-                  <span className="hide-on-mobile" style={{ color: 'var(--text-dark)' }}>Cart</span>
-                  <span className="cart-badge" style={{ background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: 10 }}>
-                    {totalItems}
-                  </span>
                 </button>
               </div>
 
@@ -723,40 +724,53 @@ const Header = ({ onSearchOpen }) => {
           .header-category-links { display: none !important; }
           .header-top-bar {
             display: grid !important;
-            grid-template-columns: 1fr auto auto;
+            grid-template-columns: auto 1fr !important;
             grid-template-areas: 
-              "logo mobile-top mobile-top"
-              "search search mobile-bot";
-            gap: 12px 14px !important;
+              "logo utils"
+              "search search" !important;
+            gap: 10px 14px !important;
             align-items: center;
+            padding: 8px 0 !important;
+          }
+          .header-logo-link {
+            grid-area: logo;
+            justify-self: start;
+          }
+          .header-logo-link img {
+            height: 48px !important;
+            width: auto !important;
           }
           .header-utilities {
-            display: contents !important;
+            grid-area: utils;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-end !important;
+            gap: 12px !important;
           }
+          .mobile-group-bottom,
           .mobile-group-top {
             display: flex !important;
-            grid-area: mobile-top;
-            justify-self: end;
-            align-items: center;
-            gap: 16px;
+            align-items: center !important;
+            gap: 12px !important;
           }
-          .mobile-group-bottom {
-            display: flex !important;
-            grid-area: mobile-bot;
-            justify-self: end;
-            align-items: center;
-            gap: 16px;
+          .header-search-form {
+            grid-area: search;
+            width: 100% !important;
+            max-width: 100% !important;
           }
-          .header-logo-link { grid-area: logo; justify-self: start; }
-          .header-search-form { grid-area: search; width: 100%; max-width: 100% !important; }
-          
-          .header-user, .header-wishlist, .header-cart, .header-instagram-btn, .header-menu { grid-area: auto; justify-self: auto; }
-
+          .header-search-form > div {
+            height: 40px !important;
+            border-radius: 8px !important;
+          }
+          #Sunttekagro-search-input {
+            font-size: 0.84rem !important;
+            padding: 0 12px !important;
+          }
           .hide-on-mobile {
             display: none !important;
           }
           #header-cart-btn {
-            padding: 6px 10px !important;
+            padding: 5px 10px !important;
           }
           .header-logout-btn {
             padding: 6px 10px !important;
@@ -766,18 +780,33 @@ const Header = ({ onSearchOpen }) => {
         /* Extra small devices (phones, 480px and down) */
         @media (max-width: 480px) {
           .header-top-bar {
-            gap: 10px 6px !important;
+            gap: 8px 8px !important;
+            padding: 6px 0 !important;
           }
-          .header-logo-link {
-            transform: scale(0.9);
-            transform-origin: left center;
+          .header-logo-link img {
+            height: 40px !important;
+          }
+          .header-utilities {
+            gap: 8px !important;
+          }
+          .mobile-group-bottom,
+          .mobile-group-top {
+            gap: 8px !important;
           }
           #Sunttekagro-search-input {
-            font-size: 0.75rem !important;
+            font-size: 0.8rem !important;
             padding: 0 10px !important;
           }
           #header-cart-btn {
-            padding: 4px 8px !important;
+            padding: 4px 7px !important;
+          }
+          .header-instagram-btn svg {
+            width: 20px !important;
+            height: 20px !important;
+          }
+          .header-wishlist svg {
+            width: 20px !important;
+            height: 20px !important;
           }
         }
       `}</style>

@@ -2810,7 +2810,13 @@ body.sticky-bar-active {
   .cart-item-name { font-size: 0.8rem; }
 
   /* Checkout */
-  .checkout-grid { grid-template-columns: 1fr !important; gap: 20px; }
+  .checkout-grid { grid-template-columns: 1fr !important; gap: 16px !important; }
+  .fab-whatsapp {
+    bottom: 84px !important;
+    right: 14px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
 
   /* Blog */
   .blog-grid { grid-template-columns: 1fr !important; }

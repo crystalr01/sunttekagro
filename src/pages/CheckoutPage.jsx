@@ -901,38 +901,30 @@ const CheckoutPage = () => {
           {/* Left Form Funnel */}
           <div>
             {/* Step Indicators (Tabs) */}
-            <div style={{ display: 'flex', gap: 0, marginBottom: 28, borderBottom: '2px solid var(--border-light)' }}>
+            <div className="checkout-step-tabs">
               <button
-                style={{
-                  flex: 1, padding: '14px 16px', fontSize: '0.95rem', fontWeight: 700,
-                  background: 'transparent', border: 'none', cursor: 'pointer',
-                  color: step === 1 ? 'var(--green-primary)' : 'var(--text-medium)',
-                  borderBottom: step === 1 ? '3px solid var(--green-primary)' : '3px solid transparent',
-                  marginBottom: '-2px', transition: 'all 0.2s ease',
-                  textAlign: 'center'
-                }}
+                className={`checkout-step-tab ${step === 1 ? 'active' : ''}`}
                 onClick={() => setStep(1)}
+                type="button"
               >
-                1. Shipping Address
+                <span className="step-badge">1</span>
+                <span className="step-text-full">Shipping Address</span>
+                <span className="step-text-short">Address</span>
               </button>
               <button
-                style={{
-                  flex: 1, padding: '14px 16px', fontSize: '0.95rem', fontWeight: 700,
-                  background: 'transparent', border: 'none', cursor: 'pointer',
-                  color: step === 2 ? 'var(--green-primary)' : 'var(--text-medium)',
-                  borderBottom: step === 2 ? '3px solid var(--green-primary)' : '3px solid transparent',
-                  marginBottom: '-2px', transition: 'all 0.2s ease',
-                  textAlign: 'center'
-                }}
+                className={`checkout-step-tab ${step === 2 ? 'active' : ''}`}
                 onClick={() => setStep(2)}
+                type="button"
               >
-                2. Payment Method
+                <span className="step-badge">2</span>
+                <span className="step-text-full">Payment Method</span>
+                <span className="step-text-short">Payment</span>
               </button>
             </div>
 
             {/* Step 1: Address Form */}
             {step === 1 && (
-              <div style={{ background: 'var(--white)', padding: 32, borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-light)' }}>
+              <div className="checkout-card">
                 <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 20 }}>
                   Contact & Shipping Address
                 </h2>
@@ -1244,7 +1236,7 @@ const CheckoutPage = () => {
 
             {/* Step 2: Payment Gateways */}
             {step === 2 && (
-              <div style={{ background: 'var(--white)', padding: 32, borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-light)' }}>
+              <div className="checkout-card">
                 <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 20 }}>
                   Select Payment Gateway
                 </h2>
@@ -1253,42 +1245,105 @@ const CheckoutPage = () => {
                   {/* Gateways */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
                     {[
-                      { id: 'online', label: 'Online Payment (UPI, Cards, NetBanking)', icon: <CreditCard size={20} /> },
-                      ...(isCodAvailable ? [{ id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} /> }] : []),
-                    ].map(pay => (
-                      <div
-                        key={pay.id}
-                        onClick={() => setPaymentMethod(pay.id)}
-                        style={{
-                          padding: '16px 20px',
-                          borderRadius: 'var(--radius-lg)',
-                          border: '1.5px solid',
-                          borderColor: paymentMethod === pay.id ? 'var(--green-primary)' : 'var(--border)',
-                          background: paymentMethod === pay.id ? 'var(--green-pale)' : 'var(--white)',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          {pay.icon}
-                          <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)' }}>{pay.label}</span>
+                      {
+                        id: 'online',
+                        label: 'Online Payment (UPI, Cards, NetBanking)',
+                        sublabel: 'Instant confirmation • Google Pay, PhonePe, Paytm, Cards & NetBanking',
+                        badge: 'Recommended',
+                        badgeColor: '#15803d',
+                        badgeBg: '#dcfce7',
+                        icon: <CreditCard size={20} color="var(--green-primary)" />
+                      },
+                      ...(isCodAvailable ? [{
+                        id: 'cod',
+                        label: 'Cash on Delivery (COD)',
+                        sublabel: 'Pay via cash or UPI when your order arrives at your doorstep',
+                        badge: 'Available',
+                        badgeColor: '#c2410c',
+                        badgeBg: '#ffedd5',
+                        icon: <Truck size={20} color="#ea580c" />
+                      }] : []),
+                    ].map(pay => {
+                      const isSelected = paymentMethod === pay.id;
+                      return (
+                        <div
+                          key={pay.id}
+                          onClick={() => setPaymentMethod(pay.id)}
+                          style={{
+                            padding: '14px 16px',
+                            borderRadius: 'var(--radius-lg)',
+                            border: isSelected ? '2px solid var(--green-primary)' : '1.5px solid var(--border)',
+                            background: isSelected ? '#f0fdf4' : 'var(--white)',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s ease',
+                            boxShadow: isSelected ? '0 4px 14px rgba(45,90,39,0.08)' : 'none',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12
+                          }}
+                        >
+                          {/* Radio circle indicator */}
+                          <div style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: '50%',
+                            border: isSelected ? '6px solid var(--green-primary)' : '2px solid var(--border)',
+                            background: '#FFFFFF',
+                            flexShrink: 0,
+                            transition: 'all 0.15s ease'
+                          }} />
+
+                          {/* Icon Container */}
+                          <div style={{
+                            width: 38,
+                            height: 38,
+                            borderRadius: 10,
+                            background: isSelected ? '#dcfce7' : '#f1f5f9',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0
+                          }}>
+                            {pay.icon}
+                          </div>
+
+                          {/* Labels */}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)' }}>
+                                {pay.label}
+                              </span>
+                              {pay.badge && (
+                                <span style={{
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  color: pay.badgeColor,
+                                  background: pay.badgeBg,
+                                  padding: '1px 6px',
+                                  borderRadius: 4
+                                }}>
+                                  {pay.badge}
+                                </span>
+                              )}
+                            </div>
+                            <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: 'var(--text-medium)', lineHeight: 1.3 }}>
+                              {pay.sublabel}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
-                  <div style={{ display: 'flex', gap: 12 }}>
-                    <button type="button" className="btn btn-secondary" onClick={() => setStep(1)} disabled={isSubmitting}>
-                      <ArrowLeft size={16} /> Back
-                    </button>
+                  <div className="checkout-payment-actions">
                     <button
                       type="submit"
-                      className="btn btn-primary btn-lg"
-                      style={{ flex: 1, justifyContent: 'center', opacity: isSubmitting ? 0.75 : 1, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}
+                      className="btn btn-primary btn-lg checkout-submit-btn"
                       id="chk-place-order"
                       disabled={isSubmitting}
                     >
                       {isSubmitting ? (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                           <span style={{ width: 18, height: 18, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
                           {paymentMethod === 'online' ? 'Opening Cashfree Gateway...' : 'Confirming COD Order...'}
                         </span>
@@ -1298,6 +1353,14 @@ const CheckoutPage = () => {
                           : `Pay ₹${finalTotal} & Place Order`
                       )}
                     </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary checkout-back-btn"
+                      onClick={() => setStep(1)}
+                      disabled={isSubmitting}
+                    >
+                      <ArrowLeft size={16} /> Back to Shipping Address
+                    </button>
                   </div>
                 </form>
               </div>
@@ -1306,7 +1369,7 @@ const CheckoutPage = () => {
 
           {/* Right Order Summary Sidebar */}
           <div>
-            <div style={{ background: 'var(--white)', padding: 28, borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-light)', position: 'sticky', top: 100 }}>
+            <div className="checkout-card" style={{ position: 'sticky', top: 100 }}>
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 16 }}>
                 Order Items ({totalItems})
               </h3>
@@ -2053,7 +2116,128 @@ const CheckoutPage = () => {
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
-        @media(max-width:900px){.checkout-grid{grid-template-columns:1fr!important;}}
+
+        .checkout-step-tabs {
+          display: flex;
+          gap: 0;
+          margin-bottom: 24px;
+          border-bottom: 2px solid var(--border-light);
+        }
+        .checkout-step-tab {
+          flex: 1;
+          padding: 14px 16px;
+          font-size: 0.95rem;
+          font-weight: 700;
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          color: var(--text-medium);
+          border-bottom: 3px solid transparent;
+          margin-bottom: -2px;
+          transition: all 0.2s ease;
+          text-align: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+        .checkout-step-tab.active {
+          color: var(--green-primary);
+          border-bottom: 3px solid var(--green-primary);
+        }
+        .checkout-step-tab .step-badge {
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.75rem;
+          font-weight: 800;
+          background: #E2E8F0;
+          color: #475569;
+          transition: all 0.2s;
+        }
+        .checkout-step-tab.active .step-badge {
+          background: var(--green-primary);
+          color: #FFFFFF;
+        }
+        .step-text-short {
+          display: none;
+        }
+        .checkout-card {
+          background: var(--white);
+          padding: 32px;
+          border-radius: var(--radius-xl);
+          border: 1px solid var(--border-light);
+          box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+        }
+        .checkout-payment-actions {
+          display: flex;
+          gap: 12px;
+          align-items: center;
+        }
+        .checkout-submit-btn {
+          flex: 1;
+          justify-content: center;
+          padding: 14px 20px;
+          font-size: 1rem;
+          font-weight: 700;
+          box-shadow: 0 4px 14px rgba(45,90,39,0.2);
+        }
+        .checkout-back-btn {
+          padding: 14px 18px;
+          font-size: 0.9rem;
+          font-weight: 600;
+          white-space: nowrap;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        @media (max-width: 900px) {
+          .checkout-grid {
+            grid-template-columns: 1fr !important;
+            gap: 20px !important;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .checkout-card {
+            padding: 18px 14px !important;
+            border-radius: 14px !important;
+          }
+          .checkout-step-tab {
+            padding: 10px 8px !important;
+            font-size: 0.85rem !important;
+            gap: 6px !important;
+          }
+          .step-text-full {
+            display: none !important;
+          }
+          .step-text-short {
+            display: inline !important;
+          }
+          .checkout-payment-actions {
+            flex-direction: column !important;
+            gap: 10px !important;
+            width: 100% !important;
+          }
+          .checkout-submit-btn {
+            width: 100% !important;
+            padding: 14px 16px !important;
+            font-size: 0.92rem !important;
+            white-space: normal !important;
+            text-align: center !important;
+            line-height: 1.35 !important;
+          }
+          .checkout-back-btn {
+            width: 100% !important;
+            padding: 11px 16px !important;
+            font-size: 0.84rem !important;
+            justify-content: center !important;
+          }
+        }
       `}</style>
     </div>
   );
