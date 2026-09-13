@@ -52,7 +52,7 @@ const Header = ({ onSearchOpen }) => {
         }
         setNavItems(parsed);
       }
-    } catch {}
+    } catch { }
   }, []);
 
   useEffect(() => {
@@ -66,20 +66,20 @@ const Header = ({ onSearchOpen }) => {
 
   useEffect(() => {
     let lastScrollY = window.scrollY;
-    
+
     const handler = () => {
       const currentScrollY = window.scrollY;
       setScrolled(currentScrollY > 10);
-      
+
       if (currentScrollY > lastScrollY && currentScrollY > 100) {
         setIsHidden(true);
       } else if (currentScrollY < lastScrollY) {
         setIsHidden(false);
       }
-      
+
       lastScrollY = currentScrollY;
     };
-    
+
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);
@@ -172,7 +172,80 @@ const Header = ({ onSearchOpen }) => {
 
             {/* Utility Icons (Login / Register + Wishlist + Cart) */}
             <div className="header-utilities" style={{ display: 'flex', alignItems: 'center', gap: 18, flexShrink: 0 }}>
-              
+
+              <div className="mobile-group-top" style={{ display: 'contents' }}>
+                {user ? (
+                  <div className="header-user" style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative' }}>
+                    <button
+                      onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                      className="header-login-btn"
+                      style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                    >
+                      <User size={18} />
+                      <span className="hide-on-mobile">Hi, {user.name ? user.name.split(' ')[0] : 'User'}</span>
+                    </button>
+
+                    {profileDropdownOpen && (
+                      <>
+                        <div
+                          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1100 }}
+                          onClick={() => setProfileDropdownOpen(false)}
+                        />
+                        <div style={{
+                          position: 'absolute',
+                          top: '100%',
+                          right: 0,
+                          marginTop: '8px',
+                          background: '#FFF',
+                          borderRadius: '12px',
+                          boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                          border: '1px solid #EEF2F6',
+                          minWidth: '160px',
+                          zIndex: 1101,
+                          overflow: 'hidden',
+                          display: 'flex',
+                          flexDirection: 'column'
+                        }}>
+                          <Link
+                            to="/profile"
+                            style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#1E293B', fontSize: '0.85rem', fontWeight: 600, transition: 'background 0.2s' }}
+                            onClick={() => setProfileDropdownOpen(false)}
+                            onMouseEnter={(e) => e.currentTarget.style.background = '#F8FAFC'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                          >
+                            <User size={16} /> My Profile
+                          </Link>
+                          <div style={{ height: '1px', background: '#EEF2F6' }}></div>
+                          <button
+                            onClick={() => { logout(); setProfileDropdownOpen(false); }}
+                            style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#DC2626', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s', width: '100%' }}
+                            onMouseEnter={(e) => e.currentTarget.style.background = '#FEF2F2'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                          >
+                            <LogOut size={16} /> Logout
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <Link className="header-login-btn header-user" to="/account/login">
+                    <User size={18} />
+                    <span className="hide-on-mobile">Login / Register</span>
+                  </Link>
+                )}
+
+                {/* Mobile menu button */}
+                <button
+                  className="header-menu mobile-menu-btn"
+                  onClick={() => setMobileOpen(true)}
+                  aria-label="Open menu"
+                  style={{ display: 'none', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#1E1E1E', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Menu size={24} />
+                </button>
+              </div>
+
               <div className="mobile-group-bottom" style={{ display: 'contents' }}>
                 <a
                   href={INSTAGRAM_URL}
@@ -193,13 +266,13 @@ const Header = ({ onSearchOpen }) => {
                   onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.12)'; }}
                   onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
                 >
-                  <InstagramLogo size={24} />
+                  <InstagramLogo size={26} />
                 </a>
 
                 <Link className="header-wishlist" to="/wishlist" aria-label="Wishlist" style={{ color: 'var(--text-dark)', display: 'flex', alignItems: 'center', position: 'relative' }}>
-                  <Heart size={21} />
+                  <Heart size={22} />
                   {wishlistItems.length > 0 && (
-                    <span style={{ position: 'absolute', top: -6, right: -6, background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.65rem', fontWeight: 700, width: 17, height: 17, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ position: 'absolute', top: -6, right: -6, background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.65rem', fontWeight: 700, width: 18, height: 18, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {wishlistItems.length}
                     </span>
                   )}
@@ -215,7 +288,7 @@ const Header = ({ onSearchOpen }) => {
                     color: 'var(--green-primary)',
                     border: '1.5px solid var(--border)',
                     borderRadius: 'var(--radius-full)',
-                    padding: '7px 12px',
+                    padding: '8px 16px',
                     fontSize: '0.82rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -228,83 +301,9 @@ const Header = ({ onSearchOpen }) => {
                 >
                   <ShoppingBag size={18} color="var(--green-primary)" />
                   <span className="hide-on-mobile" style={{ color: 'var(--text-dark)' }}>Cart</span>
-                  <span className="cart-badge" style={{ background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.72rem', fontWeight: 800, padding: '2px 7px', borderRadius: 10 }}>
+                  <span className="cart-badge" style={{ background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: 10 }}>
                     {totalItems}
                   </span>
-                </button>
-              </div>
-
-              <div className="mobile-group-top" style={{ display: 'contents' }}>
-                {user ? (
-                  <div className="header-user" style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
-                    <button 
-                      onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                      className="header-login-btn"
-                      style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '4px' }}
-                      aria-label="User profile"
-                    >
-                      <User size={20} />
-                      <span className="hide-on-mobile">Hi, {user.name ? user.name.split(' ')[0] : 'User'}</span>
-                    </button>
-                    
-                    {profileDropdownOpen && (
-                      <>
-                        <div 
-                          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1100 }}
-                          onClick={() => setProfileDropdownOpen(false)}
-                        />
-                        <div style={{
-                          position: 'absolute',
-                          top: '100%',
-                          right: 0,
-                          marginTop: '8px',
-                          background: '#FFF',
-                          borderRadius: '12px',
-                          boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                          border: '1px solid #EEF2F6',
-                          minWidth: '160px',
-                          zIndex: 1101,
-                          overflow: 'hidden',
-                          display: 'flex',
-                          flexDirection: 'column'
-                        }}>
-                          <Link 
-                            to="/profile" 
-                            style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#1E293B', fontSize: '0.85rem', fontWeight: 600, transition: 'background 0.2s' }}
-                            onClick={() => setProfileDropdownOpen(false)}
-                            onMouseEnter={(e) => e.currentTarget.style.background = '#F8FAFC'}
-                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                          >
-                            <User size={16} /> My Profile
-                          </Link>
-                          <div style={{ height: '1px', background: '#EEF2F6' }}></div>
-                          <button 
-                            onClick={() => { logout(); setProfileDropdownOpen(false); }} 
-                            style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#DC2626', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s', width: '100%' }}
-                            onMouseEnter={(e) => e.currentTarget.style.background = '#FEF2F2'}
-                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                          >
-                            <LogOut size={16} /> Logout
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <Link className="header-login-btn header-user" to="/account/login" aria-label="Login" style={{ padding: '4px' }}>
-                    <User size={20} />
-                    <span className="hide-on-mobile">Login / Register</span>
-                  </Link>
-                )}
-
-                {/* Mobile menu button */}
-                <button
-                  className="header-menu mobile-menu-btn"
-                  onClick={() => setMobileOpen(true)}
-                  aria-label="Open menu"
-                  style={{ display: 'none', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#1E1E1E', alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Menu size={24} />
                 </button>
               </div>
 
@@ -315,60 +314,60 @@ const Header = ({ onSearchOpen }) => {
 
         {/* TIER 2: Bottom Navigation Bar (Centered Category Links) */}
         <nav className="header-nav-bottom" style={{ borderTop: '1px solid #EEF3F0', padding: '8px 0', display: 'flex', justifyContent: 'center', position: 'relative', background: '#FAFAFA', width: '100%' }} aria-label="Main category links">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center', position: 'relative', background: '#FFFFFF', padding: '4px 6px', borderRadius: '100px', boxShadow: '0 4px 16px rgba(0,0,0,0.04), inset 0 0 0 1px rgba(0,0,0,0.02)' }} className="header-category-links">
-              {displayNavItems.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="nav-item"
-                  style={{ position: 'relative', flexShrink: 0 }}
-                  onMouseEnter={() => setActiveDropdown(idx)}
-                  onMouseLeave={() => setActiveDropdown(null)}
-                >
-                  {item.megaMenu ? (
-                    <>
-                      <Link
-                        to={item.href}
-                        className={`cat-nav-link ${activeDropdown === idx || (location.pathname.startsWith(item.href) && item.href !== '/') || location.pathname === item.href ? 'active-tab' : ''}`}
-                        onClick={() => setActiveDropdown(null)}
-                      >
-                        {getNavIcon(item.label)}
-                        <span>{item.label}</span>
-                        <ChevronDown size={14} style={{ opacity: 0.5, marginLeft: -4 }} />
-                      </Link>
-                      <div
-                        className={`mega-menu ${activeDropdown === idx ? 'is-active' : ''} ${item.columns.length > 2 ? 'mega-menu-wide' : 'mega-menu-narrow'}`}
-                        role="menu"
-                      >
-                        {item.columns.map((col, ci) => (
-                          <div key={ci} className="mega-menu-col">
-                            <div className="mega-menu-col-title">{col.title}</div>
-                            {col.links.map((link, li) => (
-                              <Link
-                                key={li}
-                                to={link.href}
-                                className="mega-menu-link"
-                                role="menuitem"
-                                onClick={() => setActiveDropdown(null)}
-                              >
-                                {link.name}
-                              </Link>
-                            ))}
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center', position: 'relative', background: '#FFFFFF', padding: '4px 6px', borderRadius: '100px', boxShadow: '0 4px 16px rgba(0,0,0,0.04), inset 0 0 0 1px rgba(0,0,0,0.02)' }} className="header-category-links">
+            {displayNavItems.map((item, idx) => (
+              <div
+                key={idx}
+                className="nav-item"
+                style={{ position: 'relative', flexShrink: 0 }}
+                onMouseEnter={() => setActiveDropdown(idx)}
+                onMouseLeave={() => setActiveDropdown(null)}
+              >
+                {item.megaMenu ? (
+                  <>
                     <Link
                       to={item.href}
                       className={`cat-nav-link ${activeDropdown === idx || (location.pathname.startsWith(item.href) && item.href !== '/') || location.pathname === item.href ? 'active-tab' : ''}`}
+                      onClick={() => setActiveDropdown(null)}
                     >
                       {getNavIcon(item.label)}
                       <span>{item.label}</span>
+                      <ChevronDown size={14} style={{ opacity: 0.5, marginLeft: -4 }} />
                     </Link>
-                  )}
-                </div>
-              ))}
-            </div>
+                    <div
+                      className={`mega-menu ${activeDropdown === idx ? 'is-active' : ''} ${item.columns.length > 2 ? 'mega-menu-wide' : 'mega-menu-narrow'}`}
+                      role="menu"
+                    >
+                      {item.columns.map((col, ci) => (
+                        <div key={ci} className="mega-menu-col">
+                          <div className="mega-menu-col-title">{col.title}</div>
+                          {col.links.map((link, li) => (
+                            <Link
+                              key={li}
+                              to={link.href}
+                              className="mega-menu-link"
+                              role="menuitem"
+                              onClick={() => setActiveDropdown(null)}
+                            >
+                              {link.name}
+                            </Link>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <Link
+                    to={item.href}
+                    className={`cat-nav-link ${activeDropdown === idx || (location.pathname.startsWith(item.href) && item.href !== '/') || location.pathname === item.href ? 'active-tab' : ''}`}
+                  >
+                    {getNavIcon(item.label)}
+                    <span>{item.label}</span>
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
         </nav>
       </header>
 
@@ -379,8 +378,8 @@ const Header = ({ onSearchOpen }) => {
         aria-hidden="true"
         style={{ zIndex: 1199, backdropFilter: 'blur(4px)', background: 'rgba(15, 23, 42, 0.6)' }}
       />
-      <nav 
-        className={`mobile-menu${mobileOpen ? ' open' : ''}`} 
+      <nav
+        className={`mobile-menu${mobileOpen ? ' open' : ''}`}
         aria-label="Mobile navigation"
         style={{
           width: 320,
@@ -404,8 +403,8 @@ const Header = ({ onSearchOpen }) => {
               style={{ height: 48, width: 'auto', objectFit: 'contain' }}
             />
           </Link>
-          <button 
-            onClick={() => setMobileOpen(false)} 
+          <button
+            onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
             style={{
               width: 36,
@@ -463,8 +462,8 @@ const Header = ({ onSearchOpen }) => {
             }}>
               <span style={{ fontSize: '0.72rem', color: '#FF8C1A', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 800 }}>Welcome to Sunttekagro</span>
               <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '4px 0 10px 0', color: '#FFF' }}>Shop Quality Fertilizers</h4>
-              <Link 
-                to="/account/login" 
+              <Link
+                to="/account/login"
                 onClick={() => setMobileOpen(false)}
                 style={{
                   background: '#FF6A00',
@@ -488,7 +487,7 @@ const Header = ({ onSearchOpen }) => {
 
         {/* Scrollable Navigation Body */}
         <div style={{ padding: '8px 16px 20px 16px', flex: 1, overflowY: 'auto' }}>
-          
+
           <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#94A3B8', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12, paddingLeft: 8 }}>
             Main Menu
           </div>
@@ -549,8 +548,8 @@ const Header = ({ onSearchOpen }) => {
                   )}
 
                   {item.megaMenu && (
-                    <div style={{ 
-                      display: 'grid', 
+                    <div style={{
+                      display: 'grid',
                       gridTemplateRows: expandedMobileMenu === idx ? '1fr' : '0fr',
                       transition: 'grid-template-rows 0.3s ease-out'
                     }}>
@@ -581,10 +580,10 @@ const Header = ({ onSearchOpen }) => {
             <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#94A3B8', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12, paddingLeft: 8 }}>
               Quick Services
             </div>
-            
+
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <Link 
-                to="/pages/our-stores" 
+              <Link
+                to="/pages/our-stores"
                 onClick={() => setMobileOpen(false)}
                 style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}
               >
@@ -592,10 +591,10 @@ const Header = ({ onSearchOpen }) => {
                 <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E293B' }}>Sangli Store</span>
                 <span style={{ fontSize: '0.7rem', color: '#64748B' }}>100 Footi Rd</span>
               </Link>
-              
-              <a 
-                href="https://Sunttekagro.openleaf.tech" 
-                target="_blank" 
+
+              <a
+                href="https://Sunttekagro.openleaf.tech"
+                target="_blank"
                 rel="noreferrer"
                 onClick={() => setMobileOpen(false)}
                 style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}
@@ -605,7 +604,7 @@ const Header = ({ onSearchOpen }) => {
                 <span style={{ fontSize: '0.7rem', color: '#64748B' }}>Live updates</span>
               </a>
 
-              <a 
+              <a
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -619,8 +618,8 @@ const Header = ({ onSearchOpen }) => {
                 </div>
               </a>
 
-              <a 
-                href="tel:+919372219396" 
+              <a
+                href="tel:+919372219396"
                 style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6, gridColumn: 'span 2' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -724,53 +723,40 @@ const Header = ({ onSearchOpen }) => {
           .header-category-links { display: none !important; }
           .header-top-bar {
             display: grid !important;
-            grid-template-columns: auto 1fr !important;
+            grid-template-columns: 1fr auto auto;
             grid-template-areas: 
-              "logo utils"
-              "search search" !important;
-            gap: 10px 14px !important;
+              "logo mobile-top mobile-top"
+              "search search mobile-bot";
+            gap: 12px 14px !important;
             align-items: center;
-            padding: 8px 0 !important;
-          }
-          .header-logo-link {
-            grid-area: logo;
-            justify-self: start;
-          }
-          .header-logo-link img {
-            height: 48px !important;
-            width: auto !important;
           }
           .header-utilities {
-            grid-area: utils;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: flex-end !important;
-            gap: 12px !important;
+            display: contents !important;
           }
-          .mobile-group-bottom,
           .mobile-group-top {
             display: flex !important;
-            align-items: center !important;
-            gap: 12px !important;
+            grid-area: mobile-top;
+            justify-self: end;
+            align-items: center;
+            gap: 16px;
           }
-          .header-search-form {
-            grid-area: search;
-            width: 100% !important;
-            max-width: 100% !important;
+          .mobile-group-bottom {
+            display: flex !important;
+            grid-area: mobile-bot;
+            justify-self: end;
+            align-items: center;
+            gap: 16px;
           }
-          .header-search-form > div {
-            height: 40px !important;
-            border-radius: 8px !important;
-          }
-          #Sunttekagro-search-input {
-            font-size: 0.84rem !important;
-            padding: 0 12px !important;
-          }
+          .header-logo-link { grid-area: logo; justify-self: start; }
+          .header-search-form { grid-area: search; width: 100%; max-width: 100% !important; }
+          
+          .header-user, .header-wishlist, .header-cart, .header-instagram-btn, .header-menu { grid-area: auto; justify-self: auto; }
+
           .hide-on-mobile {
             display: none !important;
           }
           #header-cart-btn {
-            padding: 5px 10px !important;
+            padding: 6px 10px !important;
           }
           .header-logout-btn {
             padding: 6px 10px !important;
@@ -780,33 +766,18 @@ const Header = ({ onSearchOpen }) => {
         /* Extra small devices (phones, 480px and down) */
         @media (max-width: 480px) {
           .header-top-bar {
-            gap: 8px 8px !important;
-            padding: 6px 0 !important;
+            gap: 10px 6px !important;
           }
-          .header-logo-link img {
-            height: 40px !important;
-          }
-          .header-utilities {
-            gap: 8px !important;
-          }
-          .mobile-group-bottom,
-          .mobile-group-top {
-            gap: 8px !important;
+          .header-logo-link {
+            transform: scale(0.9);
+            transform-origin: left center;
           }
           #Sunttekagro-search-input {
-            font-size: 0.8rem !important;
+            font-size: 0.75rem !important;
             padding: 0 10px !important;
           }
           #header-cart-btn {
-            padding: 4px 7px !important;
-          }
-          .header-instagram-btn svg {
-            width: 20px !important;
-            height: 20px !important;
-          }
-          .header-wishlist svg {
-            width: 20px !important;
-            height: 20px !important;
+            padding: 4px 8px !important;
           }
         }
       `}</style>

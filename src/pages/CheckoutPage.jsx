@@ -16,33 +16,67 @@ const customSelectStyles = {
   control: (provided, state) => ({
     ...provided,
     minHeight: '44px',
-    borderColor: state.isFocused ? 'var(--green-primary)' : 'var(--border)',
-    boxShadow: state.isFocused ? '0 0 0 2px rgba(44, 95, 45, 0.1)' : 'none',
+    height: '44px',
+    borderColor: state.isFocused ? '#FF6A00' : '#E2E8F0',
+    boxShadow: state.isFocused ? '0 0 0 3px rgba(255, 106, 0, 0.12)' : 'none',
     '&:hover': {
-      borderColor: 'var(--green-primary)'
+      borderColor: state.isFocused ? '#FF6A00' : '#CBD5E1'
     },
-    backgroundColor: 'var(--white)',
-    borderRadius: '8px',
+    backgroundColor: '#FFFFFF',
+    borderRadius: '10px',
     fontSize: '0.9rem',
-    fontFamily: 'inherit'
+    fontWeight: 500,
+    fontFamily: 'inherit',
+    transition: 'all 0.2s ease'
+  }),
+  valueContainer: (provided) => ({
+    ...provided,
+    padding: '0 12px',
+    height: '44px'
+  }),
+  input: (provided) => ({
+    ...provided,
+    margin: 0,
+    padding: 0,
+    color: '#0F172A'
+  }),
+  placeholder: (provided) => ({
+    ...provided,
+    color: '#94A3B8',
+    fontSize: '0.88rem',
+    fontWeight: 400
+  }),
+  singleValue: (provided) => ({
+    ...provided,
+    color: '#0F172A',
+    fontSize: '0.9rem',
+    fontWeight: 500
+  }),
+  indicatorsContainer: (provided) => ({
+    ...provided,
+    height: '44px'
   }),
   option: (provided, state) => ({
     ...provided,
-    backgroundColor: state.isSelected ? 'var(--green-primary)' : state.isFocused ? 'var(--green-pale)' : 'white',
-    color: state.isSelected ? 'white' : 'var(--text-dark)',
-    fontSize: '0.9rem',
+    backgroundColor: state.isSelected ? '#FF6A00' : state.isFocused ? '#FFF6E9' : '#FFFFFF',
+    color: state.isSelected ? '#FFFFFF' : '#0F172A',
+    fontSize: '0.88rem',
+    fontWeight: state.isSelected ? 700 : 500,
     cursor: 'pointer',
+    padding: '10px 14px',
     '&:active': {
-      backgroundColor: 'var(--green-primary)',
-      color: 'white'
+      backgroundColor: '#FF6A00',
+      color: '#FFFFFF'
     }
   }),
   menu: (provided) => ({
     ...provided,
     zIndex: 9999,
-    borderRadius: '8px',
+    borderRadius: '12px',
     overflow: 'hidden',
-    boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
+    boxShadow: '0 12px 30px rgba(0,0,0,0.12)',
+    border: '1px solid #E2E8F0',
+    marginTop: '6px'
   }),
   menuPortal: base => ({ ...base, zIndex: 9999 })
 };
@@ -1129,26 +1163,78 @@ const CheckoutPage = () => {
                   </div>
 
                   {selectedAddressId === 'new' && (
-                    <>
-                      <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12 }}>New Address Details</h3>
-                      <div className="form-group">
-                        <label className="form-label" htmlFor="chk-name">Full Name *</label>
-                        <input id="chk-name" type="text" className="form-input" value={address.name} onChange={e => setAddress({ ...address, name: e.target.value })} required />
+                    <div className="checkout-address-section">
+                      <h3 className="checkout-address-header">
+                        <MapPin size={18} color="#FF6A00" />
+                        New Address Details
+                      </h3>
+
+                      <div className="checkout-form-group">
+                        <label className="checkout-form-label" htmlFor="chk-name">
+                          Full Name <span className="req">*</span>
+                        </label>
+                        <input
+                          id="chk-name"
+                          type="text"
+                          className="checkout-form-input"
+                          value={address.name}
+                          onChange={e => setAddress({ ...address, name: e.target.value })}
+                          placeholder="e.g. Rameshwar Shinde"
+                          required
+                        />
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-phone">Mobile Phone *</label>
-                          <input id="chk-phone" type="tel" className="form-input" value={address.phone} onChange={e => setAddress({ ...address, phone: e.target.value })} required />
+                      <div className="checkout-form-row-2">
+                        <div className="checkout-form-group">
+                          <label className="checkout-form-label" htmlFor="chk-phone">
+                            Mobile Phone <span className="req">*</span>
+                          </label>
+                          <input
+                            id="chk-phone"
+                            type="tel"
+                            className="checkout-form-input"
+                            value={address.phone}
+                            onChange={e => setAddress({ ...address, phone: e.target.value })}
+                            placeholder="10-digit mobile number"
+                            required
+                          />
                         </div>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-email">Email Address (For Order Receipt) *</label>
-                          <input id="chk-email" type="email" className="form-input" value={address.email} onChange={e => setAddress({ ...address, email: e.target.value })} required />
+                        <div className="checkout-form-group">
+                          <label className="checkout-form-label" htmlFor="chk-email">
+                            Email Address <span className="req">*</span>
+                          </label>
+                          <input
+                            id="chk-email"
+                            type="email"
+                            className="checkout-form-input"
+                            value={address.email}
+                            onChange={e => setAddress({ ...address, email: e.target.value })}
+                            placeholder="name@example.com"
+                            required
+                          />
                         </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-state">State *</label>
+
+                      <div className="checkout-form-row-3">
+                        <div className="checkout-form-group pin-col">
+                          <label className="checkout-form-label" htmlFor="chk-pin">
+                            PIN Code <span className="req">*</span>
+                          </label>
+                          <input
+                            id="chk-pin"
+                            type="text"
+                            maxLength={6}
+                            className="checkout-form-input"
+                            value={address.pincode}
+                            onChange={e => setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '') })}
+                            placeholder="6-digit PIN"
+                            required
+                          />
+                        </div>
+                        <div className="checkout-form-group state-col">
+                          <label className="checkout-form-label" htmlFor="chk-state">
+                            State <span className="req">*</span>
+                          </label>
                           <Select
                             id="chk-state"
                             styles={customSelectStyles}
@@ -1160,8 +1246,10 @@ const CheckoutPage = () => {
                             isClearable
                           />
                         </div>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-city">City/District *</label>
+                        <div className="checkout-form-group city-col">
+                          <label className="checkout-form-label" htmlFor="chk-city">
+                            City / District <span className="req">*</span>
+                          </label>
                           <Select
                             id="chk-city"
                             styles={customSelectStyles}
@@ -1174,57 +1262,77 @@ const CheckoutPage = () => {
                             isClearable
                           />
                         </div>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-pin">PIN Code *</label>
-                          <input id="chk-pin" type="text" maxLength={6} className="form-input" value={address.pincode} onChange={e => setAddress({ ...address, pincode: e.target.value })} required />
+                      </div>
+
+                      <div className="checkout-form-row-street">
+                        <div className="checkout-form-group">
+                          <label className="checkout-form-label" htmlFor="chk-flatNo">
+                            Flat / House No <span className="optional-hint">(Optional)</span>
+                          </label>
+                          <input
+                            id="chk-flatNo"
+                            type="text"
+                            className="checkout-form-input"
+                            value={address.flatNo}
+                            onChange={e => setAddress({ ...address, flatNo: e.target.value })}
+                            placeholder="Flat 102, Wing B"
+                          />
+                        </div>
+                        <div className="checkout-form-group">
+                          <label className="checkout-form-label" htmlFor="chk-street">
+                            Building, Street & Area <span className="req">*</span>
+                          </label>
+                          <input
+                            id="chk-street"
+                            type="text"
+                            className="checkout-form-input"
+                            value={address.street}
+                            onChange={e => setAddress({ ...address, street: e.target.value })}
+                            placeholder="e.g. 100 Footi Rd, Vishrambag"
+                            required
+                          />
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-flatNo">Flat/House No</label>
-                          <input id="chk-flatNo" type="text" className="form-input" value={address.flatNo} onChange={e => setAddress({ ...address, flatNo: e.target.value })} />
-                        </div>
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="chk-street">Building, Street *</label>
-                          <input id="chk-street" type="text" className="form-input" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} required />
-                        </div>
+                      <div className="checkout-form-group">
+                        <label className="checkout-form-label" htmlFor="chk-landmark">
+                          Landmark <span className="optional-hint">(Optional)</span>
+                        </label>
+                        <input
+                          id="chk-landmark"
+                          type="text"
+                          className="checkout-form-input"
+                          value={address.landmark || ''}
+                          onChange={e => setAddress({ ...address, landmark: e.target.value })}
+                          placeholder="e.g. Near Ganpati Temple, Opposite Post Office"
+                        />
                       </div>
-
-                      <div className="form-group">
-                        <label className="form-label" htmlFor="chk-landmark">Landmark — Optional</label>
-                        <input id="chk-landmark" type="text" className="form-input" value={address.landmark || ''} onChange={e => setAddress({ ...address, landmark: e.target.value })} />
-                      </div>
-                    </>
+                    </div>
                   )}
 
                   {/* Shipping Options */}
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-dark)', marginTop: 24, marginBottom: 12 }}>
-                    Shipping Method
-                  </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28 }}>
-                    {[
-                      { id: 'standard', label: 'Standard Fertilizer Shipping (2-4 Days)', price: totalPrice >= 499 ? 'FREE' : '₹99' }
-                    ].map(opt => (
-                      <div
-                        key={opt.id}
-                        onClick={() => setShippingMethod(opt.id)}
-                        style={{
-                          padding: '14px 18px',
-                          borderRadius: 'var(--radius-lg)',
-                          border: '1.5px solid',
-                          borderColor: shippingMethod === opt.id ? 'var(--green-primary)' : 'var(--border)',
-                          background: shippingMethod === opt.id ? 'var(--green-pale)' : 'var(--white)',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between'
-                        }}
-                      >
-                        <span style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-dark)' }}>{opt.label}</span>
-                        <span style={{ fontWeight: 800, color: 'var(--green-primary)' }}>{opt.price}</span>
+                  <div style={{ marginTop: 24, marginBottom: 20 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                      <Truck size={18} color="#FF6A00" />
+                      <h3 style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
+                        Shipping Method
+                      </h3>
+                    </div>
+
+                    <div className="shipping-option-card">
+                      <div className="shipping-option-left">
+                        <div className="shipping-radio-circle">
+                          <div className="shipping-radio-inner" />
+                        </div>
+                        <div className="shipping-option-text">
+                          <span className="shipping-option-title">Standard Fertilizer Shipping</span>
+                          <span className="shipping-option-desc">Estimated delivery in 2-4 business days</span>
+                        </div>
                       </div>
-                    ))}
+                      <span className="shipping-option-badge">
+                        {totalPrice >= 499 ? 'FREE' : '₹99'}
+                      </span>
+                    </div>
                   </div>
 
                   <button type="submit" className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center' }} id="chk-to-payment">
@@ -1774,11 +1882,13 @@ const CheckoutPage = () => {
 
             <form onSubmit={handleSaveAddressSubmit}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div className="form-group">
-                  <label className="form-label">Full Name *</label>
+                <div className="checkout-form-group">
+                  <label className="checkout-form-label">
+                    Full Name <span className="req">*</span>
+                  </label>
                   <input
                     type="text"
-                    className="form-input"
+                    className="checkout-form-input"
                     value={addressFormData.name}
                     onChange={e => setAddressFormData({ ...addressFormData, name: e.target.value })}
                     placeholder="e.g. Rameshwar Shinde"
@@ -1786,20 +1896,22 @@ const CheckoutPage = () => {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                  <div className="form-group">
-                    <label className="form-label">Mobile Number *</label>
+                <div className="checkout-form-row-2">
+                  <div className="checkout-form-group">
+                    <label className="checkout-form-label">
+                      Mobile Number <span className="req">*</span>
+                    </label>
                     <input
                       type="tel"
-                      className="form-input"
+                      className="checkout-form-input"
                       value={addressFormData.mobile}
                       onChange={e => setAddressFormData({ ...addressFormData, mobile: e.target.value })}
                       placeholder="10-digit mobile number"
                       required
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Address Type</label>
+                  <div className="checkout-form-group">
+                    <label className="checkout-form-label">Address Type</label>
                     <div style={{ display: 'flex', gap: 8 }}>
                       {['Home', 'Work', 'Other'].map(type => (
                         <button
@@ -1808,13 +1920,13 @@ const CheckoutPage = () => {
                           onClick={() => setAddressFormData({ ...addressFormData, type })}
                           style={{
                             flex: 1,
-                            padding: '8px 0',
-                            borderRadius: 8,
-                            fontSize: '0.78rem',
+                            height: 44,
+                            borderRadius: 10,
+                            fontSize: '0.82rem',
                             fontWeight: 700,
-                            border: addressFormData.type === type ? '2px solid var(--green-primary)' : '1px solid var(--border)',
-                            background: addressFormData.type === type ? 'var(--green-pale)' : '#FFF',
-                            color: addressFormData.type === type ? 'var(--green-primary)' : 'var(--text-medium)',
+                            border: addressFormData.type === type ? '2px solid #FF6A00' : '1.5px solid #E2E8F0',
+                            background: addressFormData.type === type ? '#FFF6E9' : '#FFF',
+                            color: addressFormData.type === type ? '#FF6A00' : '#475569',
                             cursor: 'pointer',
                             transition: 'all 0.2s'
                           }}
@@ -1826,9 +1938,25 @@ const CheckoutPage = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
-                  <div className="form-group">
-                    <label className="form-label">State *</label>
+                <div className="checkout-form-row-3">
+                  <div className="checkout-form-group pin-col">
+                    <label className="checkout-form-label">
+                      PIN Code <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      className="checkout-form-input"
+                      value={addressFormData.zip}
+                      onChange={e => setAddressFormData({ ...addressFormData, zip: e.target.value.replace(/\D/g, '') })}
+                      placeholder="6-digit PIN"
+                      required
+                    />
+                  </div>
+                  <div className="checkout-form-group state-col">
+                    <label className="checkout-form-label">
+                      State <span className="req">*</span>
+                    </label>
                     <Select
                       styles={customSelectStyles}
                       menuPortalTarget={document.body}
@@ -1839,8 +1967,10 @@ const CheckoutPage = () => {
                       isClearable
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">City/District *</label>
+                  <div className="checkout-form-group city-col">
+                    <label className="checkout-form-label">
+                      City / District <span className="req">*</span>
+                    </label>
                     <Select
                       styles={customSelectStyles}
                       menuPortalTarget={document.body}
@@ -1852,39 +1982,31 @@ const CheckoutPage = () => {
                       isClearable
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">PIN Code *</label>
-                    <input
-                      type="text"
-                      maxLength={6}
-                      className="form-input"
-                      value={addressFormData.zip}
-                      onChange={e => setAddressFormData({ ...addressFormData, zip: e.target.value })}
-                      placeholder="416416"
-                      required
-                    />
-                  </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                  <div className="form-group">
-                    <label className="form-label">Flat / House / Building No.</label>
+                <div className="checkout-form-row-street">
+                  <div className="checkout-form-group">
+                    <label className="checkout-form-label">
+                      Flat / House No <span className="optional-hint">(Optional)</span>
+                    </label>
                     <input
                       type="text"
-                      className="form-input"
+                      className="checkout-form-input"
                       value={addressFormData.flatNo}
                       onChange={e => setAddressFormData({ ...addressFormData, flatNo: e.target.value })}
-                      placeholder="Flat 102, Building A"
+                      placeholder="Flat 102, Wing B"
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Street / Area / Colony *</label>
+                  <div className="checkout-form-group">
+                    <label className="checkout-form-label">
+                      Building & Street <span className="req">*</span>
+                    </label>
                     <input
                       type="text"
-                      className="form-input"
+                      className="checkout-form-input"
                       value={addressFormData.street}
                       onChange={e => setAddressFormData({ ...addressFormData, street: e.target.value })}
-                      placeholder="M.G. Road, Vishrambag"
+                      placeholder="e.g. 100 Footi Rd, Vishrambag"
                       required
                     />
                   </div>
@@ -2195,6 +2317,163 @@ const CheckoutPage = () => {
           gap: 6px;
         }
 
+        /* ── Compact Modern Address Form Styles ── */
+        .checkout-address-section {
+          background: #FFFFFF;
+          border: 1px solid #E8EEEC;
+          border-radius: 16px;
+          padding: 24px;
+          margin-top: 16px;
+          margin-bottom: 20px;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+        .checkout-address-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0 0 16px 0;
+          padding-bottom: 12px;
+          border-bottom: 1px solid #F1F5F9;
+        }
+        .checkout-form-row-2 {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+        }
+        .checkout-form-row-3 {
+          display: grid;
+          grid-template-columns: 1fr 1.2fr 1.2fr;
+          gap: 14px;
+        }
+        .checkout-form-row-street {
+          display: grid;
+          grid-template-columns: 1fr 1.6fr;
+          gap: 14px;
+        }
+        .checkout-form-group {
+          margin-bottom: 14px;
+          display: flex;
+          flex-direction: column;
+        }
+        .checkout-form-label {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 0.82rem;
+          font-weight: 700;
+          color: #1E293B;
+          margin-bottom: 6px;
+        }
+        .checkout-form-label .req {
+          color: #EF4444;
+          font-weight: 800;
+        }
+        .checkout-form-label .optional-hint {
+          font-size: 0.74rem;
+          font-weight: 500;
+          color: #64748B;
+          margin-left: 4px;
+        }
+        .checkout-form-input {
+          width: 100%;
+          height: 44px;
+          padding: 10px 14px;
+          border: 1.5px solid #E2E8F0;
+          border-radius: 10px;
+          font-size: 0.9rem;
+          font-weight: 500;
+          color: #0F172A;
+          background: #FFFFFF !important;
+          transition: all 0.2s ease;
+          outline: none;
+          box-sizing: border-box;
+          font-family: inherit;
+        }
+        .checkout-form-input:focus {
+          border-color: #FF6A00 !important;
+          box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.12) !important;
+          background: #FFFFFF !important;
+        }
+        .checkout-form-input::placeholder {
+          color: #94A3B8;
+          font-weight: 400;
+        }
+        .checkout-form-input:-webkit-autofill,
+        .checkout-form-input:-webkit-autofill:hover,
+        .checkout-form-input:-webkit-autofill:focus {
+          -webkit-box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
+          -webkit-text-fill-color: #0F172A !important;
+          transition: background-color 5000s ease-in-out 0s;
+        }
+
+        /* Shipping Option Card */
+        .shipping-option-card {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 14px 18px;
+          border-radius: 14px;
+          border: 1.5px solid #FF6A00;
+          background: #FFF9F5;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .shipping-option-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+          flex: 1;
+        }
+        .shipping-radio-circle {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          border: 2px solid #FF6A00;
+          background: #FFFFFF;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .shipping-radio-inner {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: #FF6A00;
+        }
+        .shipping-option-text {
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+        }
+        .shipping-option-title {
+          font-size: 0.9rem;
+          font-weight: 700;
+          color: #1E293B;
+          line-height: 1.3;
+        }
+        .shipping-option-desc {
+          font-size: 0.76rem;
+          color: #64748B;
+          margin-top: 2px;
+        }
+        .shipping-option-badge {
+          font-size: 0.78rem;
+          font-weight: 800;
+          color: #15803D;
+          background: #DCFCE7;
+          border: 1px solid #BBF7D0;
+          padding: 4px 12px;
+          border-radius: 8px;
+          flex-shrink: 0;
+          letter-spacing: 0.04em;
+        }
+
         @media (max-width: 900px) {
           .checkout-grid {
             display: flex !important;
@@ -2249,6 +2528,44 @@ const CheckoutPage = () => {
             padding: 11px 16px !important;
             font-size: 0.84rem !important;
             justify-content: center !important;
+          }
+          /* Responsive Form Collapsing on Mobile */
+          .checkout-address-section {
+            padding: 16px 12px !important;
+            border-radius: 14px !important;
+          }
+          .checkout-form-row-2 {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 12px !important;
+          }
+          .checkout-form-row-3 {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 12px !important;
+          }
+          .checkout-form-row-street {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 12px !important;
+          }
+          .checkout-form-group {
+            margin-bottom: 12px !important;
+          }
+          .checkout-form-input {
+            height: 42px !important;
+            font-size: 0.88rem !important;
+            padding: 8px 12px !important;
+          }
+          .shipping-option-card {
+            padding: 12px 14px !important;
+          }
+          .shipping-option-title {
+            font-size: 0.84rem !important;
+          }
+          .shipping-option-badge {
+            padding: 3px 8px !important;
+            font-size: 0.74rem !important;
           }
         }
       `}</style>
