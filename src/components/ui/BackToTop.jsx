@@ -22,36 +22,47 @@ const BackToTop = () => {
         onClick={scrollToTop}
         aria-label="Scroll back to top"
         className="fab-back-to-top"
-        onMouseEnter={e => { e.currentTarget.style.background = 'var(--green-primary)'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'var(--green-primary)'; }}
-        onMouseLeave={e => { e.currentTarget.style.background = 'var(--white)'; e.currentTarget.style.color = 'var(--text-medium)'; e.currentTarget.style.borderColor = 'var(--border)'; }}
       >
-        <ArrowUp size={18} />
+        <ArrowUp size={20} />
       </button>
       <style>{`
         .fab-back-to-top {
           position: fixed;
-          bottom: calc(var(--fab-bottom, 24px) + 64px);
-          right: 24px;
+          bottom: 88px;
+          right: 28px;
           z-index: 1090;
-          width: 42px;
-          height: 42px;
+          width: 44px;
+          height: 44px;
           border-radius: 50%;
-          background: var(--white);
-          border: 1.5px solid var(--border);
-          color: var(--text-medium);
+          background: #FFFFFF;
+          border: 1.5px solid #E2E8F0;
+          color: #1E293B;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: var(--shadow-md);
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
           cursor: pointer;
           transition: all 0.25s ease;
         }
+        body.sticky-bar-active .fab-back-to-top {
+          bottom: 154px !important;
+        }
+        .fab-back-to-top:hover {
+          background: #0B3C2D !important;
+          color: #FFFFFF !important;
+          border-color: #0B3C2D !important;
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(11, 60, 45, 0.3) !important;
+        }
         @media (max-width: 640px) {
           .fab-back-to-top {
-            bottom: calc(var(--fab-bottom, 16px) + 56px) !important;
-            right: 20px !important;
-            width: 38px !important;
-            height: 38px !important;
+            bottom: 76px !important;
+            right: 22px !important;
+            width: 40px !important;
+            height: 40px !important;
+          }
+          body.sticky-bar-active .fab-back-to-top {
+            bottom: 146px !important;
           }
         }
       `}</style>

@@ -2811,11 +2811,24 @@ body.sticky-bar-active {
 
   /* Checkout */
   .checkout-grid { grid-template-columns: 1fr !important; gap: 16px !important; }
+  /* Floating Action Buttons */
   .fab-whatsapp {
-    bottom: 84px !important;
-    right: 14px !important;
-    width: 44px !important;
-    height: 44px !important;
+    bottom: 18px !important;
+    right: 18px !important;
+    width: 48px !important;
+    height: 48px !important;
+  }
+  body.sticky-bar-active .fab-whatsapp {
+    bottom: 88px !important;
+  }
+  .fab-back-to-top {
+    bottom: 76px !important;
+    right: 22px !important;
+    width: 40px !important;
+    height: 40px !important;
+  }
+  body.sticky-bar-active .fab-back-to-top {
+    bottom: 146px !important;
   }
 
   /* Blog */

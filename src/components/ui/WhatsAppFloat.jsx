@@ -15,7 +15,7 @@ const WhatsAppFloat = () => (
     <style>{`
       .fab-whatsapp {
         position: fixed;
-        bottom: var(--fab-bottom, 24px);
+        bottom: 24px;
         right: 24px;
         z-index: 1100;
         width: 52px;
@@ -29,6 +29,9 @@ const WhatsAppFloat = () => (
         box-shadow: 0 6px 20px rgba(37,211,102,0.4);
         transition: transform 0.25s ease, box-shadow 0.25s ease, bottom 0.25s ease;
         text-decoration: none;
+      }
+      body.sticky-bar-active .fab-whatsapp {
+        bottom: 90px;
       }
       .fab-whatsapp:hover {
         transform: scale(1.08);
@@ -46,10 +49,13 @@ const WhatsAppFloat = () => (
       }
       @media (max-width: 640px) {
         .fab-whatsapp {
-          bottom: var(--fab-bottom, 16px);
-          right: 16px;
-          width: 48px;
-          height: 48px;
+          bottom: 18px !important;
+          right: 18px !important;
+          width: 48px !important;
+          height: 48px !important;
+        }
+        body.sticky-bar-active .fab-whatsapp {
+          bottom: 88px !important;
         }
         .whatsapp-icon-svg {
           width: 24px !important;
