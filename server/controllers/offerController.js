@@ -7,6 +7,11 @@ const ensureOfferSchema = async () => {
   try {
     await prisma.$executeRawUnsafe('ALTER TABLE "Offer" ADD COLUMN IF NOT EXISTS "buyQty" INTEGER DEFAULT 1;');
     await prisma.$executeRawUnsafe('ALTER TABLE "Offer" ADD COLUMN IF NOT EXISTS "getQty" INTEGER DEFAULT 1;');
+    // Sync any existing offers where buyQty was default 1 based on tag
+    await prisma.$executeRawUnsafe(`UPDATE "Offer" SET "buyQty" = 3, "getQty" = 4 WHERE (UPPER("tag") LIKE '%BUY 3 GET 4%' OR UPPER("title") LIKE '%BUY 3 GET 4%') AND ("buyQty" IS NULL OR "buyQty" = 1);`);
+    await prisma.$executeRawUnsafe(`UPDATE "Offer" SET "buyQty" = 2, "getQty" = 3 WHERE (UPPER("tag") LIKE '%BUY 2 GET 3%' OR UPPER("title") LIKE '%BUY 2 GET 3%') AND ("buyQty" IS NULL OR "buyQty" = 1);`);
+    await prisma.$executeRawUnsafe(`UPDATE "Offer" SET "buyQty" = 2, "getQty" = 1 WHERE (UPPER("tag") LIKE '%BUY 2 GET 1%' OR UPPER("title") LIKE '%BUY 2 GET 1%') AND ("buyQty" IS NULL OR "buyQty" = 1);`);
+    await prisma.$executeRawUnsafe(`UPDATE "Offer" SET "buyQty" = 3, "getQty" = 1 WHERE (UPPER("tag") LIKE '%BUY 3 GET 1%' OR UPPER("title") LIKE '%BUY 3 GET 1%') AND ("buyQty" IS NULL OR "buyQty" = 1);`);
     schemaEnsured = true;
   } catch (e) {
     console.warn('Auto-migration warning for Offer table:', e?.message || e);
@@ -24,8 +29,23 @@ const formatOffer = (raw) => {
   else if (rawType === 'BOGO' || rawType === 'BUY_X_GET_Y') discType = 'BOGO';
 
   const discVal = Number(raw.discountValue || 0);
-  const buyQty = Math.max(1, parseInt(raw.buyQty, 10) || 1);
-  const getQty = Math.max(1, parseInt(raw.getQty, 10) || 1);
+  let buyQty = parseInt(raw.buyQty, 10);
+  let getQty = parseInt(raw.getQty, 10);
+
+  // Extract BOGO quantities from tag/title if raw values are 1 & 1 or missing
+  const tagOrTitle = `${raw.tag || ''} ${raw.title || ''}`;
+  const match = tagOrTitle.match(/BUY\s*(\d+)\s*GET\s*(\d+)/i);
+  if (match) {
+    const parsedBuy = parseInt(match[1], 10);
+    const parsedGet = parseInt(match[2], 10);
+    if (parsedBuy && parsedGet && (!buyQty || !getQty || (buyQty === 1 && getQty === 1 && (parsedBuy !== 1 || parsedGet !== 1)))) {
+      buyQty = parsedBuy;
+      getQty = parsedGet;
+    }
+  }
+
+  buyQty = Math.max(1, buyQty || 1);
+  getQty = Math.max(1, getQty || 1);
 
   let pIds = [];
   if (Array.isArray(raw.productIds)) {

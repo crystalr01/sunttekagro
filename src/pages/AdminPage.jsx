@@ -1273,8 +1273,19 @@ const AdminPage = () => {
     else if (rawType === 'BOGO' || rawType === 'BUY_X_GET_Y') discType = 'BOGO';
 
     const discVal = offer.discountValue !== undefined ? offer.discountValue : 10;
-    const buyQty = Math.max(1, parseInt(offer.buyQty, 10) || 1);
-    const getQty = Math.max(1, parseInt(offer.getQty, 10) || 1);
+
+    // Resolve exact BOGO numbers from buyQty/getQty or tag/title
+    let bQty = parseInt(offer.buyQty, 10);
+    let gQty = parseInt(offer.getQty, 10);
+    const tagMatch = `${offer.tag || ''} ${offer.title || ''}`.match(/BUY\s*(\d+)\s*GET\s*(\d+)/i);
+    if (tagMatch) {
+      if (!bQty || !gQty || (bQty === 1 && gQty === 1 && (parseInt(tagMatch[1], 10) !== 1 || parseInt(tagMatch[2], 10) !== 1))) {
+        bQty = parseInt(tagMatch[1], 10);
+        gQty = parseInt(tagMatch[2], 10);
+      }
+    }
+    const buyQty = Math.max(1, bQty || 1);
+    const getQty = Math.max(1, gQty || 1);
 
     setNewOffer({
       tag: offer.tag || '',
@@ -2376,8 +2387,22 @@ const AdminPage = () => {
                   const isSpecific = offer.applyTo === 'SPECIFIC';
                   const active = offer.isActive !== false;
                   const isBogo = offer.discountType === 'BOGO' || offer.discountType === 'BUY_X_GET_Y';
+
+                  // Resolve exact BOGO numbers from buyQty/getQty or tag/title
+                  let bQty = parseInt(offer.buyQty, 10);
+                  let gQty = parseInt(offer.getQty, 10);
+                  const tagMatch = `${offer.tag || ''} ${offer.title || ''}`.match(/BUY\s*(\d+)\s*GET\s*(\d+)/i);
+                  if (tagMatch) {
+                    if (!bQty || !gQty || (bQty === 1 && gQty === 1 && (parseInt(tagMatch[1], 10) !== 1 || parseInt(tagMatch[2], 10) !== 1))) {
+                      bQty = parseInt(tagMatch[1], 10);
+                      gQty = parseInt(tagMatch[2], 10);
+                    }
+                  }
+                  bQty = Math.max(1, bQty || 1);
+                  gQty = Math.max(1, gQty || 1);
+
                   const discountLabel = isBogo
-                    ? `Buy ${offer.buyQty || 1} Get ${offer.getQty || 1} FREE`
+                    ? `Buy ${bQty} Get ${gQty} FREE`
                     : offer.discountType === 'FIXED' 
                       ? `₹${offer.discountValue} FLAT OFF` 
                       : `${offer.discountValue}% OFF`;
@@ -2413,7 +2438,7 @@ const AdminPage = () => {
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
                             <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--green-primary)', background: '#ecfdf5', padding: '1px 6px', borderRadius: 4, letterSpacing: '0.04em' }}>
-                              {offer.tag || (isBogo ? `BUY ${offer.buyQty || 1} GET ${offer.getQty || 1} FREE` : 'OFFER')}
+                              {offer.tag || (isBogo ? `BUY ${bQty} GET ${gQty} FREE` : 'OFFER')}
                             </span>
                             <span style={{
                               fontSize: '0.68rem',

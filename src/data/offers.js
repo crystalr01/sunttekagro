@@ -455,12 +455,30 @@ export const getMatchingOffersForCart = (offers = [], items = []) => {
     }
   });
 
+  const resolveBogo = (o) => {
+    let b = parseInt(o.buyQty, 10);
+    let g = parseInt(o.getQty, 10);
+    const m = `${o.tag || ''} ${o.title || ''}`.match(/BUY\s*(\d+)\s*GET\s*(\d+)/i);
+    if (m) {
+      if (!b || !g || (b === 1 && g === 1 && (parseInt(m[1], 10) !== 1 || parseInt(m[2], 10) !== 1))) {
+        b = parseInt(m[1], 10);
+        g = parseInt(m[2], 10);
+      }
+    }
+    return {
+      buy: Math.max(1, b || 1),
+      get: Math.max(1, g || 1)
+    };
+  };
+
   // Sort matching product offers with lowest buyQty first (Buy 1 Get 1 Free is always first!)
   matchedProductOffers.sort((a, b) => {
-    const buyA = a.discountType === 'BOGO' ? (a.buyQty || 1) : 99;
-    const buyB = b.discountType === 'BOGO' ? (b.buyQty || 1) : 99;
-    if (buyA !== buyB) return buyA - buyB;
-    return (a.getQty || 1) - (b.getQty || 1);
+    const isBogoA = a.discountType === 'BOGO' || a.discountType === 'BUY_X_GET_Y';
+    const isBogoB = b.discountType === 'BOGO' || b.discountType === 'BUY_X_GET_Y';
+    const numA = isBogoA ? resolveBogo(a) : { buy: 99, get: 99 };
+    const numB = isBogoB ? resolveBogo(b) : { buy: 99, get: 99 };
+    if (numA.buy !== numB.buy) return numA.buy - numB.buy;
+    return numA.get - numB.get;
   });
 
   if (matchedProductOffers.length > 0) {
