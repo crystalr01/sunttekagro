@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Sparkles, Tag } from 'lucide-react';
+import { ArrowRight, Sparkles, Tag } from 'lucide-react';
 
 const categories = [
   { name: 'NPK Fertilizers', href: '/collections/fertilizers' },
@@ -46,32 +46,32 @@ const CorporateGifting = () => {
       className="corp-gifting-section"
       aria-label="Fertilizer collection showcase"
     >
-      <div className="corp-gifting-container">
+      <div className="corp-gifting-wrap">
         
-        {/* Mobile Header (Shown on <= 991px above image) */}
+        {/* Mobile-only Header (shown above photo on mobile/tablet) */}
         <div className="corp-mobile-header">
           <span className="corp-eyebrow">
             <Sparkles size={14} /> Fertilizer Collection
           </span>
           <h2 className="corp-title">
-            Better nutrition, better growth.
+            Complete nutrition for healthier crops &amp; higher yields.
           </h2>
         </div>
 
-        {/* Left: Responsive Master Image Card */}
+        {/* Left Column: Grand Master Showcase Image */}
         <div className={`corp-img-col ${isVisible ? 'is-visible' : ''}`}>
           <div className="corp-img-glow" aria-hidden="true" />
           <div className="corp-img-card">
             <img
               src="/images/fetilizers1.png"
-              alt="Sunttek Agro Premium Fertilizer Collection - Boroshine, Magico 6, Greeno Fast, Max Root Zyme, Max Root"
+              alt="Sunttek Agro Fertilizer Lineup - Boroshine, Magico 6, Greeno Fast, Max Root Zyme, Max Root"
               className="corp-img"
               loading="lazy"
             />
           </div>
         </div>
 
-        {/* Right: Rich Interactive Content */}
+        {/* Right Column: Information, Categories & CTAs */}
         <div className={`corp-text-col ${isVisible ? 'is-visible' : ''}`}>
           
           {/* Desktop Header */}
@@ -80,14 +80,14 @@ const CorporateGifting = () => {
               <Sparkles size={15} /> Fertilizer Collection
             </span>
             <h2 className="corp-title">
-              Better nutrition, better growth.
+              Complete nutrition for healthier crops &amp; higher yields.
             </h2>
           </div>
 
           <p className="corp-description">
-            Explore premium fertilizers for vegetables, flowers, fruits, herbs, and field crops. 
-            From NPK &amp; organic bio-stimulants to soil conditioners and micronutrients — choose the 
-            right nutrition for stronger roots and maximum yield.
+            Scientifically formulated plant food for vegetables, fruits, flowers, and broadacre crops. 
+            From active root stimulants and organic bio-fertilizers to balanced NPK and essential micronutrients — 
+            give your plants the nutrition they need to thrive.
           </p>
 
           {/* Interactive Category Chips */}
@@ -109,7 +109,7 @@ const CorporateGifting = () => {
             </Link>
           </div>
 
-          {/* Call to Actions */}
+          {/* Action Buttons */}
           <div className="corp-actions-wrap">
             <Link
               to="/collections/fertilizers"
@@ -132,26 +132,31 @@ const CorporateGifting = () => {
 
       <style>{`
         .corp-gifting-section {
-          background: linear-gradient(145deg, #051810 0%, #0B291D 50%, #071E15 100%);
+          background: linear-gradient(145deg, #051810 0%, #0C281D 50%, #061A12 100%);
+          width: 100vw;
           position: relative;
-          width: 100%;
+          left: 50%;
+          right: 50%;
+          margin-left: -50vw;
+          margin-right: -50vw;
           overflow: hidden;
-          border-top: 1px solid rgba(255, 255, 255, 0.06);
-          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+          border-top: 1px solid rgba(255, 255, 255, 0.08);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
 
-        .corp-gifting-container {
-          max-width: 1380px;
+        .corp-gifting-wrap {
+          width: 100%;
+          max-width: 1540px;
           margin: 0 auto;
-          padding: clamp(40px, 5vw, 68px) clamp(20px, 4vw, 48px);
-          display: grid;
-          grid-template-columns: 1.18fr 1fr;
+          padding: clamp(36px, 4.5vw, 64px) clamp(24px, 4vw, 56px);
+          display: flex;
           align-items: center;
-          gap: clamp(32px, 4.5vw, 64px);
+          justify-content: space-between;
+          gap: clamp(32px, 4vw, 64px);
           box-sizing: border-box;
         }
 
-        /* Desktop vs Mobile Header Visibility */
+        /* Responsive Header Toggles */
         .corp-mobile-header {
           display: none;
         }
@@ -159,12 +164,17 @@ const CorporateGifting = () => {
           display: block;
         }
 
-        /* --- Image Column --- */
+        /* --- Image Column (Left) --- */
         .corp-img-col {
-          position: relative;
+          flex: 1.25;
+          max-width: 820px;
           width: 100%;
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           opacity: 0;
-          transform: translateY(24px);
+          transform: translateY(20px);
           transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
         .corp-img-col.is-visible {
@@ -172,27 +182,26 @@ const CorporateGifting = () => {
           transform: translateY(0);
         }
 
-        /* Ambient Glow behind the photo */
         .corp-img-glow {
           position: absolute;
-          inset: -20px;
-          background: radial-gradient(circle at 45% 50%, rgba(37, 211, 102, 0.16) 0%, rgba(232, 97, 44, 0.1) 45%, transparent 75%);
+          inset: -15px;
+          background: radial-gradient(circle at 45% 50%, rgba(37, 211, 102, 0.16) 0%, rgba(232, 97, 44, 0.12) 45%, transparent 75%);
           filter: blur(28px);
           pointer-events: none;
           z-index: 0;
         }
 
-        /* Image Card Framing: Exact 3:2 aspect ratio matching the 1536x1024 graphic */
+        /* Image Card: 3:2 Native Ratio matching 1536x1024 banner */
         .corp-img-card {
           position: relative;
           z-index: 1;
           width: 100%;
           aspect-ratio: 1536 / 1024;
-          border-radius: 22px;
+          border-radius: 20px;
           overflow: hidden;
           background: #0B2217;
           border: 1px solid rgba(255, 255, 255, 0.14);
-          box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+          box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -206,18 +215,20 @@ const CorporateGifting = () => {
           transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
         .corp-img-card:hover .corp-img {
-          transform: scale(1.035);
+          transform: scale(1.03);
         }
 
-        /* --- Text Column --- */
+        /* --- Text Column (Right) --- */
         .corp-text-col {
+          flex: 1;
+          max-width: 620px;
           display: flex;
           flex-direction: column;
           justify-content: center;
           position: relative;
           z-index: 2;
           opacity: 0;
-          transform: translateY(24px);
+          transform: translateY(20px);
           transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s;
         }
         .corp-text-col.is-visible {
@@ -245,19 +256,19 @@ const CorporateGifting = () => {
         .corp-title {
           font-family: var(--font-display);
           color: #FFFFFF;
-          font-size: clamp(1.9rem, 2.7vw, 2.9rem);
+          font-size: clamp(1.85rem, 2.5vw, 2.6rem);
           font-weight: 700;
-          line-height: 1.15;
+          line-height: 1.18;
           letter-spacing: -0.02em;
           margin: 0 0 16px 0;
         }
 
         .corp-description {
-          color: rgba(255, 255, 255, 0.78);
-          font-size: clamp(0.92rem, 1.05vw, 1.02rem);
+          color: rgba(255, 255, 255, 0.8);
+          font-size: clamp(0.92rem, 1vw, 1.02rem);
           line-height: 1.65;
           margin: 0 0 24px 0;
-          max-width: 520px;
+          max-width: 540px;
         }
 
         /* --- Category Pills --- */
@@ -265,27 +276,27 @@ const CorporateGifting = () => {
           display: flex;
           flex-wrap: wrap;
           gap: 9px;
-          margin-bottom: 30px;
+          margin-bottom: 28px;
         }
 
         .corp-category-pill {
-          color: rgba(255, 255, 255, 0.75);
+          color: rgba(255, 255, 255, 0.8);
           font-size: 0.76rem;
           font-weight: 700;
           letter-spacing: 0.04em;
           text-transform: uppercase;
           text-decoration: none;
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.12);
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.14);
           padding: 7px 15px;
           border-radius: 100px;
           transition: all 0.25s ease;
           display: inline-block;
         }
         .corp-category-pill:hover {
-          background: rgba(255, 255, 255, 0.15);
+          background: rgba(255, 255, 255, 0.16);
           color: #FFFFFF;
-          border-color: rgba(255, 255, 255, 0.35);
+          border-color: rgba(255, 255, 255, 0.38);
           transform: translateY(-2px);
         }
 
@@ -363,15 +374,16 @@ const CorporateGifting = () => {
            RESPONSIVE BREAKPOINTS: Tablets & Mobile
            ========================================================================== */
         @media (max-width: 991px) {
-          .corp-gifting-container {
-            grid-template-columns: 1fr;
+          .corp-gifting-wrap {
+            flex-direction: column;
             gap: 28px;
             padding: 44px 24px 48px 24px;
           }
 
-          /* Show mobile header on top of the image */
           .corp-mobile-header {
             display: block;
+            width: 100%;
+            max-width: 680px;
             margin-bottom: 4px;
           }
           .corp-desktop-header {
@@ -379,19 +391,25 @@ const CorporateGifting = () => {
           }
 
           .corp-title {
-            font-size: clamp(1.65rem, 5vw, 2.2rem);
+            font-size: clamp(1.6rem, 5vw, 2.1rem);
             line-height: 1.2;
             margin-bottom: 8px;
           }
 
           .corp-img-col {
-            max-width: 720px;
-            margin: 0 auto;
+            max-width: 680px;
+            flex: none;
           }
 
           .corp-img-card {
             border-radius: 18px;
             box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+          }
+
+          .corp-text-col {
+            max-width: 680px;
+            flex: none;
+            width: 100%;
           }
 
           .corp-description {
@@ -411,19 +429,19 @@ const CorporateGifting = () => {
           .corp-primary-btn,
           .corp-secondary-btn {
             flex: 1;
-            min-width: 200px;
+            min-width: 180px;
             justify-content: center;
           }
         }
 
         @media (max-width: 640px) {
-          .corp-gifting-container {
+          .corp-gifting-wrap {
             padding: 32px 16px 40px 16px;
             gap: 22px;
           }
 
           .corp-title {
-            font-size: clamp(1.45rem, 5.5vw, 1.8rem);
+            font-size: clamp(1.4rem, 5.5vw, 1.75rem);
           }
 
           .corp-eyebrow {
