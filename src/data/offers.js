@@ -3,10 +3,164 @@ import { apiFetch } from '../api/axios';
 
 export const defaultOffers = [
   {
+    id: 'offer-gm-126-b1g1',
+    tag: 'BUY 1 GET 1 FREE',
+    title: 'GREENO MEALL GARDEN @126',
+    subtitle: 'Courier charges Rs 45 within State/Other state 60 per kg',
+    desc: 'Buy 1 Get 1 Free - Courier charges Rs 45 within State/Other state 60 per kg',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 1,
+    getQty: 1,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-126-b2g3',
+    tag: 'BUY 2 GET 3 FREE',
+    title: 'GREENO MEALL GARDEN @126',
+    subtitle: 'Courier charges Rs 33 within State/Other state 45 per kg',
+    desc: 'Buy 2 Get 3 Free - Courier charges Rs 33 within State/Other state 45 per kg',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 2,
+    getQty: 3,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-126-b3g4',
+    tag: 'BUY 3 GET 4 FREE',
+    title: 'GREENO MEALL GARDEN @126',
+    subtitle: 'Courier charges Rs 33 within State/Other state 45 per kg',
+    desc: 'Buy 3 Get 4 Free - Courier charges Rs 33 within State/Other state 45 per kg',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 3,
+    getQty: 4,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-249-b1g1',
+    tag: 'BUY 1 GET 1 FREE',
+    title: 'GREENO MEALL GARDEN @249',
+    subtitle: 'Free home delivery all over india',
+    desc: 'Buy 1 Get 1 Free - Free home delivery all over india',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 1,
+    getQty: 1,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-249-b2g3',
+    tag: 'BUY 2 GET 3 FREE',
+    title: 'GREENO MEALL GARDEN @249',
+    subtitle: 'Free home delivery all over india',
+    desc: 'Buy 2 Get 3 Free - Free home delivery all over india',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 2,
+    getQty: 3,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-249-b3g4',
+    tag: 'BUY 3 GET 4 FREE',
+    title: 'GREENO MEALL GARDEN @249',
+    subtitle: 'Free home delivery all over India',
+    desc: 'Buy 3 Get 4 Free - Free home delivery all over india',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 3,
+    getQty: 4,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-mr-510-b1g1',
+    tag: 'BUY 1 GET 1 FREE',
+    title: 'Max Root 500 GM @ 510',
+    subtitle: 'Free Home delivery all over india',
+    desc: 'Buy 1 Get 1 Free - Free Home delivery all over india',
+    img: '/images/Max-root.png',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 1,
+    getQty: 1,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-mr-510-b2g3',
+    tag: 'BUY 2 GET 3 FREE',
+    title: 'Max Root 500 GM @ 510',
+    subtitle: 'Free Home delivery all over india',
+    desc: 'Buy 2 Get 3 Free - Free Home delivery all over india',
+    img: '/images/Max-root.png',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 2,
+    getQty: 3,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-mr-510-b3g4',
+    tag: 'BUY 3 GET 4 FREE',
+    title: 'Max Root 500 GM @ 510',
+    subtitle: 'Free home delivery all over india',
+    desc: 'Buy 3 Get 4 Free - Free home delivery all over india',
+    img: '/images/Max-root.png',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 3,
+    getQty: 4,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
     id: 'offer-1',
     tag: 'BUY ANY BUNDLE',
     title: 'Buy Any 4 @ ₹799',
     subtitle: 'WITH GROPOT INCLUDED',
+    desc: 'Pick any 4 high-yield liquid or organic fertilizer packs and receive a free GroPot container.',
     img: '/images/bundle_offer_1.png',
     link: '/collections/fertilizers',
     discountType: 'PERCENTAGE',
@@ -21,6 +175,7 @@ export const defaultOffers = [
     tag: 'KRISH POT SPECIAL',
     title: 'Flat ₹200 OFF on Orders Above ₹999',
     subtitle: 'WITH KRISH POT INCLUDED',
+    desc: 'Bestseller combo: choose any 4 items and receive Krish Pot at no additional cost.',
     img: '/images/bundle_offer_2.png',
     link: '/collections/fertilizers',
     discountType: 'FIXED',
@@ -35,6 +190,7 @@ export const defaultOffers = [
     tag: 'LAGOS POT COMBO',
     title: '20% OFF on Premium Care Packs',
     subtitle: 'WITH LAGOS POT INCLUDED',
+    desc: 'Premium care bundle: 4 high-performance plant nutrition packs paired with designer Lagos Pot.',
     img: 'https://images.unsplash.com/photo-1545241047-6083a3684587?w=800&h=600&fit=crop',
     link: '/collections/fertilizers',
     discountType: 'PERCENTAGE',
@@ -222,3 +378,95 @@ export const validateOfferWithApi = async (offerId, items = [], totalPrice = 0) 
     };
   }
 };
+
+/**
+ * Filter and prioritize offers matching items currently in the customer's cart.
+ * - Shows offers specifically applicable to the cart products FIRST.
+ * - Sorts BOGO offers by buyQty ascending (so "Buy 1 Get 1 Free" is prioritized and displayed first!).
+ * - Hides specific offers meant for other products not in the cart.
+ * - Never slices away matching offers so customer sees all relevant deals.
+ */
+export const getMatchingOffersForCart = (offers = [], items = []) => {
+  if (!Array.isArray(offers) || offers.length === 0) return [];
+  const activeOffers = offers.filter(o => o.isActive !== false);
+  if (!Array.isArray(items) || items.length === 0) return activeOffers;
+
+  const matchedProductOffers = [];
+  const generalStoreOffers = [];
+
+  activeOffers.forEach(offer => {
+    let isSpecificMatch = false;
+
+    // Check if offer specifically matches any item in the cart
+    for (const item of items) {
+      const itemId = String(item.id || item.productId || '').toLowerCase();
+      const itemSlug = String(item.slug || '').toLowerCase();
+      const itemName = String(item.name || item.title || '').toLowerCase();
+
+      // 1. Direct ID / slug match
+      if (offer.applyTo === 'SPECIFIC' && Array.isArray(offer.productIds)) {
+        if (offer.productIds.some(pid => {
+          const p = String(pid).toLowerCase();
+          return p === itemId || p === itemSlug;
+        })) {
+          isSpecificMatch = true;
+          break;
+        }
+      }
+
+      // 2. Keyword match in title, tag, or subtitle
+      const offerText = `${offer.title || ''} ${offer.subtitle || ''} ${offer.tag || ''}`.toLowerCase();
+      if (
+        (itemName.includes('max root') && offerText.includes('max root')) ||
+        (itemName.includes('greeno') && offerText.includes('greeno')) ||
+        (itemName.includes('boroshine') && offerText.includes('boroshine')) ||
+        (itemName.includes('magico') && offerText.includes('magico'))
+      ) {
+        isSpecificMatch = true;
+        break;
+      }
+
+      // 3. Substring matching of significant words
+      const itemWords = itemName.split(/[\s,–—\-_@()]+/).filter(w => w.length >= 4);
+      if (itemWords.length > 0 && itemWords.some(w => offerText.includes(w))) {
+        isSpecificMatch = true;
+        break;
+      }
+    }
+
+    if (isSpecificMatch) {
+      matchedProductOffers.push(offer);
+    } else {
+      // Check if offer specifically targets a different product not in cart
+      const offerText = `${offer.title || ''} ${offer.subtitle || ''} ${offer.tag || ''}`.toLowerCase();
+      const targetsMaxRoot = offerText.includes('max root');
+      const targetsGreeno = offerText.includes('greeno');
+
+      const cartHasMaxRoot = items.some(it => String(it.name || '').toLowerCase().includes('max root'));
+      const cartHasGreeno = items.some(it => String(it.name || '').toLowerCase().includes('greeno'));
+
+      const isForDifferentProduct =
+        (targetsMaxRoot && !cartHasMaxRoot) ||
+        (targetsGreeno && !cartHasGreeno);
+
+      if (!isForDifferentProduct && offer.applyTo !== 'SPECIFIC') {
+        generalStoreOffers.push(offer);
+      }
+    }
+  });
+
+  // Sort matching product offers with lowest buyQty first (Buy 1 Get 1 Free is always first!)
+  matchedProductOffers.sort((a, b) => {
+    const buyA = a.discountType === 'BOGO' ? (a.buyQty || 1) : 99;
+    const buyB = b.discountType === 'BOGO' ? (b.buyQty || 1) : 99;
+    if (buyA !== buyB) return buyA - buyB;
+    return (a.getQty || 1) - (b.getQty || 1);
+  });
+
+  if (matchedProductOffers.length > 0) {
+    return [...matchedProductOffers, ...generalStoreOffers];
+  }
+
+  return generalStoreOffers.length > 0 ? generalStoreOffers : activeOffers;
+};
+

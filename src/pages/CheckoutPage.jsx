@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { load } from '@cashfreepayments/cashfree-js';
 import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check, MessageSquare, KeyRound, RefreshCw, User, Gift } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { validateCoupon, validateCouponWithApi, incrementCouponUsage } from '../data/coupons';
-import { defaultOffers, getAdminOffers, validateOffer, validateOfferWithApi } from '../data/offers';
+import { defaultOffers, getAdminOffers, validateOffer, validateOfferWithApi, getMatchingOffersForCart } from '../data/offers';
 import OrderSuccessModal from '../components/ui/OrderSuccessModal';
 import { useAuth } from '../context/AuthContext';
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
@@ -101,7 +101,7 @@ const customSelectStyles = {
 
 const CheckoutPage = () => {
   const [searchParams] = useSearchParams();
-  const { items, totalPrice, totalItems, clearCart } = useCart();
+  const { items, totalPrice, totalItems, clearCart, updateQuantity } = useCart();
   const { user, token, loading: authLoading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -417,7 +417,8 @@ const CheckoutPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Offers State
-  const [availableOffers, setAvailableOffers] = useState(defaultOffers);
+  const [availableOffers, setAvailableOffers] = useState([]);
+  const [offersLoading, setOffersLoading] = useState(true);
   const [appliedOffer, setAppliedOffer] = useState(() => {
     try {
       const saved = localStorage.getItem('sunttekagro_applied_offer');
@@ -439,24 +440,70 @@ const CheckoutPage = () => {
     return 0;
   });
 
-  // Fetch active promotional offers
+  // Fetch active promotional offers directly from database
   useEffect(() => {
+    setOffersLoading(true);
     fetch('/api/offers?activeOnly=true')
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           setAvailableOffers(data);
         } else {
-          setAvailableOffers(getAdminOffers());
+          setAvailableOffers([]);
         }
       })
       .catch(() => {
-        setAvailableOffers(getAdminOffers());
+        setAvailableOffers([]);
+      })
+      .finally(() => {
+        setOffersLoading(false);
       });
   }, []);
 
+  const relevantOffers = useMemo(() => {
+    return getMatchingOffersForCart(availableOffers, items);
+  }, [availableOffers, items]);
+
   const handleApplyOffer = async (offerToApply) => {
-    const res = await validateOfferWithApi(offerToApply.id, items, totalPrice);
+    let currentItems = items;
+    let currentTotalPrice = totalPrice;
+
+    // For BOGO offers: If user has fewer units than bundleSize, auto-adjust to bundleSize so customer receives the free product(s)!
+    if (offerToApply.discountType === 'BOGO' || offerToApply.discountType === 'BUY_X_GET_Y') {
+      const buyQty = Math.max(1, parseInt(offerToApply.buyQty, 10) || 1);
+      const getQty = Math.max(1, parseInt(offerToApply.getQty, 10) || 1);
+      const bundleSize = buyQty + getQty;
+
+      // Find matching item in cart
+      const offerText = `${offerToApply.title || ''} ${offerToApply.subtitle || ''} ${offerToApply.tag || ''}`.toLowerCase();
+      const matchItem = items.find(it => {
+        const itId = String(it.id || it.productId || '').toLowerCase();
+        const itSlug = String(it.slug || '').toLowerCase();
+        const itName = String(it.name || it.title || '').toLowerCase();
+        if (offerToApply.applyTo === 'SPECIFIC' && Array.isArray(offerToApply.productIds)) {
+          if (offerToApply.productIds.some(pid => String(pid).toLowerCase() === itId || String(pid).toLowerCase() === itSlug)) return true;
+        }
+        if (itName.includes('max root') && offerText.includes('max root')) return true;
+        if (itName.includes('greeno') && offerText.includes('greeno')) return true;
+        return false;
+      }) || (items.length === 1 ? items[0] : null);
+
+      if (matchItem) {
+        const currentQty = Number(matchItem.quantity || 1);
+        if (currentQty < bundleSize && updateQuantity) {
+          updateQuantity(matchItem.id, matchItem.variant?.id, bundleSize);
+          currentItems = items.map(it => {
+            if (it === matchItem || (it.id === matchItem.id && it.variant?.id === matchItem.variant?.id)) {
+              return { ...it, quantity: bundleSize };
+            }
+            return it;
+          });
+          currentTotalPrice = currentItems.reduce((acc, it) => acc + (Number(it.price || 0) * Number(it.quantity || 1)), 0);
+        }
+      }
+    }
+
+    const res = await validateOfferWithApi(offerToApply.id, currentItems, currentTotalPrice);
     if (res.valid) {
       setAppliedOffer(res.offer);
       setOfferDiscount(res.discountAmount);
@@ -1568,74 +1615,79 @@ const CheckoutPage = () => {
               </div>
 
               {/* Promotional Offer Widget */}
-              <div style={{ marginBottom: 16, borderTop: '1px solid var(--border-light)', paddingTop: 16 }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#c2410c', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-                  <Gift size={13} color="#ea580c" /> Promotional Offer
-                </span>
+              {!offersLoading && (appliedOffer || relevantOffers.length > 0) && (
+                <div style={{ marginBottom: 16, borderTop: '1px solid var(--border-light)', paddingTop: 16 }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#c2410c', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
+                    <Gift size={13} color="#ea580c" /> Promotional Offer
+                  </span>
 
-                {appliedOffer ? (
-                  <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: '8px 12px', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', minWidth: 0 }}>
-                      <Gift size={14} color="#ea580c" />
-                      <div style={{ minWidth: 0 }}>
-                        <strong style={{ color: '#c2410c', display: 'block', fontSize: '0.78rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {appliedOffer.tag || 'OFFER'}: {appliedOffer.title}
-                        </strong>
-                        <span style={{ fontSize: '0.7rem', color: '#9a3412' }}>
-                          {appliedOffer.discountType === 'BOGO' || appliedOffer.discountType === 'BUY_X_GET_Y'
-                            ? `Buy ${appliedOffer.buyQty || 1} Get ${appliedOffer.getQty || 1} FREE`
-                            : appliedOffer.discountType === 'PERCENTAGE'
-                            ? `${appliedOffer.discountValue}% OFF`
-                            : `₹${appliedOffer.discountValue} FLAT OFF`}
-                        </span>
-                      </div>
-                    </div>
-                    <button onClick={handleRemoveOffer} style={{ background: 'none', border: 'none', color: '#ea580c', cursor: 'pointer', padding: 2 }} title="Remove Offer">
-                      <X size={14} />
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {availableOffers.filter(o => o.isActive !== false).slice(0, 2).map((o, idx) => (
-                      <div
-                        key={o.id || idx}
-                        style={{
-                          border: '1px solid #fed7aa',
-                          background: '#fffaf5',
-                          borderRadius: 6,
-                          padding: '6px 8px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 6
-                        }}
-                      >
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#ea580c', textTransform: 'uppercase' }}>{o.tag || 'SPECIAL'}</span>
-                          <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.title}</p>
+                  {appliedOffer ? (
+                    <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: '8px 12px', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', minWidth: 0 }}>
+                        <Gift size={14} color="#ea580c" />
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ color: '#c2410c', display: 'block', fontSize: '0.78rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {appliedOffer.tag || 'OFFER'}: {appliedOffer.title}
+                          </strong>
+                          <span style={{ fontSize: '0.7rem', color: '#9a3412' }}>
+                            {appliedOffer.discountType === 'BOGO' || appliedOffer.discountType === 'BUY_X_GET_Y'
+                              ? `Buy ${appliedOffer.buyQty || 1} Get ${appliedOffer.getQty || 1} FREE`
+                              : appliedOffer.discountType === 'PERCENTAGE'
+                              ? `${appliedOffer.discountValue}% OFF`
+                              : `₹${appliedOffer.discountValue} FLAT OFF`}
+                          </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleApplyOffer(o)}
+                      </div>
+                      <button onClick={handleRemoveOffer} style={{ background: 'none', border: 'none', color: '#ea580c', cursor: 'pointer', padding: 2 }} title="Remove Offer">
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {relevantOffers.map((o, idx) => (
+                        <div
+                          key={o.id || idx}
                           style={{
-                            background: '#ea580c',
-                            color: '#fff',
-                            border: 'none',
-                            padding: '3px 8px',
-                            borderRadius: 4,
-                            fontSize: '0.7rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap'
+                            border: '1px solid #fed7aa',
+                            background: '#fffaf5',
+                            borderRadius: 6,
+                            padding: '6px 8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 6
                           }}
                         >
-                          Apply
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#ea580c', textTransform: 'uppercase' }}>{o.tag || 'SPECIAL'}</span>
+                            <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.title}</p>
+                            {o.subtitle && (
+                              <p style={{ margin: 0, fontSize: '0.64rem', color: '#9a3412', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.subtitle}</p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleApplyOffer(o)}
+                            style={{
+                              background: '#ea580c',
+                              color: '#fff',
+                              border: 'none',
+                              padding: '4px 10px',
+                              borderRadius: 4,
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            Apply
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Reward Points Widget */}
               {user && walletBalance > 0 && (

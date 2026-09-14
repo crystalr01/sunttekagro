@@ -8,6 +8,159 @@ import ProductCard from '../components/ui/ProductCard';
 
 const defaultPromotionalOffers = [
   {
+    id: 'offer-gm-126-b1g1',
+    tag: 'BUY 1 GET 1 FREE',
+    title: 'GREENO MEALL GARDEN @126',
+    subtitle: 'Courier charges Rs 45 within State/Other state 60 per kg',
+    desc: 'Buy 1 Get 1 Free - Courier charges Rs 45 within State/Other state 60 per kg',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 1,
+    getQty: 1,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-126-b2g3',
+    tag: 'BUY 2 GET 3 FREE',
+    title: 'GREENO MEALL GARDEN @126',
+    subtitle: 'Courier charges Rs 33 within State/Other state 45 per kg',
+    desc: 'Buy 2 Get 3 Free - Courier charges Rs 33 within State/Other state 45 per kg',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 2,
+    getQty: 3,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-126-b3g4',
+    tag: 'BUY 3 GET 4 FREE',
+    title: 'GREENO MEALL GARDEN @126',
+    subtitle: 'Courier charges Rs 33 within State/Other state 45 per kg',
+    desc: 'Buy 3 Get 4 Free - Courier charges Rs 33 within State/Other state 45 per kg',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 3,
+    getQty: 4,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-249-b1g1',
+    tag: 'BUY 1 GET 1 FREE',
+    title: 'GREENO MEALL GARDEN @249',
+    subtitle: 'Free home delivery all over india',
+    desc: 'Buy 1 Get 1 Free - Free home delivery all over india',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 1,
+    getQty: 1,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-249-b2g3',
+    tag: 'BUY 2 GET 3 FREE',
+    title: 'GREENO MEALL GARDEN @249',
+    subtitle: 'Free home delivery all over india',
+    desc: 'Buy 2 Get 3 Free - Free home delivery all over india',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 2,
+    getQty: 3,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-gm-249-b3g4',
+    tag: 'BUY 3 GET 4 FREE',
+    title: 'GREENO MEALL GARDEN @249',
+    subtitle: 'Free home delivery all over India',
+    desc: 'Buy 3 Get 4 Free - Free home delivery all over india',
+    img: '/images/greeno-meall.jpg',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 3,
+    getQty: 4,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-mr-510-b1g1',
+    tag: 'BUY 1 GET 1 FREE',
+    title: 'Max Root 500 GM @ 510',
+    subtitle: 'Free Home delivery all over india',
+    desc: 'Buy 1 Get 1 Free - Free Home delivery all over india',
+    img: '/images/Max-root.png',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 1,
+    getQty: 1,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-mr-510-b2g3',
+    tag: 'BUY 2 GET 3 FREE',
+    title: 'Max Root 500 GM @ 510',
+    subtitle: 'Free Home delivery all over india',
+    desc: 'Buy 2 Get 3 Free - Free Home delivery all over india',
+    img: '/images/Max-root.png',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 2,
+    getQty: 3,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
+    id: 'offer-mr-510-b3g4',
+    tag: 'BUY 3 GET 4 FREE',
+    title: 'Max Root 500 GM @ 510',
+    subtitle: 'Free home delivery all over india',
+    desc: 'Buy 3 Get 4 Free - Free home delivery all over india',
+    img: '/images/Max-root.png',
+    link: '/collections/fertilizers',
+    discountType: 'BOGO',
+    discountValue: 0,
+    buyQty: 3,
+    getQty: 4,
+    applyTo: 'ALL',
+    productIds: [],
+    minSpend: 0,
+    isActive: true
+  },
+  {
     id: 1,
     tag: 'BUY ANY BUNDLE',
     title: 'Buy Any 4 @ ₹799',
@@ -59,7 +212,8 @@ const defaultPromotionalOffers = [
 
 const OffersPage = () => {
   const [products, setProducts] = useState([]);
-  const [offers, setOffers] = useState(defaultPromotionalOffers);
+  const [offers, setOffers] = useState([]);
+  const [offersLoading, setOffersLoading] = useState(true);
   const [couponsList, setCouponsList] = useState([]);
   const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'offers' | 'coupons' | 'sale'
   const [copiedCode, setCopiedCode] = useState(null);
@@ -82,31 +236,53 @@ const OffersPage = () => {
 
   // Load admin offers and coupons
   useEffect(() => {
+    const sortOffers = (list) => {
+      return [...list].sort((a, b) => {
+        const isBogoA = a.discountType === 'BOGO';
+        const isBogoB = b.discountType === 'BOGO';
+        if (isBogoA && !isBogoB) return -1;
+        if (!isBogoA && isBogoB) return 1;
+        if (isBogoA && isBogoB) {
+          const buyA = a.buyQty || 1;
+          const buyB = b.buyQty || 1;
+          if (buyA !== buyB) return buyA - buyB;
+          return (a.getQty || 1) - (b.getQty || 1);
+        }
+        return 0;
+      });
+    };
+
     const tryFallbackOffers = () => {
       try {
         const savedOffers = localStorage.getItem('Sunttekagro_admin_offers');
         if (savedOffers) {
           const parsed = JSON.parse(savedOffers);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setOffers(parsed.filter(o => o.isActive !== false));
+            setOffers(sortOffers(parsed.filter(o => o.isActive !== false)));
+            return;
           }
         }
       } catch (e) {
         console.error('Error loading admin offers:', e);
       }
+      setOffers([]);
     };
 
+    setOffersLoading(true);
     // 1. Promotional Offers from API or fallback
     apiFetch('/offers?activeOnly=true')
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
-          setOffers(data);
+          setOffers(sortOffers(data));
         } else {
           tryFallbackOffers();
         }
       })
       .catch(() => {
         tryFallbackOffers();
+      })
+      .finally(() => {
+        setOffersLoading(false);
       });
 
     // 2. Active Coupons
@@ -352,169 +528,179 @@ const OffersPage = () => {
               </Link>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 18 }} className="offers-grid">
-              {offers.map((offer, idx) => (
-                <div
-                  key={offer.id || idx}
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: 16,
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-                    position: 'relative'
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 28px rgba(0,0,0,0.08)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.04)'; }}
-                >
-                  <div style={{ display: 'flex', flex: 1, flexDirection: 'row', minHeight: 180 }} className="offer-card-inner">
-                    {/* Left: Visual Image or Gradient Banner */}
-                    <div style={{
-                      width: '38%',
-                      minWidth: 140,
+            {offersLoading ? (
+              <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-medium)', background: '#F8FAFC', borderRadius: 16, border: '1px solid #E2E8F0' }}>
+                <p style={{ fontSize: '0.92rem', margin: 0, fontWeight: 600 }}>Loading active promotional offers from store...</p>
+              </div>
+            ) : offers.length === 0 ? (
+              <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-medium)', background: '#F8FAFC', borderRadius: 16, border: '1px solid #E2E8F0' }}>
+                <p style={{ fontSize: '0.92rem', margin: 0, fontWeight: 600 }}>No promotional offers currently active. Check back soon!</p>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 18 }} className="offers-grid">
+                {offers.map((offer, idx) => (
+                  <div
+                    key={offer.id || idx}
+                    style={{
                       background: '#FFFFFF',
-                      position: 'relative',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      borderRadius: 16,
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
                       overflow: 'hidden',
-                      padding: 12,
-                      borderRight: '1px solid #F1F5F9'
-                    }}>
-                      <img
-                        src={offer.img || '/images/bundle_offer_1.png'}
-                        alt={offer.title}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          maxHeight: 180,
-                          objectFit: 'contain',
-                          background: '#FFFFFF',
-                          display: 'block'
-                        }}
-                        onError={(e) => {
-                          e.currentTarget.src = '/images/bundle_offer_1.png';
-                        }}
-                      />
+                      display: 'flex',
+                      flexDirection: 'column',
+                      transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+                      position: 'relative'
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 28px rgba(0,0,0,0.08)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.04)'; }}
+                  >
+                    <div style={{ display: 'flex', flex: 1, flexDirection: 'row', minHeight: 180 }} className="offer-card-inner">
+                      {/* Left: Visual Image or Gradient Banner */}
                       <div style={{
-                        position: 'absolute',
-                        top: 10,
-                        left: 10,
-                        background: 'rgba(15, 23, 42, 0.85)',
-                        backdropFilter: 'blur(4px)',
-                        color: '#FFF',
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        padding: '3px 8px',
-                        borderRadius: 4,
-                        letterSpacing: '0.04em'
+                        width: '38%',
+                        minWidth: 140,
+                        background: '#FFFFFF',
+                        position: 'relative',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        padding: 12,
+                        borderRight: '1px solid #F1F5F9'
                       }}>
-                        {offer.tag || (offer.discountType === 'BOGO' ? `BUY ${offer.buyQty || 1} GET ${offer.getQty || 1} FREE` : 'PROMO')}
-                      </div>
-                    </div>
-
-                    {/* Right: Offer Info */}
-                    <div style={{ padding: '20px 22px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                      <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-                          <span style={{
-                            background: offer.discountType === 'BOGO'
-                              ? '#ecfdf5'
-                              : (offer.discountType === 'FIXED' ? '#e0f2fe' : '#dcfce7'),
-                            color: offer.discountType === 'BOGO'
-                              ? '#047857'
-                              : (offer.discountType === 'FIXED' ? '#0369a1' : '#15803d'),
-                            border: offer.discountType === 'BOGO' ? '1px solid #a7f3d0' : 'none',
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
-                            padding: '3px 10px',
-                            borderRadius: 'var(--radius-full)',
-                            letterSpacing: '0.03em',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4
-                          }}>
-                            {offer.discountType === 'BOGO'
-                              ? `🎁 Buy ${offer.buyQty || 1} Get ${offer.getQty || 1} FREE`
-                              : offer.discountType === 'FIXED' 
-                                ? `🏷️ Flat ₹${offer.discountValue} OFF` 
-                                : (offer.discountValue ? `🏷️ ${offer.discountValue}% OFF` : (offer.badge || 'Special Offer'))}
-                          </span>
-                          {offer.minSpend > 0 ? (
-                            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-medium)' }}>
-                              Min Cart: ₹{offer.minSpend}
-                            </span>
-                          ) : (
-                            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--green-primary)' }}>
-                              ⚡ No Minimum
-                            </span>
-                          )}
+                        <img
+                          src={offer.img || '/images/bundle_offer_1.png'}
+                          alt={offer.title}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            maxHeight: 180,
+                            objectFit: 'contain',
+                            background: '#FFFFFF',
+                            display: 'block'
+                          }}
+                          onError={(e) => {
+                            e.currentTarget.src = '/images/bundle_offer_1.png';
+                          }}
+                        />
+                        <div style={{
+                          position: 'absolute',
+                          top: 10,
+                          left: 10,
+                          background: 'rgba(15, 23, 42, 0.85)',
+                          backdropFilter: 'blur(4px)',
+                          color: '#FFF',
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          padding: '3px 8px',
+                          borderRadius: 4,
+                          letterSpacing: '0.04em'
+                        }}>
+                          {offer.tag || (offer.discountType === 'BOGO' ? `BUY ${offer.buyQty || 1} GET ${offer.getQty || 1} FREE` : 'PROMO')}
                         </div>
-
-                        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-dark)', margin: '0 0 4px 0', lineHeight: 1.3 }}>
-                          {offer.title}
-                        </h3>
-
-                        {offer.subtitle && (
-                          <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#D97706', letterSpacing: '0.05em', marginBottom: 8 }}>
-                            {offer.subtitle}
-                          </div>
-                        )}
-
-                        <p style={{ color: 'var(--text-medium)', fontSize: '0.84rem', lineHeight: 1.5, margin: 0 }}>
-                          {offer.desc || (
-                            offer.discountType === 'BOGO'
-                              ? `Buy ${offer.buyQty || 1}, get ${offer.getQty || 1} completely FREE! Discount automatically calculated at checkout.`
-                              : (offer.applyTo === 'SPECIFIC' ? 'Applicable on selected eligible fertilizers at checkout.' : 'Applicable on all eligible items at checkout.')
-                          )}
-                        </p>
                       </div>
 
-                      <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                        {String(offer.id) === String(appliedOfferId) ? (
-                          <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5, background: '#dcfce7', padding: '5px 12px', borderRadius: 20 }}>
-                            <CheckCircle size={14} /> Activated on Cart
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleApplyOffer(offer)}
-                            className="btn btn-primary btn-sm"
-                            style={{
-                              padding: '6px 14px',
-                              fontSize: '0.82rem',
-                              fontWeight: 700,
-                              borderRadius: 6,
+                      {/* Right: Offer Info */}
+                      <div style={{ padding: '20px 22px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                        <div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+                            <span style={{
+                              background: offer.discountType === 'BOGO'
+                                ? '#ecfdf5'
+                                : (offer.discountType === 'FIXED' ? '#e0f2fe' : '#dcfce7'),
+                              color: offer.discountType === 'BOGO'
+                                ? '#047857'
+                                : (offer.discountType === 'FIXED' ? '#0369a1' : '#15803d'),
+                              border: offer.discountType === 'BOGO' ? '1px solid #a7f3d0' : 'none',
+                              fontSize: '0.74rem',
+                              fontWeight: 800,
+                              padding: '3px 10px',
+                              borderRadius: 'var(--radius-full)',
+                              letterSpacing: '0.03em',
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: 6
+                              gap: 4
+                            }}>
+                              {offer.discountType === 'BOGO'
+                                ? `🎁 Buy ${offer.buyQty || 1} Get ${offer.getQty || 1} FREE`
+                                : offer.discountType === 'FIXED' 
+                                  ? `🏷️ Flat ₹${offer.discountValue} OFF` 
+                                  : (offer.discountValue ? `🏷️ ${offer.discountValue}% OFF` : (offer.badge || 'Special Offer'))}
+                            </span>
+                            {offer.minSpend > 0 ? (
+                              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-medium)' }}>
+                                Min. ₹{offer.minSpend.toLocaleString('en-IN')}
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#16a34a' }}>
+                                No Minimum Spend
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-dark)', margin: '0 0 4px 0', lineHeight: 1.3 }}>
+                            {offer.title}
+                          </h3>
+
+                          {offer.subtitle && (
+                            <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#D97706', letterSpacing: '0.05em', marginBottom: 8 }}>
+                              {offer.subtitle}
+                            </div>
+                          )}
+
+                          <p style={{ color: 'var(--text-medium)', fontSize: '0.84rem', lineHeight: 1.5, margin: 0 }}>
+                            {offer.desc || (
+                              offer.discountType === 'BOGO'
+                                ? `Buy ${offer.buyQty || 1}, get ${offer.getQty || 1} completely FREE! Discount automatically calculated at checkout.`
+                                : (offer.applyTo === 'SPECIFIC' ? 'Applicable on selected eligible fertilizers at checkout.' : 'Applicable on all eligible items at checkout.')
+                            )}
+                          </p>
+                        </div>
+
+                        <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                          {String(offer.id) === String(appliedOfferId) ? (
+                            <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5, background: '#dcfce7', padding: '5px 12px', borderRadius: 20 }}>
+                              <CheckCircle size={14} /> Activated on Cart
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleApplyOffer(offer)}
+                              className="btn btn-primary btn-sm"
+                              style={{
+                                padding: '6px 14px',
+                                fontSize: '0.82rem',
+                                fontWeight: 700,
+                                borderRadius: 6,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6
+                              }}
+                            >
+                              <Gift size={14} /> Activate Offer
+                            </button>
+                          )}
+                          <Link
+                            to={offer.link || '/collections/fertilizers'}
+                            style={{
+                              fontSize: '0.82rem',
+                              fontWeight: 600,
+                              color: 'var(--green-primary)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4
                             }}
                           >
-                            <Gift size={14} /> Activate Offer
-                          </button>
-                        )}
-                        <Link
-                          to={offer.link || '/collections/fertilizers'}
-                          style={{
-                            fontSize: '0.82rem',
-                            fontWeight: 600,
-                            color: 'var(--green-primary)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4
-                          }}
-                        >
-                          Shop Products <ArrowRight size={14} />
-                        </Link>
+                            Shop Products <ArrowRight size={14} />
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
