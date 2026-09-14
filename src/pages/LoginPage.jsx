@@ -231,7 +231,7 @@ const LoginPage = () => {
         if (result.data?.role === 'ADMIN') {
           navigate('/admin');
         } else {
-          navigate('/');
+          navigate(redirect || '/');
         }
       } else {
         setErrorMsg(result.error || 'Failed to create account. Please check details and try again.');
@@ -250,7 +250,7 @@ const LoginPage = () => {
         navigate('/admin');
       } else {
         showToast('🌿 Welcome back to Sunttek Agriculture!', 'cart');
-        navigate('/');
+        navigate(redirect || '/');
       }
     } else {
       setErrorMsg(result.error || 'Authentication failed');
@@ -277,7 +277,7 @@ const LoginPage = () => {
       if (res.data?.role === 'ADMIN') {
         navigate('/admin');
       } else {
-        navigate('/');
+        navigate(redirect || '/');
       }
     } else {
       setOtpError(res.error || 'Invalid verification code. Please check and try again.');

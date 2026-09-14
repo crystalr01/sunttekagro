@@ -71,32 +71,32 @@ const AnnouncementBar = () => {
       
       <div className="marquee-container-all">
         {/* Left */}
-        <div className="hide-mobile-announce" style={{ opacity: 0.9, fontWeight: 500 }}>
+        <div className="hide-mobile-announce" style={{ color: '#FFFFFF', fontWeight: 800, letterSpacing: '0.02em' }}>
           Welcome to Sunttekagro
         </div>
 
         {/* Center */}
-        <div style={{ fontWeight: 700, letterSpacing: '0.02em' }}>
-          <Link to={defaultAnnouncements[0].href} style={{ color: '#FFF', textDecoration: 'none' }}>
+        <div style={{ fontWeight: 800, letterSpacing: '0.02em' }}>
+          <Link to={defaultAnnouncements[0].href} style={{ color: '#FFFFFF', textDecoration: 'none', fontWeight: 800 }}>
             {announcementText}
           </Link>
         </div>
 
-        <div className="hide-mobile-announce" style={{ display: 'inline-flex', alignItems: 'center', gap: 12, opacity: 0.95, fontWeight: 500 }}>
-          <span>Need Help? +91 9372219396</span>
-          <span style={{ opacity: 0.4 }}>|</span>
+        <div className="hide-mobile-announce" style={{ display: 'inline-flex', alignItems: 'center', gap: 12, color: '#FFFFFF', fontWeight: 700 }}>
+          <span style={{ color: '#FFFFFF', fontWeight: 700 }}>Need Help? +91 9372219396</span>
+          <span style={{ color: '#FFFFFF', opacity: 0.7 }}>|</span>
           <a
             href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
             title="Follow us on Instagram @sunttekagricultureproducts"
             style={{
-              color: '#FFF',
+              color: '#FFFFFF',
               textDecoration: 'none',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              fontWeight: 600
+              fontWeight: 700
             }}
           >
             <InstagramLogo size={16} /> @sunttekagricultureproducts

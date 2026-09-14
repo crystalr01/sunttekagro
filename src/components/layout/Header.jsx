@@ -460,7 +460,7 @@ const Header = ({ onSearchOpen }) => {
               color: '#FFFFFF',
               boxShadow: '0 8px 20px rgba(11, 71, 54, 0.2)'
             }}>
-              <span style={{ fontSize: '0.72rem', color: '#FF8C1A', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 800 }}>Welcome to Sunttekagro</span>
+              <span style={{ fontSize: '0.74rem', color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 800 }}>Welcome to Sunttekagro</span>
               <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '4px 0 10px 0', color: '#FFF' }}>Shop Quality Fertilizers</h4>
               <Link
                 to="/account/login"
@@ -581,35 +581,57 @@ const Header = ({ onSearchOpen }) => {
               Quick Services
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: user ? '1fr 1fr' : '1fr', gap: 10 }}>
               <Link
                 to="/pages/our-stores"
                 onClick={() => setMobileOpen(false)}
-                style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}
+                style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  padding: '12px',
+                  borderRadius: 12,
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: user ? 'flex-start' : 'center',
+                  flexDirection: user ? 'column' : 'row',
+                  gap: user ? 6 : 12
+                }}
               >
-                <MapPin size={18} color="#FF6A00" />
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E293B' }}>Sangli Store</span>
-                <span style={{ fontSize: '0.7rem', color: '#64748B' }}>100 Footi Rd</span>
+                <div style={{
+                  width: user ? 'auto' : 36,
+                  height: user ? 'auto' : 36,
+                  borderRadius: 10,
+                  background: user ? 'transparent' : '#FFF7ED',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <MapPin size={18} color="#FF6A00" />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E293B' }}>Sangli Store</span>
+                  <span style={{ fontSize: '0.7rem', color: '#64748B' }}>100 Footi Rd</span>
+                </div>
               </Link>
 
-              <a
-                href="https://Sunttekagro.openleaf.tech"
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => setMobileOpen(false)}
-                style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}
-              >
-                <Truck size={18} color="#0B4736" />
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E293B' }}>Track Order</span>
-                <span style={{ fontSize: '0.7rem', color: '#64748B' }}>Live updates</span>
-              </a>
+              {user && (
+                <Link
+                  to="/account/orders"
+                  onClick={() => setMobileOpen(false)}
+                  style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}
+                >
+                  <Truck size={18} color="#0B4736" />
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E293B' }}>Track Order</span>
+                  <span style={{ fontSize: '0.7rem', color: '#64748B' }}>Live updates</span>
+                </Link>
+              )}
 
               <a
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setMobileOpen(false)}
-                style={{ background: '#FFF5F7', border: '1px solid #FFE4E6', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, gridColumn: 'span 2' }}
+                style={{ background: '#FFF5F7', border: '1px solid #FFE4E6', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, gridColumn: user ? 'span 2' : '1' }}
               >
                 <InstagramLogo size={24} />
                 <div style={{ flex: 1 }}>
@@ -620,7 +642,7 @@ const Header = ({ onSearchOpen }) => {
 
               <a
                 href="tel:+919372219396"
-                style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6, gridColumn: 'span 2' }}
+                style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '12px', borderRadius: 12, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 6, gridColumn: user ? 'span 2' : '1' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Phone size={18} color="#059669" />

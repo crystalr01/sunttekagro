@@ -2930,7 +2930,7 @@ body.sticky-bar-active {
 .marquee-container { overflow: hidden; white-space: nowrap; width: 100%; }
 .marquee-track { display: flex; width: fit-content; animation: marquee 20s linear infinite; }
 .marquee-track:hover { animation-play-state: paused; }
-.marquee-item { display: flex; align-items: center; gap: 12px; padding: 0 40px; }
+.marquee-item { display: flex; align-items: center; gap: 12px; padding: 0 40px; color: #FFFFFF; font-weight: 800; letter-spacing: 0.02em; }
 
 
 @keyframes slideInRight { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }
