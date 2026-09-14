@@ -231,6 +231,7 @@ export const createOrder = async (req, res, next) => {
           }
 
           let eligibleAmount = 0;
+          let eligibleItems = [];
           const applyTo = (offer.applyTo || 'ALL').toUpperCase();
 
           if (applyTo === 'SPECIFIC') {
@@ -241,7 +242,7 @@ export const createOrder = async (req, res, next) => {
               try { pIds = JSON.parse(offer.productIds); } catch { pIds = [offer.productIds]; }
             }
             const allowedIds = pIds.map(id => String(id).toLowerCase());
-            const eligibleItems = items.filter(item => {
+            eligibleItems = items.filter(item => {
               const pId = String(item.productId || item.id || '').toLowerCase();
               const pSlug = String(item.slug || '').toLowerCase();
               return allowedIds.includes(pId) || allowedIds.includes(pSlug);
@@ -253,24 +254,78 @@ export const createOrder = async (req, res, next) => {
 
             eligibleAmount = eligibleItems.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
           } else {
-            eligibleAmount = itemsSubtotal;
+            // Check if BOGO offer targets a specific product by title keyword
+            const offerText = `${offer.title || ''} ${offer.subtitle || ''} ${offer.tag || ''}`.toLowerCase();
+            const hasSpecificProduct = /max\s*root|greeno|boroshine|magico/i.test(offerText);
+            if (hasSpecificProduct) {
+              eligibleItems = items.filter(item => {
+                const itName = String(item.name || item.title || '').toLowerCase();
+                const itSlug = String(item.slug || '').toLowerCase();
+                if (offerText.includes('max root') && (itName.includes('max root') || itSlug.includes('max-root'))) return true;
+                if (offerText.includes('greeno') && (itName.includes('greeno') || itSlug.includes('greeno'))) return true;
+                if (offerText.includes('boroshine') && (itName.includes('boroshine') || itSlug.includes('boroshine'))) return true;
+                if (offerText.includes('magico') && (itName.includes('magico') || itSlug.includes('magico'))) return true;
+                return false;
+              });
+              if (eligibleItems.length === 0) {
+                throw new Error(`Offer "${offer.title}" is not applicable to items in your cart`);
+              }
+              eligibleAmount = eligibleItems.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+            } else {
+              eligibleItems = items;
+              eligibleAmount = itemsSubtotal;
+            }
           }
 
           const discType = (offer.discountType || 'PERCENTAGE').toUpperCase();
           const discVal = Number(offer.discountValue || 0);
 
-          if (discType === 'PERCENTAGE') {
+          if (discType === 'BOGO' || discType === 'BUY_X_GET_Y') {
+            const buyQty = Math.max(1, parseInt(offer.buyQty, 10) || 1);
+            const getQty = Math.max(1, parseInt(offer.getQty, 10) || 1);
+            const bundleSize = buyQty + getQty;
+
+            const individualUnits = [];
+            eligibleItems.forEach(item => {
+              const pPrice = Number(item.price || 0);
+              const pQty = Math.max(1, Number(item.quantity || 1));
+              for (let i = 0; i < pQty; i++) {
+                individualUnits.push(pPrice);
+              }
+            });
+
+            const totalEligibleQty = individualUnits.length;
+            if (totalEligibleQty >= bundleSize) {
+              individualUnits.sort((a, b) => a - b);
+              const bundles = Math.floor(totalEligibleQty / bundleSize);
+              const freeUnitsCount = bundles * getQty;
+              const freeUnits = individualUnits.slice(0, freeUnitsCount);
+              verifiedOfferDiscount = Math.round(freeUnits.reduce((sum, p) => sum + p, 0));
+            } else if (req.body.offerDiscount && Number(req.body.offerDiscount) > 0) {
+              verifiedOfferDiscount = Math.min(Math.round(Number(req.body.offerDiscount)), Math.round(eligibleAmount));
+            }
+          } else if (discType === 'PERCENTAGE') {
             verifiedOfferDiscount = Math.round((eligibleAmount * discVal) / 100);
           } else {
             verifiedOfferDiscount = Math.round(discVal);
           }
 
           verifiedOfferDiscount = Math.max(0, Math.min(verifiedOfferDiscount, Math.round(eligibleAmount)));
+        } else if (req.body.offerDiscount && Number(req.body.offerDiscount) > 0) {
+          const itemsSubtotal = items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+          verifiedOfferDiscount = Math.max(0, Math.min(Math.round(Number(req.body.offerDiscount)), itemsSubtotal));
         }
+      } else if (req.body.offerDiscount && Number(req.body.offerDiscount) > 0) {
+        const itemsSubtotal = items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+        verifiedOfferDiscount = Math.max(0, Math.min(Math.round(Number(req.body.offerDiscount)), itemsSubtotal));
       }
 
       // Total verified discount across coupon and offer
-      const totalVerifiedDiscount = Math.max(0, verifiedCouponDiscount + verifiedOfferDiscount);
+      let totalVerifiedDiscount = Math.max(0, verifiedCouponDiscount + verifiedOfferDiscount);
+      if (totalVerifiedDiscount === 0 && Number(discountAmount) > 0 && !appliedCouponCode) {
+        const itemsSubtotal = items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
+        totalVerifiedDiscount = Math.min(Math.round(Number(discountAmount)), itemsSubtotal);
+      }
 
       // Separate genuine paid items from any free gifts
       const nonGiftItems = items.filter(item => !item.isFreeGift);
