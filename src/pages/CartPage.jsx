@@ -101,12 +101,22 @@ const CartPage = () => {
     showToast('Coupon code removed', 'cart');
   };
 
+  // Track pre-offer base quantities to accurately restore when removing or switching offers
+  const [preOfferQuantities, setPreOfferQuantities] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sunttekagro_pre_offer_quantities');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
   // Offer Handlers
   const handleApplyOffer = async (offerToApply) => {
     let currentItems = items;
     let currentTotalPrice = totalPrice;
 
-    // For BOGO offers: If user has fewer units than bundleSize, auto-adjust to bundleSize so customer receives the free product(s)!
+    // For BOGO offers: adjust item quantity to match the selected offer bundle!
     if (offerToApply.discountType === 'BOGO' || offerToApply.discountType === 'BUY_X_GET_Y') {
       const buyQty = Math.max(1, parseInt(offerToApply.buyQty, 10) || 1);
       const getQty = Math.max(1, parseInt(offerToApply.getQty, 10) || 1);
@@ -127,8 +137,20 @@ const CartPage = () => {
       }) || (items.length === 1 ? items[0] : null);
 
       if (matchItem) {
-        const currentQty = Number(matchItem.quantity || 1);
-        if (currentQty < bundleSize && updateQuantity) {
+        const itemKey = `${matchItem.id}_${matchItem.variant?.id || 'def'}`;
+        // Preserve the base quantity before any offer was applied
+        let baseQty = preOfferQuantities[itemKey];
+        if (!baseQty || !appliedOffer) {
+          baseQty = Number(matchItem.quantity || 1);
+          setPreOfferQuantities(prev => {
+            const next = { ...prev, [itemKey]: baseQty };
+            try { localStorage.setItem('sunttekagro_pre_offer_quantities', JSON.stringify(next)); } catch (e) {}
+            return next;
+          });
+        }
+
+        // Set quantity to exact bundleSize so the selected offer bundle applies cleanly
+        if (updateQuantity) {
           updateQuantity(matchItem.id, matchItem.variant?.id, bundleSize);
           currentItems = items.map(it => {
             if (it === matchItem || (it.id === matchItem.id && it.variant?.id === matchItem.variant?.id)) {
@@ -155,6 +177,19 @@ const CartPage = () => {
   };
 
   const handleRemoveOffer = () => {
+    // Restore item quantities back to the pre-offer base quantity!
+    if (updateQuantity && items.length > 0) {
+      items.forEach(it => {
+        const itemKey = `${it.id}_${it.variant?.id || 'def'}`;
+        const restoredQty = preOfferQuantities[itemKey] || 1;
+        if (restoredQty > 0 && restoredQty !== it.quantity) {
+          updateQuantity(it.id, it.variant?.id, restoredQty);
+        }
+      });
+    }
+    setPreOfferQuantities({});
+    try { localStorage.removeItem('sunttekagro_pre_offer_quantities'); } catch (e) {}
+
     setAppliedOffer(null);
     setOfferDiscount(0);
     try {
