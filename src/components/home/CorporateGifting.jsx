@@ -1,8 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Sparkles, Tag } from 'lucide-react';
 
-const brands = ['NPK Fertilizers', 'Organic Fertilizers', 'Water-Soluble', 'Soil Conditioners', 'Micronutrients', 'Bio Fertilizers'];
+const categories = [
+  { name: 'NPK Fertilizers', href: '/collections/fertilizers' },
+  { name: 'Organic Fertilizers', href: '/collections/fertilizers' },
+  { name: 'Water-Soluble', href: '/collections/fertilizers' },
+  { name: 'Soil Conditioners', href: '/collections/fertilizers' },
+  { name: 'Micronutrients', href: '/collections/fertilizers' },
+  { name: 'Bio Fertilizers', href: '/collections/fertilizers' },
+];
 
 const CorporateGifting = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -18,7 +25,7 @@ const CorporateGifting = () => {
       {
         root: null,
         rootMargin: '0px',
-        threshold: 0.2
+        threshold: 0.15
       }
     );
 
@@ -36,185 +43,408 @@ const CorporateGifting = () => {
   return (
     <section 
       ref={sectionRef}
-      style={{ 
-        background: 'linear-gradient(135deg, #071610 0%, #0D281D 100%)',
-        position: 'relative',
-        display: 'flex',
-        alignItems: 'center',
-        overflow: 'hidden'
-      }} 
-      aria-label="Fertilizer collection"
-      className="corp-gifting-wrap"
+      className="corp-gifting-section"
+      aria-label="Fertilizer collection showcase"
     >
+      <div className="corp-gifting-container">
         
-      <div 
-        style={{ flex: 1.35, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(20px, 3vw, 40px)', opacity: 0 }} 
-        className={`corp-img-container ${isVisible ? 'corp-slide-left-animate' : ''}`}
-      >
-        <div style={{ width: '100%', overflow: 'hidden', borderRadius: 20, boxShadow: '0 16px 40px rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.08)' }} className="corp-img-mask">
-          <img
-            src="/images/fetilizers1.png"
-            alt="Premium fertilizer collection"
-            style={{
-              width: '100%',
-              height: 'auto',
-              maxHeight: '520px',
-              objectFit: 'contain',
-              display: 'block'
-            }}
-            className="corp-img"
-            loading="lazy"
-          />
-        </div>
-      </div>
-
-      <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start', position: 'relative', zIndex: 2 }}>
-        <div 
-          className={`corp-text-container ${isVisible ? 'corp-slide-left-animate-delayed' : ''}`} 
-          style={{ 
-            width: '100%', 
-            padding: 'clamp(28px, 4vw, 44px) clamp(20px, 4vw, 40px)', 
-            display: 'flex', 
-            flexDirection: 'column', 
-            justifyContent: 'center',
-            opacity: 0
-          }}
-        >
-          <span style={{ color: '#E8612C', fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <ArrowUpRight size={16} strokeWidth={3} /> Fertilizer Collection
+        {/* Mobile Header (Shown on <= 991px above image) */}
+        <div className="corp-mobile-header">
+          <span className="corp-eyebrow">
+            <Sparkles size={14} /> Fertilizer Collection
           </span>
-          <h2 className="corp-title" style={{ fontFamily: 'var(--font-display)', color: '#FFFFFF', lineHeight: 1.05, marginBottom: 16, letterSpacing: '-0.02em' }}>
+          <h2 className="corp-title">
             Better nutrition, better growth.
           </h2>
-          <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '1.05rem', lineHeight: 1.6, marginBottom: 24, maxWidth: 500 }}>
-            Explore premium fertilizers for vegetables, flowers, fruits, herbs, and crops. From NPK and organic fertilizers to soil conditioners and micronutrients — choose the right nutrition for healthier fertilizers and better yields.
-          </p>
+        </div>
 
-          <div className="corp-brands-container" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 32 }}>
-            {brands.map(b => (
-              <span key={b} style={{ 
-                color: 'rgba(255,255,255,0.6)', 
-                fontSize: '0.75rem', 
-                fontWeight: 700, 
-                letterSpacing: '0.05em', 
-                textTransform: 'uppercase',
-                border: '1px solid rgba(255,255,255,0.1)',
-                padding: '6px 14px',
-                borderRadius: '100px'
-              }}>
-                {b}
-              </span>
-            ))}
-            <span style={{ 
-                color: '#E8612C', 
-                fontSize: '0.75rem', 
-                fontWeight: 700, 
-                letterSpacing: '0.05em', 
-                textTransform: 'uppercase',
-                padding: '6px 14px',
-              }}>
-              + more
-            </span>
-          </div>
-
-          <div className="corp-btns-container" style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-            <Link
-              to="/collections/fertilizers"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 12,
-                background: '#E8612C',
-                color: '#FFFFFF',
-                padding: '14px 32px',
-                borderRadius: 999,
-                fontSize: '0.9rem',
-                fontWeight: 800,
-                letterSpacing: '0.05em',
-                textTransform: 'uppercase',
-                textDecoration: 'none',
-                boxShadow: '0 8px 24px rgba(232,97,44,0.3)',
-                transition: 'all 0.3s ease'
-              }}
-              className="corp-shop-btn"
-            >
-              Shop Fertilizers <ArrowRight size={16} strokeWidth={3} />
-            </Link>
-
+        {/* Left: Responsive Master Image Card */}
+        <div className={`corp-img-col ${isVisible ? 'is-visible' : ''}`}>
+          <div className="corp-img-glow" aria-hidden="true" />
+          <div className="corp-img-card">
+            <img
+              src="/images/fetilizers1.png"
+              alt="Sunttek Agro Premium Fertilizer Collection - Boroshine, Magico 6, Greeno Fast, Max Root Zyme, Max Root"
+              className="corp-img"
+              loading="lazy"
+            />
           </div>
         </div>
+
+        {/* Right: Rich Interactive Content */}
+        <div className={`corp-text-col ${isVisible ? 'is-visible' : ''}`}>
+          
+          {/* Desktop Header */}
+          <div className="corp-desktop-header">
+            <span className="corp-eyebrow">
+              <Sparkles size={15} /> Fertilizer Collection
+            </span>
+            <h2 className="corp-title">
+              Better nutrition, better growth.
+            </h2>
+          </div>
+
+          <p className="corp-description">
+            Explore premium fertilizers for vegetables, flowers, fruits, herbs, and field crops. 
+            From NPK &amp; organic bio-stimulants to soil conditioners and micronutrients — choose the 
+            right nutrition for stronger roots and maximum yield.
+          </p>
+
+          {/* Interactive Category Chips */}
+          <div className="corp-categories-wrap">
+            {categories.map((c) => (
+              <Link 
+                key={c.name} 
+                to={c.href}
+                className="corp-category-pill"
+              >
+                {c.name}
+              </Link>
+            ))}
+            <Link 
+              to="/collections/fertilizers" 
+              className="corp-category-more"
+            >
+              + View All
+            </Link>
+          </div>
+
+          {/* Call to Actions */}
+          <div className="corp-actions-wrap">
+            <Link
+              to="/collections/fertilizers"
+              className="corp-primary-btn"
+            >
+              Shop Fertilizers <ArrowRight size={17} strokeWidth={2.5} />
+            </Link>
+
+            <Link
+              to="/pages/offers"
+              className="corp-secondary-btn"
+            >
+              <Tag size={16} /> Special Offers
+            </Link>
+          </div>
+
+        </div>
+
       </div>
 
       <style>{`
-        .corp-gifting-wrap {
-          flex-direction: row;
+        .corp-gifting-section {
+          background: linear-gradient(145deg, #051810 0%, #0B291D 50%, #071E15 100%);
+          position: relative;
+          width: 100%;
+          overflow: hidden;
+          border-top: 1px solid rgba(255, 255, 255, 0.06);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         }
-        .corp-title {
-          font-size: clamp(2.5rem, 4.5vw, 4rem);
+
+        .corp-gifting-container {
+          max-width: 1380px;
+          margin: 0 auto;
+          padding: clamp(40px, 5vw, 68px) clamp(20px, 4vw, 48px);
+          display: grid;
+          grid-template-columns: 1.18fr 1fr;
+          align-items: center;
+          gap: clamp(32px, 4.5vw, 64px);
+          box-sizing: border-box;
         }
-        
-        /* --- Scroll Triggered Animations --- */
-        @keyframes slideRightToLeft {
-          0% { opacity: 0; transform: translateX(100px); }
-          100% { opacity: 1; transform: translateX(0); }
+
+        /* Desktop vs Mobile Header Visibility */
+        .corp-mobile-header {
+          display: none;
         }
-        
-        .corp-slide-left-animate {
-          animation: slideRightToLeft 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        .corp-desktop-header {
+          display: block;
         }
-        
-        .corp-slide-left-animate-delayed {
-          animation: slideRightToLeft 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-          animation-delay: 0.2s;
+
+        /* --- Image Column --- */
+        .corp-img-col {
+          position: relative;
+          width: 100%;
+          opacity: 0;
+          transform: translateY(24px);
+          transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
-        
-        /* Image Hover Effect */
+        .corp-img-col.is-visible {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        /* Ambient Glow behind the photo */
+        .corp-img-glow {
+          position: absolute;
+          inset: -20px;
+          background: radial-gradient(circle at 45% 50%, rgba(37, 211, 102, 0.16) 0%, rgba(232, 97, 44, 0.1) 45%, transparent 75%);
+          filter: blur(28px);
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        /* Image Card Framing: Exact 3:2 aspect ratio matching the 1536x1024 graphic */
+        .corp-img-card {
+          position: relative;
+          z-index: 1;
+          width: 100%;
+          aspect-ratio: 1536 / 1024;
+          border-radius: 22px;
+          overflow: hidden;
+          background: #0B2217;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
         .corp-img {
-          transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
-        .corp-img-container:hover .corp-img {
-          transform: scale(1.05);
+        .corp-img-card:hover .corp-img {
+          transform: scale(1.035);
         }
 
-        .corp-shop-btn:hover {
-          background: #FF7538 !important;
+        /* --- Text Column --- */
+        .corp-text-col {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          position: relative;
+          z-index: 2;
+          opacity: 0;
+          transform: translateY(24px);
+          transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s;
+        }
+        .corp-text-col.is-visible {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        .corp-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          background: rgba(232, 97, 44, 0.16);
+          border: 1px solid rgba(232, 97, 44, 0.35);
+          color: #FF7538;
+          font-weight: 800;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          font-size: 0.76rem;
+          padding: 6px 14px;
+          border-radius: 999px;
+          margin-bottom: 14px;
+          width: fit-content;
+        }
+
+        .corp-title {
+          font-family: var(--font-display);
+          color: #FFFFFF;
+          font-size: clamp(1.9rem, 2.7vw, 2.9rem);
+          font-weight: 700;
+          line-height: 1.15;
+          letter-spacing: -0.02em;
+          margin: 0 0 16px 0;
+        }
+
+        .corp-description {
+          color: rgba(255, 255, 255, 0.78);
+          font-size: clamp(0.92rem, 1.05vw, 1.02rem);
+          line-height: 1.65;
+          margin: 0 0 24px 0;
+          max-width: 520px;
+        }
+
+        /* --- Category Pills --- */
+        .corp-categories-wrap {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 9px;
+          margin-bottom: 30px;
+        }
+
+        .corp-category-pill {
+          color: rgba(255, 255, 255, 0.75);
+          font-size: 0.76rem;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          text-decoration: none;
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          padding: 7px 15px;
+          border-radius: 100px;
+          transition: all 0.25s ease;
+          display: inline-block;
+        }
+        .corp-category-pill:hover {
+          background: rgba(255, 255, 255, 0.15);
+          color: #FFFFFF;
+          border-color: rgba(255, 255, 255, 0.35);
           transform: translateY(-2px);
-          box-shadow: 0 12px 32px rgba(232,97,44,0.5) !important;
         }
 
-        @media (max-width: 900px) {
-          .corp-gifting-wrap {
-            flex-direction: column-reverse;
+        .corp-category-more {
+          color: #FF7538;
+          font-size: 0.76rem;
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          text-decoration: none;
+          padding: 7px 12px;
+          display: inline-flex;
+          align-items: center;
+          transition: transform 0.2s ease, color 0.2s ease;
+        }
+        .corp-category-more:hover {
+          color: #FFA070;
+          transform: translateX(3px);
+        }
+
+        /* --- Action Buttons --- */
+        .corp-actions-wrap {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+
+        .corp-primary-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          background: linear-gradient(135deg, #E8612C 0%, #D84E17 100%);
+          color: #FFFFFF;
+          padding: 13px 30px;
+          border-radius: 999px;
+          font-size: 0.88rem;
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          text-decoration: none;
+          box-shadow: 0 8px 24px rgba(232, 97, 44, 0.38);
+          transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .corp-primary-btn:hover {
+          background: linear-gradient(135deg, #FF7538 0%, #E8612C 100%);
+          transform: translateY(-2px);
+          box-shadow: 0 12px 32px rgba(232, 97, 44, 0.55);
+          color: #FFFFFF;
+        }
+
+        .corp-secondary-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          color: #FFFFFF;
+          padding: 13px 24px;
+          border-radius: 999px;
+          font-size: 0.86rem;
+          font-weight: 700;
+          letter-spacing: 0.03em;
+          text-decoration: none;
+          transition: all 0.25s ease;
+        }
+        .corp-secondary-btn:hover {
+          background: rgba(255, 255, 255, 0.12);
+          border-color: rgba(255, 255, 255, 0.3);
+          transform: translateY(-2px);
+          color: #FFFFFF;
+        }
+
+        /* ==========================================================================
+           RESPONSIVE BREAKPOINTS: Tablets & Mobile
+           ========================================================================== */
+        @media (max-width: 991px) {
+          .corp-gifting-container {
+            grid-template-columns: 1fr;
+            gap: 28px;
+            padding: 44px 24px 48px 24px;
           }
+
+          /* Show mobile header on top of the image */
+          .corp-mobile-header {
+            display: block;
+            margin-bottom: 4px;
+          }
+          .corp-desktop-header {
+            display: none;
+          }
+
           .corp-title {
-            font-size: clamp(1.4rem, 6vw, 2rem) !important;
+            font-size: clamp(1.65rem, 5vw, 2.2rem);
+            line-height: 1.2;
+            margin-bottom: 8px;
           }
-          .corp-text-container {
-            padding: 40px 24px 32px 24px !important;
+
+          .corp-img-col {
+            max-width: 720px;
+            margin: 0 auto;
           }
-          .corp-brands-container {
-            margin-bottom: 24px !important;
-            gap: 8px !important;
+
+          .corp-img-card {
+            border-radius: 18px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
           }
-          .corp-btns-container {
-            gap: 12px !important;
+
+          .corp-description {
+            max-width: 100%;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
           }
-          .corp-shop-btn {
+
+          .corp-categories-wrap {
+            margin-bottom: 24px;
+            gap: 8px;
+          }
+
+          .corp-actions-wrap {
             width: 100%;
+          }
+          .corp-primary-btn,
+          .corp-secondary-btn {
+            flex: 1;
+            min-width: 200px;
             justify-content: center;
           }
-          .corp-img-container {
+        }
+
+        @media (max-width: 640px) {
+          .corp-gifting-container {
+            padding: 32px 16px 40px 16px;
+            gap: 22px;
+          }
+
+          .corp-title {
+            font-size: clamp(1.45rem, 5.5vw, 1.8rem);
+          }
+
+          .corp-eyebrow {
+            font-size: 0.72rem;
+            padding: 5px 12px;
+            margin-bottom: 10px;
+          }
+
+          .corp-img-card {
+            border-radius: 14px;
+          }
+
+          .corp-category-pill {
+            font-size: 0.72rem;
+            padding: 6px 12px;
+          }
+
+          .corp-primary-btn,
+          .corp-secondary-btn {
             width: 100%;
-            padding: 16px 20px 28px 20px !important;
-          }
-          .corp-img-mask {
-            border-radius: 16px !important;
-          }
-          .corp-img {
-            width: 100% !important;
-            height: auto !important;
-            max-height: none !important;
-            object-fit: contain !important;
+            flex: none;
           }
         }
       `}</style>
