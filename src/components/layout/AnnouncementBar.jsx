@@ -53,7 +53,7 @@ const AnnouncementBar = () => {
           display: inline-flex;
           align-items: center;
           gap: 15vw; /* Adjust gap to spread them out naturally */
-          animation: marquee-slide-all 20s linear infinite;
+          animation: marquee-slide-all 42s linear infinite;
           padding: 0 20px;
         }
         .marquee-container-all:hover {
@@ -65,6 +65,7 @@ const AnnouncementBar = () => {
           }
           .marquee-container-all {
             gap: 5vw;
+            animation-duration: 35s;
           }
         }
       `}</style>
