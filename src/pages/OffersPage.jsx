@@ -375,12 +375,14 @@ const OffersPage = () => {
                     <div style={{
                       width: '38%',
                       minWidth: 140,
-                      background: '#F8FAF8',
+                      background: '#FFFFFF',
                       position: 'relative',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      overflow: 'hidden'
+                      overflow: 'hidden',
+                      padding: 12,
+                      borderRight: '1px solid #F1F5F9'
                     }}>
                       <img
                         src={offer.img || '/images/bundle_offer_1.png'}
@@ -388,7 +390,10 @@ const OffersPage = () => {
                         style={{
                           width: '100%',
                           height: '100%',
-                          objectFit: 'cover'
+                          maxHeight: 180,
+                          objectFit: 'contain',
+                          background: '#FFFFFF',
+                          display: 'block'
                         }}
                         onError={(e) => {
                           e.currentTarget.src = '/images/bundle_offer_1.png';
@@ -398,7 +403,7 @@ const OffersPage = () => {
                         position: 'absolute',
                         top: 10,
                         left: 10,
-                        background: 'rgba(15, 23, 42, 0.75)',
+                        background: 'rgba(15, 23, 42, 0.85)',
                         backdropFilter: 'blur(4px)',
                         color: '#FFF',
                         fontSize: '0.68rem',
@@ -407,7 +412,7 @@ const OffersPage = () => {
                         borderRadius: 4,
                         letterSpacing: '0.04em'
                       }}>
-                        {offer.tag || 'PROMO'}
+                        {offer.tag || (offer.discountType === 'BOGO' ? `BUY ${offer.buyQty || 1} GET ${offer.getQty || 1} FREE` : 'PROMO')}
                       </div>
                     </div>
 
@@ -416,17 +421,27 @@ const OffersPage = () => {
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
                           <span style={{
-                            background: offer.discountType === 'FIXED' ? '#e0f2fe' : '#dcfce7',
-                            color: offer.discountType === 'FIXED' ? '#0369a1' : '#15803d',
+                            background: offer.discountType === 'BOGO'
+                              ? '#ecfdf5'
+                              : (offer.discountType === 'FIXED' ? '#e0f2fe' : '#dcfce7'),
+                            color: offer.discountType === 'BOGO'
+                              ? '#047857'
+                              : (offer.discountType === 'FIXED' ? '#0369a1' : '#15803d'),
+                            border: offer.discountType === 'BOGO' ? '1px solid #a7f3d0' : 'none',
                             fontSize: '0.74rem',
                             fontWeight: 800,
                             padding: '3px 10px',
                             borderRadius: 'var(--radius-full)',
-                            letterSpacing: '0.03em'
+                            letterSpacing: '0.03em',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4
                           }}>
-                            🏷️ {offer.discountType === 'FIXED' 
-                              ? `Flat ₹${offer.discountValue} OFF` 
-                              : (offer.discountValue ? `${offer.discountValue}% OFF` : (offer.badge || 'Special Offer'))}
+                            {offer.discountType === 'BOGO'
+                              ? `🎁 Buy ${offer.buyQty || 1} Get ${offer.getQty || 1} FREE`
+                              : offer.discountType === 'FIXED' 
+                                ? `🏷️ Flat ₹${offer.discountValue} OFF` 
+                                : (offer.discountValue ? `🏷️ ${offer.discountValue}% OFF` : (offer.badge || 'Special Offer'))}
                           </span>
                           {offer.minSpend > 0 ? (
                             <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-medium)' }}>
@@ -450,7 +465,11 @@ const OffersPage = () => {
                         )}
 
                         <p style={{ color: 'var(--text-medium)', fontSize: '0.84rem', lineHeight: 1.5, margin: 0 }}>
-                          {offer.desc || (offer.applyTo === 'SPECIFIC' ? 'Applicable on selected eligible fertilizers at checkout.' : 'Applicable on all eligible items at checkout.')}
+                          {offer.desc || (
+                            offer.discountType === 'BOGO'
+                              ? `Buy ${offer.buyQty || 1}, get ${offer.getQty || 1} completely FREE! Discount automatically calculated at checkout.`
+                              : (offer.applyTo === 'SPECIFIC' ? 'Applicable on selected eligible fertilizers at checkout.' : 'Applicable on all eligible items at checkout.')
+                          )}
                         </p>
                       </div>
 

@@ -241,7 +241,7 @@ const CartPage = () => {
                               )
                             ) && (
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: '0.7rem', fontWeight: 700, color: '#c2410c', background: '#fff7ed', border: '1px solid #fed7aa', padding: '1px 6px', borderRadius: 4, marginTop: 4 }}>
-                                <Gift size={11} color="#ea580c" /> {appliedOffer.discountType === 'PERCENTAGE' ? `${appliedOffer.discountValue}% OFF Offer` : `₹${appliedOffer.discountValue} OFF Offer`}
+                                <Gift size={11} color="#ea580c" /> {appliedOffer.discountType === 'BOGO' || appliedOffer.discountType === 'BUY_X_GET_Y' ? `Buy ${appliedOffer.buyQty || 1} Get ${appliedOffer.getQty || 1} Free Offer` : (appliedOffer.discountType === 'PERCENTAGE' ? `${appliedOffer.discountValue}% OFF Offer` : `₹${appliedOffer.discountValue} OFF Offer`)}
                               </span>
                             )}
                             {!item.isFreeGift && (
@@ -394,7 +394,7 @@ const CartPage = () => {
                             {appliedOffer.tag || 'OFFER'}: {appliedOffer.title}
                           </span>
                           <span style={{ fontSize: '0.74rem', color: '#9a3412' }}>
-                            {appliedOffer.discountType === 'PERCENTAGE' ? `${appliedOffer.discountValue}% OFF` : `₹${appliedOffer.discountValue} FLAT OFF`}
+                            {appliedOffer.discountType === 'BOGO' || appliedOffer.discountType === 'BUY_X_GET_Y' ? `Buy ${appliedOffer.buyQty || 1} Get ${appliedOffer.getQty || 1} FREE` : (appliedOffer.discountType === 'PERCENTAGE' ? `${appliedOffer.discountValue}% OFF` : `₹${appliedOffer.discountValue} FLAT OFF`)}
                             {appliedOffer.applyTo === 'SPECIFIC' ? ' on eligible items' : ' on order'}
                           </span>
                         </div>

@@ -1582,7 +1582,11 @@ const CheckoutPage = () => {
                           {appliedOffer.tag || 'OFFER'}: {appliedOffer.title}
                         </strong>
                         <span style={{ fontSize: '0.7rem', color: '#9a3412' }}>
-                          {appliedOffer.discountType === 'PERCENTAGE' ? `${appliedOffer.discountValue}% OFF` : `₹${appliedOffer.discountValue} FLAT OFF`}
+                          {appliedOffer.discountType === 'BOGO' || appliedOffer.discountType === 'BUY_X_GET_Y'
+                            ? `Buy ${appliedOffer.buyQty || 1} Get ${appliedOffer.getQty || 1} FREE`
+                            : appliedOffer.discountType === 'PERCENTAGE'
+                            ? `${appliedOffer.discountValue}% OFF`
+                            : `₹${appliedOffer.discountValue} FLAT OFF`}
                         </span>
                       </div>
                     </div>

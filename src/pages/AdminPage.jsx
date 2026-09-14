@@ -104,8 +104,10 @@ const ImageUploader = ({ value, onChange, placeholder = 'Image URL (or upload lo
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
             ctx.drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
             onChange(dataUrl);
           };
           img.src = reader.result;
@@ -690,6 +692,8 @@ const AdminPage = () => {
     link: '/collections/fertilizers',
     discountType: 'PERCENTAGE',
     discountValue: 10,
+    buyQty: 1,
+    getQty: 1,
     applyTo: 'ALL',
     productIds: [],
     minSpend: 0,
@@ -1180,29 +1184,39 @@ const AdminPage = () => {
       return;
     }
 
-    const typeNorm = newOffer.discountType === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
-    const val = parseFloat(newOffer.discountValue);
-    if (isNaN(val) || val <= 0) {
-      showToast('Please enter a positive discount value', 'error');
-      return;
+    const isBogo = newOffer.discountType === 'BOGO' || newOffer.discountType === 'BUY_X_GET_Y';
+    const typeNorm = isBogo ? 'BOGO' : (newOffer.discountType === 'FIXED' ? 'FIXED' : 'PERCENTAGE');
+    const buyQtyNum = Math.max(1, parseInt(newOffer.buyQty, 10) || 1);
+    const getQtyNum = Math.max(1, parseInt(newOffer.getQty, 10) || 1);
+
+    let val = 0;
+    if (!isBogo) {
+      val = parseFloat(newOffer.discountValue);
+      if (isNaN(val) || val <= 0) {
+        showToast('Please enter a positive discount value', 'error');
+        return;
+      }
+      if (typeNorm === 'PERCENTAGE' && val > 100) {
+        showToast('Percentage discount cannot exceed 100%', 'error');
+        return;
+      }
     }
-    if (typeNorm === 'PERCENTAGE' && val > 100) {
-      showToast('Percentage discount cannot exceed 100%', 'error');
-      return;
-    }
+
     if (newOffer.applyTo === 'SPECIFIC' && (!newOffer.productIds || newOffer.productIds.length === 0)) {
       showToast('Please select at least one product for specific-product offer', 'error');
       return;
     }
 
     const payload = {
-      tag: newOffer.tag?.trim() || 'SPECIAL OFFER',
+      tag: newOffer.tag?.trim() || (isBogo ? `BUY ${buyQtyNum} GET ${getQtyNum} FREE` : 'SPECIAL OFFER'),
       title: newOffer.title.trim(),
       subtitle: newOffer.subtitle?.trim() || '',
       img: newOffer.img || '',
       link: newOffer.link?.trim() || '/collections/fertilizers',
       discountType: typeNorm,
       discountValue: val,
+      buyQty: buyQtyNum,
+      getQty: getQtyNum,
       applyTo: newOffer.applyTo === 'SPECIFIC' ? 'SPECIFIC' : 'ALL',
       productIds: newOffer.applyTo === 'SPECIFIC' ? (newOffer.productIds || []) : [],
       minSpend: Math.max(0, parseFloat(newOffer.minSpend) || 0),
@@ -1253,8 +1267,15 @@ const AdminPage = () => {
   };
 
   const handleEditOffer = (offer) => {
-    const discType = offer.discountType === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
+    const rawType = (offer.discountType || 'PERCENTAGE').toUpperCase();
+    let discType = 'PERCENTAGE';
+    if (rawType === 'FIXED') discType = 'FIXED';
+    else if (rawType === 'BOGO' || rawType === 'BUY_X_GET_Y') discType = 'BOGO';
+
     const discVal = offer.discountValue !== undefined ? offer.discountValue : 10;
+    const buyQty = Math.max(1, parseInt(offer.buyQty, 10) || 1);
+    const getQty = Math.max(1, parseInt(offer.getQty, 10) || 1);
+
     setNewOffer({
       tag: offer.tag || '',
       title: offer.title || '',
@@ -1263,6 +1284,8 @@ const AdminPage = () => {
       link: offer.link || '',
       discountType: discType,
       discountValue: discVal,
+      buyQty,
+      getQty,
       applyTo: offer.applyTo === 'SPECIFIC' ? 'SPECIFIC' : 'ALL',
       productIds: Array.isArray(offer.productIds) ? offer.productIds : [],
       minSpend: offer.minSpend !== undefined ? offer.minSpend : 0,
@@ -2352,9 +2375,12 @@ const AdminPage = () => {
                 {offersList.map((offer) => {
                   const isSpecific = offer.applyTo === 'SPECIFIC';
                   const active = offer.isActive !== false;
-                  const discountLabel = offer.discountType === 'FIXED' 
-                    ? `₹${offer.discountValue} FLAT OFF` 
-                    : `${offer.discountValue}% OFF`;
+                  const isBogo = offer.discountType === 'BOGO' || offer.discountType === 'BUY_X_GET_Y';
+                  const discountLabel = isBogo
+                    ? `Buy ${offer.buyQty || 1} Get ${offer.getQty || 1} FREE`
+                    : offer.discountType === 'FIXED' 
+                      ? `₹${offer.discountValue} FLAT OFF` 
+                      : `${offer.discountValue}% OFF`;
 
                   // Find selected product names
                   const selectedProducts = isSpecific && Array.isArray(offer.productIds)
@@ -2381,23 +2407,24 @@ const AdminPage = () => {
                         <img
                           src={offer.img || '/images/bundle_offer_1.png'}
                           alt={offer.title}
-                          style={{ width: 68, height: 68, objectFit: 'cover', borderRadius: 8, background: '#f1f5f9', flexShrink: 0 }}
+                          style={{ width: 68, height: 68, objectFit: 'contain', borderRadius: 8, background: '#ffffff', border: '1px solid #e2e8f0', padding: 2, flexShrink: 0 }}
                           onError={(e) => { e.target.src = '/images/bundle_offer_1.png'; }}
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
                             <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--green-primary)', background: '#ecfdf5', padding: '1px 6px', borderRadius: 4, letterSpacing: '0.04em' }}>
-                              {offer.tag || 'OFFER'}
+                              {offer.tag || (isBogo ? `BUY ${offer.buyQty || 1} GET ${offer.getQty || 1} FREE` : 'OFFER')}
                             </span>
                             <span style={{
                               fontSize: '0.68rem',
                               fontWeight: 700,
-                              color: offer.discountType === 'FIXED' ? '#0369a1' : '#15803d',
-                              background: offer.discountType === 'FIXED' ? '#e0f2fe' : '#dcfce7',
+                              color: isBogo ? '#047857' : (offer.discountType === 'FIXED' ? '#0369a1' : '#15803d'),
+                              background: isBogo ? '#ecfdf5' : (offer.discountType === 'FIXED' ? '#e0f2fe' : '#dcfce7'),
+                              border: isBogo ? '1px solid #a7f3d0' : 'none',
                               padding: '1px 7px',
                               borderRadius: 4
                             }}>
-                              🏷️ {discountLabel}
+                              {isBogo ? '🎁 ' : '🏷️ '}{discountLabel}
                             </span>
                           </div>
 
@@ -4393,12 +4420,13 @@ const AdminPage = () => {
                 {/* Discount Type */}
                 <div style={{ marginBottom: 12 }}>
                   <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 6 }}>Discount Type</label>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       onClick={() => setNewOffer({ ...newOffer, discountType: 'PERCENTAGE' })}
                       style={{
                         flex: 1,
+                        minWidth: 120,
                         padding: '8px 10px',
                         fontSize: '0.78rem',
                         fontWeight: 600,
@@ -4416,6 +4444,7 @@ const AdminPage = () => {
                       onClick={() => setNewOffer({ ...newOffer, discountType: 'FIXED' })}
                       style={{
                         flex: 1,
+                        minWidth: 120,
                         padding: '8px 10px',
                         fontSize: '0.78rem',
                         fontWeight: 600,
@@ -4428,51 +4457,177 @@ const AdminPage = () => {
                     >
                       ₹ Fixed Amount (₹)
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const bQty = newOffer.buyQty || 1;
+                        const gQty = newOffer.getQty || 1;
+                        setNewOffer({
+                          ...newOffer,
+                          discountType: 'BOGO',
+                          buyQty: bQty,
+                          getQty: gQty,
+                          tag: (!newOffer.tag || newOffer.tag === 'BUY ANY' || newOffer.tag === 'SPECIAL OFFER') ? `BUY ${bQty} GET ${gQty} FREE` : newOffer.tag
+                        });
+                      }}
+                      style={{
+                        flex: 1,
+                        minWidth: 140,
+                        padding: '8px 10px',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        borderRadius: 6,
+                        border: newOffer.discountType === 'BOGO' ? '2px solid var(--green-primary)' : '1px solid #cbd5e1',
+                        background: newOffer.discountType === 'BOGO' ? '#f0fdf4' : '#ffffff',
+                        color: newOffer.discountType === 'BOGO' ? 'var(--green-primary)' : '#64748b',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      🎁 Buy X Get Y Free
+                    </button>
                   </div>
                 </div>
 
-                {/* Discount Value & Min Spend */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  <div className="form-group" style={{ margin: 0 }}>
-                    <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
-                      Discount Value {newOffer.discountType === 'FIXED' ? '(₹ Flat Amount)' : '(% Percentage)'}
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: 'var(--green-primary)', fontSize: '0.85rem' }}>
-                        {newOffer.discountType === 'FIXED' ? '₹' : '%'}
-                      </span>
-                      <input
-                        type="number"
-                        min="1"
-                        max={newOffer.discountType === 'FIXED' ? '100000' : '100'}
-                        className="form-input"
-                        placeholder={newOffer.discountType === 'FIXED' ? '200' : '10'}
-                        value={newOffer.discountValue}
-                        onChange={e => setNewOffer({ ...newOffer, discountValue: e.target.value })}
-                        required
-                        style={{ height: 36, fontSize: '0.82rem', paddingLeft: 26 }}
-                      />
+                {newOffer.discountType === 'BOGO' ? (
+                  <div>
+                    {/* Quick Presets */}
+                    <div style={{ marginBottom: 12 }}>
+                      <label className="form-label" style={{ fontSize: '0.74rem', marginBottom: 4, color: '#64748b' }}>Quick Offer Presets:</label>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {[
+                          { buy: 1, get: 1, label: 'Buy 1 Get 1 Free' },
+                          { buy: 2, get: 1, label: 'Buy 2 Get 1 Free' },
+                          { buy: 2, get: 3, label: 'Buy 2 Get 3 Free' },
+                          { buy: 3, get: 1, label: 'Buy 3 Get 1 Free' },
+                        ].map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => {
+                              setNewOffer({
+                                ...newOffer,
+                                buyQty: preset.buy,
+                                getQty: preset.get,
+                                tag: `BUY ${preset.buy} GET ${preset.get} FREE`,
+                                title: newOffer.title && !newOffer.title.toLowerCase().startsWith('buy') ? newOffer.title : preset.label
+                              });
+                            }}
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              padding: '4px 10px',
+                              borderRadius: 6,
+                              border: (newOffer.buyQty === preset.buy && newOffer.getQty === preset.get) ? '1px solid var(--green-primary)' : '1px solid #e2e8f0',
+                              background: (newOffer.buyQty === preset.buy && newOffer.getQty === preset.get) ? '#ecfdf5' : '#ffffff',
+                              color: (newOffer.buyQty === preset.buy && newOffer.getQty === preset.get) ? 'var(--green-primary)' : '#475569',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            ⚡ {preset.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="form-group" style={{ margin: 0 }}>
-                    <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
-                      Minimum Cart Spend (₹)
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: '#64748b', fontSize: '0.85rem' }}>₹</span>
-                      <input
-                        type="number"
-                        min="0"
-                        className="form-input"
-                        placeholder="0 for no minimum"
-                        value={newOffer.minSpend}
-                        onChange={e => setNewOffer({ ...newOffer, minSpend: e.target.value })}
-                        style={{ height: 36, fontSize: '0.82rem', paddingLeft: 26 }}
-                      />
+                    {/* Buy X and Get Y */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
+                          Customer Buys (X)
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="99"
+                          className="form-input"
+                          placeholder="1"
+                          value={newOffer.buyQty || 1}
+                          onChange={e => setNewOffer({ ...newOffer, buyQty: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                          required
+                          style={{ height: 36, fontSize: '0.82rem' }}
+                        />
+                      </div>
+
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
+                          Customer Gets Free (Y)
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="99"
+                          className="form-input"
+                          placeholder="1"
+                          value={newOffer.getQty || 1}
+                          onChange={e => setNewOffer({ ...newOffer, getQty: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                          required
+                          style={{ height: 36, fontSize: '0.82rem' }}
+                        />
+                      </div>
+
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
+                          Min Spend (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          className="form-input"
+                          placeholder="0 for no min"
+                          value={newOffer.minSpend || ''}
+                          onChange={e => setNewOffer({ ...newOffer, minSpend: e.target.value })}
+                          style={{ height: 36, fontSize: '0.82rem' }}
+                        />
+                      </div>
+                    </div>
+
+                    <p style={{ margin: '8px 0 0 0', fontSize: '0.72rem', color: '#64748b' }}>
+                      💡 Tip: For every {(newOffer.buyQty || 1) + (newOffer.getQty || 1)} items in the customer&apos;s cart, {newOffer.getQty || 1} item{(newOffer.getQty || 1) > 1 ? 's are' : ' is'} automatically discounted for free!
+                    </p>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
+                        Discount Value {newOffer.discountType === 'FIXED' ? '(₹ Flat Amount)' : '(% Percentage)'}
+                      </label>
+                      <div style={{ position: 'relative' }}>
+                        <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: 'var(--green-primary)', fontSize: '0.85rem' }}>
+                          {newOffer.discountType === 'FIXED' ? '₹' : '%'}
+                        </span>
+                        <input
+                          type="number"
+                          min="1"
+                          max={newOffer.discountType === 'FIXED' ? '100000' : '100'}
+                          className="form-input"
+                          placeholder={newOffer.discountType === 'FIXED' ? '200' : '10'}
+                          value={newOffer.discountValue}
+                          onChange={e => setNewOffer({ ...newOffer, discountValue: e.target.value })}
+                          required
+                          style={{ height: 36, fontSize: '0.82rem', paddingLeft: 26 }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
+                        Minimum Cart Spend (₹)
+                      </label>
+                      <div style={{ position: 'relative' }}>
+                        <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: '#64748b', fontSize: '0.85rem' }}>₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          className="form-input"
+                          placeholder="0 for no minimum"
+                          value={newOffer.minSpend}
+                          onChange={e => setNewOffer({ ...newOffer, minSpend: e.target.value })}
+                          style={{ height: 36, fontSize: '0.82rem', paddingLeft: 26 }}
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Apply To: All Products vs Specific Products */}

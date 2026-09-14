@@ -1,13 +1,31 @@
 import prisma from '../config/prisma.js';
 import { randomUUID } from 'crypto';
 
+let schemaEnsured = false;
+const ensureOfferSchema = async () => {
+  if (schemaEnsured) return;
+  try {
+    await prisma.$executeRawUnsafe('ALTER TABLE "Offer" ADD COLUMN IF NOT EXISTS "buyQty" INTEGER DEFAULT 1;');
+    await prisma.$executeRawUnsafe('ALTER TABLE "Offer" ADD COLUMN IF NOT EXISTS "getQty" INTEGER DEFAULT 1;');
+    schemaEnsured = true;
+  } catch (e) {
+    console.warn('Auto-migration warning for Offer table:', e?.message || e);
+  }
+};
+
 /**
  * Format raw offer record from database to standard clean object
  */
 const formatOffer = (raw) => {
   if (!raw) return null;
-  const discType = (raw.discountType || 'PERCENTAGE').toUpperCase() === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
+  const rawType = (raw.discountType || 'PERCENTAGE').toUpperCase();
+  let discType = 'PERCENTAGE';
+  if (rawType === 'FIXED') discType = 'FIXED';
+  else if (rawType === 'BOGO' || rawType === 'BUY_X_GET_Y') discType = 'BOGO';
+
   const discVal = Number(raw.discountValue || 0);
+  const buyQty = Math.max(1, parseInt(raw.buyQty, 10) || 1);
+  const getQty = Math.max(1, parseInt(raw.getQty, 10) || 1);
 
   let pIds = [];
   if (Array.isArray(raw.productIds)) {
@@ -23,13 +41,15 @@ const formatOffer = (raw) => {
 
   return {
     id: raw.id,
-    tag: raw.tag || 'SPECIAL OFFER',
+    tag: raw.tag || (discType === 'BOGO' ? `BUY ${buyQty} GET ${getQty} FREE` : 'SPECIAL OFFER'),
     title: raw.title,
     subtitle: raw.subtitle || '',
     img: raw.img || '',
     link: raw.link || '/collections/fertilizers',
     discountType: discType,
     discountValue: discVal,
+    buyQty,
+    getQty,
     applyTo: (raw.applyTo || 'ALL').toUpperCase() === 'SPECIFIC' ? 'SPECIFIC' : 'ALL',
     productIds: pIds,
     minSpend: Number(raw.minSpend || 0),
@@ -43,6 +63,7 @@ const formatOffer = (raw) => {
 // @route   GET /api/offers
 export const getOffers = async (req, res, next) => {
   try {
+    await ensureOfferSchema();
     const { activeOnly } = req.query;
     let query = 'SELECT * FROM "Offer"';
     const params = [];
@@ -65,6 +86,7 @@ export const getOffers = async (req, res, next) => {
 // @route   GET /api/offers/:id
 export const getOfferById = async (req, res, next) => {
   try {
+    await ensureOfferSchema();
     const { id } = req.params;
     const rows = await prisma.$queryRawUnsafe(`
       SELECT * FROM "Offer" WHERE "id" = $1 LIMIT 1
@@ -85,6 +107,7 @@ export const getOfferById = async (req, res, next) => {
 // @route   POST /api/offers
 export const createOffer = async (req, res, next) => {
   try {
+    await ensureOfferSchema();
     const {
       tag,
       title,
@@ -93,6 +116,8 @@ export const createOffer = async (req, res, next) => {
       link,
       discountType = 'PERCENTAGE',
       discountValue = 10,
+      buyQty = 1,
+      getQty = 1,
       applyTo = 'ALL',
       productIds = [],
       minSpend = 0,
@@ -104,17 +129,27 @@ export const createOffer = async (req, res, next) => {
       throw new Error('Please enter an offer title');
     }
 
-    const typeNorm = discountType?.toUpperCase() === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
-    const val = parseFloat(discountValue);
+    const rawType = (discountType || 'PERCENTAGE').toUpperCase();
+    let typeNorm = 'PERCENTAGE';
+    if (rawType === 'FIXED') typeNorm = 'FIXED';
+    else if (rawType === 'BOGO' || rawType === 'BUY_X_GET_Y') typeNorm = 'BOGO';
 
-    if (isNaN(val) || val <= 0) {
-      res.status(400);
-      throw new Error('Please enter a valid positive discount value');
-    }
+    const cleanBuyQty = Math.max(1, parseInt(buyQty, 10) || 1);
+    const cleanGetQty = Math.max(1, parseInt(getQty, 10) || 1);
 
-    if (typeNorm === 'PERCENTAGE' && val > 100) {
-      res.status(400);
-      throw new Error('Percentage discount cannot exceed 100%');
+    let val = parseFloat(discountValue);
+    if (typeNorm === 'BOGO') {
+      val = isNaN(val) ? 0 : val;
+    } else {
+      if (isNaN(val) || val <= 0) {
+        res.status(400);
+        throw new Error('Please enter a valid positive discount value');
+      }
+
+      if (typeNorm === 'PERCENTAGE' && val > 100) {
+        res.status(400);
+        throw new Error('Percentage discount cannot exceed 100%');
+      }
     }
 
     const applyToNorm = applyTo?.toUpperCase() === 'SPECIFIC' ? 'SPECIFIC' : 'ALL';
@@ -132,19 +167,21 @@ export const createOffer = async (req, res, next) => {
     await prisma.$executeRawUnsafe(`
       INSERT INTO "Offer" (
         "id", "tag", "title", "subtitle", "img", "link",
-        "discountType", "discountValue", "applyTo", "productIds",
+        "discountType", "discountValue", "buyQty", "getQty", "applyTo", "productIds",
         "minSpend", "isActive", "createdAt", "updatedAt"
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW(), NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW())
     `,
       newId,
-      tag?.trim() || 'SPECIAL OFFER',
+      tag?.trim() || (typeNorm === 'BOGO' ? `BUY ${cleanBuyQty} GET ${cleanGetQty} FREE` : 'SPECIAL OFFER'),
       title.trim(),
       subtitle?.trim() || '',
       img?.trim() || '',
       link?.trim() || '/collections/fertilizers',
       typeNorm,
       val,
+      cleanBuyQty,
+      cleanGetQty,
       applyToNorm,
       cleanProductIds,
       minSpendNum,
@@ -165,6 +202,7 @@ export const createOffer = async (req, res, next) => {
 // @route   PUT /api/offers/:id
 export const updateOffer = async (req, res, next) => {
   try {
+    await ensureOfferSchema();
     const { id } = req.params;
     const {
       tag,
@@ -174,6 +212,8 @@ export const updateOffer = async (req, res, next) => {
       link,
       discountType,
       discountValue,
+      buyQty,
+      getQty,
       applyTo,
       productIds,
       minSpend,
@@ -196,22 +236,36 @@ export const updateOffer = async (req, res, next) => {
       throw new Error('Offer title cannot be empty');
     }
 
-    const typeNorm = discountType !== undefined
-      ? (discountType?.toUpperCase() === 'FIXED' ? 'FIXED' : 'PERCENTAGE')
-      : current.discountType;
+    const rawType = discountType !== undefined
+      ? discountType?.toUpperCase()
+      : (current.discountType || 'PERCENTAGE').toUpperCase();
+    let typeNorm = 'PERCENTAGE';
+    if (rawType === 'FIXED') typeNorm = 'FIXED';
+    else if (rawType === 'BOGO' || rawType === 'BUY_X_GET_Y') typeNorm = 'BOGO';
 
-    const val = discountValue !== undefined
+    const cleanBuyQty = buyQty !== undefined
+      ? Math.max(1, parseInt(buyQty, 10) || 1)
+      : (current.buyQty || 1);
+    const cleanGetQty = getQty !== undefined
+      ? Math.max(1, parseInt(getQty, 10) || 1)
+      : (current.getQty || 1);
+
+    let val = discountValue !== undefined
       ? parseFloat(discountValue)
-      : Number(current.discountValue);
+      : Number(current.discountValue || 0);
 
-    if (isNaN(val) || val <= 0) {
-      res.status(400);
-      throw new Error('Please enter a valid positive discount value');
-    }
+    if (typeNorm === 'BOGO') {
+      val = isNaN(val) ? 0 : val;
+    } else {
+      if (isNaN(val) || val <= 0) {
+        res.status(400);
+        throw new Error('Please enter a valid positive discount value');
+      }
 
-    if (typeNorm === 'PERCENTAGE' && val > 100) {
-      res.status(400);
-      throw new Error('Percentage discount cannot exceed 100%');
+      if (typeNorm === 'PERCENTAGE' && val > 100) {
+        res.status(400);
+        throw new Error('Percentage discount cannot exceed 100%');
+      }
     }
 
     const applyToNorm = applyTo !== undefined
@@ -243,12 +297,14 @@ export const updateOffer = async (req, res, next) => {
         "link" = $5,
         "discountType" = $6,
         "discountValue" = $7,
-        "applyTo" = $8,
-        "productIds" = $9,
-        "minSpend" = $10,
-        "isActive" = $11,
+        "buyQty" = $8,
+        "getQty" = $9,
+        "applyTo" = $10,
+        "productIds" = $11,
+        "minSpend" = $12,
+        "isActive" = $13,
         "updatedAt" = NOW()
-      WHERE "id" = $12
+      WHERE "id" = $14
     `,
       cleanTag,
       cleanTitle,
@@ -257,6 +313,8 @@ export const updateOffer = async (req, res, next) => {
       cleanLink,
       typeNorm,
       val,
+      cleanBuyQty,
+      cleanGetQty,
       applyToNorm,
       cleanProductIds,
       minSpendNum,
@@ -299,6 +357,7 @@ export const deleteOffer = async (req, res, next) => {
 // @route   POST /api/offers/validate
 export const validateOffer = async (req, res, next) => {
   try {
+    await ensureOfferSchema();
     const { offerId, items = [], totalPrice = 0 } = req.body;
 
     if (!offerId) {
@@ -343,7 +402,6 @@ export const validateOffer = async (req, res, next) => {
       });
 
       if (eligibleItems.length === 0) {
-        // Fetch product names for descriptive feedback
         let productNames = [];
         if (offer.productIds.length > 0) {
           try {
@@ -396,7 +454,35 @@ export const validateOffer = async (req, res, next) => {
 
     // Calculate discount amount
     let calculatedDiscount = 0;
-    if (offer.discountType === 'PERCENTAGE') {
+    if (offer.discountType === 'BOGO') {
+      const buyQty = Math.max(1, offer.buyQty || 1);
+      const getQty = Math.max(1, offer.getQty || 1);
+      const bundleSize = buyQty + getQty;
+
+      // Expand all eligible items into individual units with prices
+      const individualUnits = [];
+      eligibleItems.forEach(item => {
+        const pPrice = Number(item.price || 0);
+        const pQty = Math.max(1, Number(item.quantity || 1));
+        for (let i = 0; i < pQty; i++) {
+          individualUnits.push(pPrice);
+        }
+      });
+
+      const totalEligibleQty = individualUnits.length;
+      if (totalEligibleQty < bundleSize) {
+        const needed = bundleSize - totalEligibleQty;
+        res.status(400);
+        throw new Error(`Offer requires purchasing at least ${bundleSize} items (Buy ${buyQty} Get ${getQty} Free). Please add ${needed} more eligible item${needed > 1 ? 's' : ''} to your cart.`);
+      }
+
+      // Sort prices ascending so customer gets the best deal (cheapest items free)
+      individualUnits.sort((a, b) => a - b);
+      const bundles = Math.floor(totalEligibleQty / bundleSize);
+      const freeUnitsCount = bundles * getQty;
+      const freeUnits = individualUnits.slice(0, freeUnitsCount);
+      calculatedDiscount = Math.round(freeUnits.reduce((sum, p) => sum + p, 0));
+    } else if (offer.discountType === 'PERCENTAGE') {
       calculatedDiscount = Math.round((eligibleAmount * offer.discountValue) / 100);
     } else {
       // FIXED

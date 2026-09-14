@@ -123,9 +123,36 @@ export const validateOffer = (offer, items = [], totalPrice = 0) => {
 
   const discType = (offer.discountType || 'PERCENTAGE').toUpperCase();
   const discVal = Number(offer.discountValue || 0);
+  const buyQty = Math.max(1, parseInt(offer.buyQty, 10) || 1);
+  const getQty = Math.max(1, parseInt(offer.getQty, 10) || 1);
 
   let rawDiscount = 0;
-  if (discType === 'PERCENTAGE') {
+  if (discType === 'BOGO' || discType === 'BUY_X_GET_Y') {
+    const bundleSize = buyQty + getQty;
+    const individualUnits = [];
+    eligibleItems.forEach(item => {
+      const pPrice = Number(item.price || 0);
+      const pQty = Math.max(1, Number(item.quantity || 1));
+      for (let i = 0; i < pQty; i++) {
+        individualUnits.push(pPrice);
+      }
+    });
+
+    const totalEligibleQty = individualUnits.length;
+    if (totalEligibleQty < bundleSize) {
+      const needed = bundleSize - totalEligibleQty;
+      return {
+        valid: false,
+        message: `Offer requires purchasing at least ${bundleSize} items (Buy ${buyQty} Get ${getQty} Free). Please add ${needed} more eligible item${needed > 1 ? 's' : ''} to your cart.`
+      };
+    }
+
+    individualUnits.sort((a, b) => a - b);
+    const bundles = Math.floor(totalEligibleQty / bundleSize);
+    const freeUnitsCount = bundles * getQty;
+    const freeUnits = individualUnits.slice(0, freeUnitsCount);
+    rawDiscount = Math.round(freeUnits.reduce((sum, p) => sum + p, 0));
+  } else if (discType === 'PERCENTAGE') {
     rawDiscount = Math.round((eligibleAmount * discVal) / 100);
   } else {
     rawDiscount = Math.round(discVal);
@@ -142,9 +169,11 @@ export const validateOffer = (offer, items = [], totalPrice = 0) => {
     applyTo: offer.applyTo || 'ALL',
     eligibleProductIds: offer.productIds || [],
     eligibleItemCount: eligibleItems.length,
-    message: discType === 'PERCENTAGE'
-      ? `${discVal}% off applied! You saved ₹${finalDiscount.toLocaleString('en-IN')}`
-      : `Flat ₹${finalDiscount.toLocaleString('en-IN')} off applied!`
+    message: discType === 'BOGO' || discType === 'BUY_X_GET_Y'
+      ? `Buy ${buyQty} Get ${getQty} Free applied! You saved ₹${finalDiscount.toLocaleString('en-IN')}`
+      : discType === 'PERCENTAGE'
+        ? `${discVal}% off applied! You saved ₹${finalDiscount.toLocaleString('en-IN')}`
+        : `Flat ₹${finalDiscount.toLocaleString('en-IN')} off applied!`
   };
 };
 
@@ -162,18 +191,23 @@ export const validateOfferWithApi = async (offerId, items = [], totalPrice = 0) 
       body: JSON.stringify({ offerId, items, totalPrice })
     });
 
+    const finalDisc = data.discount !== undefined ? data.discount : data.discountAmount;
+    const isBogo = data.offer?.discountType === 'BOGO' || data.offer?.discountType === 'BUY_X_GET_Y';
+
     return {
       valid: true,
       offer: data.offer,
-      discount: data.discount !== undefined ? data.discount : data.discountAmount,
-      discountAmount: data.discountAmount !== undefined ? data.discountAmount : data.discount,
+      discount: finalDisc,
+      discountAmount: finalDisc,
       eligibleAmount: data.eligibleAmount,
       applyTo: data.applyTo,
       eligibleProductIds: data.eligibleProductIds,
       eligibleItemCount: data.eligibleItemCount,
-      message: data.offer?.discountType === 'FIXED'
-        ? `Flat ₹${(data.discount || data.discountAmount).toLocaleString('en-IN')} off applied!`
-        : `${data.offer?.discountValue}% off applied! You saved ₹${(data.discount || data.discountAmount).toLocaleString('en-IN')}`
+      message: isBogo
+        ? `Buy ${data.offer?.buyQty || 1} Get ${data.offer?.getQty || 1} Free applied! You saved ₹${finalDisc.toLocaleString('en-IN')}`
+        : data.offer?.discountType === 'FIXED'
+          ? `Flat ₹${finalDisc.toLocaleString('en-IN')} off applied!`
+          : `${data.offer?.discountValue}% off applied! You saved ₹${finalDisc.toLocaleString('en-IN')}`
     };
   } catch (err) {
     // If network or offline, attempt fallback
