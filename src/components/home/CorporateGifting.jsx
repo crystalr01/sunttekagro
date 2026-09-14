@@ -37,30 +37,29 @@ const CorporateGifting = () => {
     <section 
       ref={sectionRef}
       style={{ 
-        background: '#071610',
+        background: 'linear-gradient(135deg, #071610 0%, #0D281D 100%)',
         position: 'relative',
         display: 'flex',
-        alignItems: 'stretch',
+        alignItems: 'center',
         overflow: 'hidden'
       }} 
-      aria-label="Corporate gifting"
+      aria-label="Fertilizer collection"
       className="corp-gifting-wrap"
     >
         
       <div 
-        style={{ flex: 1.45, position: 'relative', minHeight: 420, opacity: 0 }} 
+        style={{ flex: 1.35, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(20px, 3vw, 40px)', opacity: 0 }} 
         className={`corp-img-container ${isVisible ? 'corp-slide-left-animate' : ''}`}
       >
-        <div style={{ width: '100%', height: '100%', overflow: 'hidden', borderRadius: '0 24px 24px 0' }} className="corp-img-mask">
+        <div style={{ width: '100%', overflow: 'hidden', borderRadius: 20, boxShadow: '0 16px 40px rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.08)' }} className="corp-img-mask">
           <img
             src="/images/fetilizers1.png"
             alt="Premium fertilizer collection"
             style={{
               width: '100%',
-              height: '100%',
-              minHeight: '420px',
-              objectFit: 'cover',
-              objectPosition: 'center center',
+              height: 'auto',
+              maxHeight: '520px',
+              objectFit: 'contain',
               display: 'block'
             }}
             className="corp-img"
@@ -206,14 +205,16 @@ const CorporateGifting = () => {
           }
           .corp-img-container {
             width: 100%;
-            min-height: 280px !important;
+            padding: 16px 20px 28px 20px !important;
           }
           .corp-img-mask {
-            border-radius: 0 !important;
+            border-radius: 16px !important;
           }
           .corp-img {
-            min-height: 280px !important;
-            object-position: center center !important;
+            width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            object-fit: contain !important;
           }
         }
       `}</style>
