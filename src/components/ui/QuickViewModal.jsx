@@ -3,9 +3,11 @@ import { X, ShoppingCart, Heart, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
+import { useTranslation } from '../../context/LanguageContext';
 import StarRating from './StarRating';
 
 const QuickViewModal = ({ product, isOpen, onClose }) => {
+  const { t, localizeProduct } = useTranslation();
   const { addToCart } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
 
@@ -15,6 +17,7 @@ const QuickViewModal = ({ product, isOpen, onClose }) => {
 
   if (!isOpen || !product) return null;
 
+  const locProduct = localizeProduct(product);
   const price = selectedVariant?.price || product.price;
 
   const handleAdd = () => {
@@ -40,13 +43,13 @@ const QuickViewModal = ({ product, isOpen, onClose }) => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, alignItems: 'center' }} className="quickview-grid">
           <img
             src={product.image}
-            alt={product.name}
+            alt={locProduct.name}
             style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 'var(--radius-lg)', background: 'var(--green-pale)' }}
           />
 
           <div>
             {product.badge && <span className="badge badge-green" style={{ marginBottom: 8 }}>{product.badge}</span>}
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 6 }}>{product.name}</h3>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 6 }}>{locProduct.name}</h3>
 
             {product.rating && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>

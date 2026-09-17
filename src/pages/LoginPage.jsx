@@ -331,44 +331,44 @@ const LoginPage = () => {
         {/* Floating Back Button */}
         <Link to="/" className="auth-back-btn">
           <ArrowLeft size={15} />
-          <span>Back to Store</span>
+          <span>{t('auth.backToStore', 'Back to Store')}</span>
         </Link>
 
         {/* Hero Copy Content */}
         <div className="auth-hero-content">
           <div className="auth-brand-tag">
-            <Sparkles size={13} /> SUNTTEK AGRICULTURE PRODUCTS
+            <Sparkles size={13} /> {t('auth.brandTag', 'SUNTTEK AGRICULTURE PRODUCTS')}
           </div>
           
           <h2 className="auth-hero-headline">
-            Empower Your Harvest.<br />
-            <span>Nurture Pure Growth.</span>
+            {t('auth.heroHeadline1', 'Empower Your Harvest.')}<br />
+            <span>{t('auth.heroHeadline2', 'Nurture Pure Growth.')}</span>
           </h2>
           
           <p className="auth-hero-desc">
-            Access India's trusted organic fertilizers, micronutrients, bio-growth boosters, and soil enhancers with specialized agricultural guidance.
+            {t('auth.heroDesc', "Access India's trusted organic fertilizers, micronutrients, bio-growth boosters, and soil enhancers with specialized agricultural guidance.")}
           </p>
           
           <div className="auth-perks-list">
             <div className="auth-perk-item">
               <div className="auth-perk-icon"><Award size={15} /></div>
-              <span><strong>100% Lab-Tested</strong> Pure micronutrients & organic formulations</span>
+              <span><strong>{t('auth.perk1Title', '100% Lab-Tested')}</strong> {t('auth.perk1Desc', 'Pure micronutrients & organic formulations')}</span>
             </div>
 
             <div className="auth-perk-item">
               <div className="auth-perk-icon"><Truck size={15} /></div>
-              <span><strong>Fast & Secure Delivery</strong> Doorstep delivery across all agricultural zones</span>
+              <span><strong>{t('auth.perk2Title', 'Fast & Secure Delivery')}</strong> {t('auth.perk2Desc', 'Doorstep delivery across all agricultural zones')}</span>
             </div>
 
             <div className="auth-perk-item">
               <div className="auth-perk-icon"><HelpCircle size={15} /></div>
-              <span><strong>Agronomist Support</strong> Expert crop consultation & soil care guidance</span>
+              <span><strong>{t('auth.perk3Title', 'Agronomist Support')}</strong> {t('auth.perk3Desc', 'Expert crop consultation & soil care guidance')}</span>
             </div>
           </div>
 
           <div className="auth-trust-pill">
             <span className="auth-trust-stars">★★★★★</span>
-            <span>Trusted by <strong>10,000+</strong> Farmers & Gardeners</span>
+            <span>{t('auth.trustedBy', 'Trusted by 10,000+ Farmers & Gardeners')}</span>
           </div>
         </div>
       </div>
@@ -379,7 +379,7 @@ const LoginPage = () => {
         {/* Mobile Header Link */}
         <div className="auth-mobile-header">
           <Link to="/" className="auth-mobile-back">
-            <ArrowLeft size={15} /> {t('common.back', 'Back to Store')}
+            <ArrowLeft size={15} /> {t('auth.backToStore', 'Back to Store')}
           </Link>
         </div>
 
@@ -403,24 +403,24 @@ const LoginPage = () => {
               className={`auth-tab-btn ${isLogin ? 'active' : ''}`}
               onClick={() => { setIsLogin(true); setErrorMsg(''); }}
             >
-              {t('auth.loginTitle', 'Sign In')}
+              {t('auth.signInTab', 'Sign In')}
             </button>
             <button 
               type="button"
               className={`auth-tab-btn ${!isLogin ? 'active' : ''}`}
               onClick={() => { setIsLogin(false); setErrorMsg(''); }}
             >
-              {t('auth.signUp', 'Create Account')}
+              {t('auth.createAccountTab', 'Create Account')}
             </button>
           </div>
 
           {/* Header Title */}
           <div className="auth-header-text">
-            <h2>{isLogin ? t('auth.loginTitle', 'Welcome Back!') : t('auth.signUp', 'Join Sunttek Agriculture')}</h2>
+            <h2>{isLogin ? t('auth.loginTitle', 'Welcome Back') : t('auth.joinSunttek', 'Join Sunttek Agriculture')}</h2>
             <p>
               {isLogin 
                 ? t('auth.loginSubtitle', 'Sign in to access your orders, reward wallet, and crop consultations.') 
-                : t('newsletter.subtitle', 'Create your account to unlock special agricultural discounts and easy ordering.')}
+                : t('auth.joinDesc', 'Create your account to unlock special agricultural discounts and easy ordering.')}
             </p>
           </div>
 
@@ -440,7 +440,7 @@ const LoginPage = () => {
               <div className="auth-row-2col">
                 <div className="auth-field">
                   <label className="auth-label" htmlFor="auth-name">
-                    Full Name <span className="req">*</span>
+                    {t('auth.fullName', 'Full Name')} <span className="req">*</span>
                   </label>
                   <div className="auth-input-box">
                     <User size={15} className="auth-icon" />
@@ -448,7 +448,7 @@ const LoginPage = () => {
                       id="auth-name"
                       type="text"
                       className="auth-input"
-                      placeholder="e.g. Rameshwar"
+                      placeholder={t('auth.fullNamePlaceholder', 'e.g. Rameshwar')}
                       value={form.name}
                       onChange={e => setForm({ ...form, name: e.target.value })}
                       required={!isLogin}
@@ -458,7 +458,7 @@ const LoginPage = () => {
 
                 <div className="auth-field">
                   <label className="auth-label" htmlFor="auth-phone">
-                    Mobile Number <span className="req">*</span>
+                    {t('auth.mobileNumber', 'Mobile Number')} <span className="req">*</span>
                   </label>
                   <div className="auth-phone-group">
                     <span className="auth-phone-prefix">🇮🇳 +91</span>
@@ -487,7 +487,7 @@ const LoginPage = () => {
             {/* Email Field */}
             <div className="auth-field">
               <label className="auth-label" htmlFor="auth-email">
-                Email Address <span className="req">*</span>
+                {t('auth.emailAddress', 'Email Address')} <span className="req">*</span>
               </label>
               <div className="auth-input-box">
                 <Mail size={15} className="auth-icon" />
@@ -495,7 +495,7 @@ const LoginPage = () => {
                   id="auth-email"
                   type="email"
                   className="auth-input"
-                  placeholder="farmer@example.com"
+                  placeholder={t('auth.emailPlaceholder', 'farmer@example.com')}
                   value={form.email}
                   onChange={e => setForm({ ...form, email: e.target.value })}
                   required
@@ -509,7 +509,7 @@ const LoginPage = () => {
               <div className="auth-row-2col">
                 <div className="auth-field">
                   <label className="auth-label" htmlFor="auth-password">
-                    Password <span className="req">*</span>
+                    {t('auth.password', 'Password')} <span className="req">*</span>
                   </label>
                   <div className="auth-input-box">
                     <Lock size={15} className="auth-icon" />
@@ -517,7 +517,7 @@ const LoginPage = () => {
                       id="auth-password"
                       type={showPass ? 'text' : 'password'}
                       className="auth-input pr-eye"
-                      placeholder="Password"
+                      placeholder={t('auth.password', 'Password')}
                       value={form.password}
                       onChange={e => setForm({ ...form, password: e.target.value })}
                       required
@@ -536,7 +536,7 @@ const LoginPage = () => {
 
                 <div className="auth-field">
                   <label className="auth-label" htmlFor="auth-confirm-password">
-                    Confirm <span className="req">*</span>
+                    {t('auth.confirmPassword', 'Confirm')} <span className="req">*</span>
                   </label>
                   <div className="auth-input-box">
                     <ShieldCheck size={15} className="auth-icon" />
@@ -544,7 +544,7 @@ const LoginPage = () => {
                       id="auth-confirm-password"
                       type={showConfirmPass ? 'text' : 'password'}
                       className="auth-input pr-eye"
-                      placeholder="Confirm"
+                      placeholder={t('auth.confirmPassword', 'Confirm')}
                       value={form.confirmPassword}
                       onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
                       required
@@ -565,7 +565,7 @@ const LoginPage = () => {
               <div className="auth-field">
                 <div className="auth-label-flex">
                   <label className="auth-label" htmlFor="auth-password">
-                    Password <span className="req">*</span>
+                    {t('auth.password', 'Password')} <span className="req">*</span>
                   </label>
                   <button
                     type="button"
@@ -578,7 +578,7 @@ const LoginPage = () => {
                     }}
                     className="auth-forgot-btn"
                   >
-                    Forgot Password?
+                    {t('auth.forgotPassword', 'Forgot Password?')}
                   </button>
                 </div>
                 <div className="auth-input-box">
@@ -587,7 +587,7 @@ const LoginPage = () => {
                     id="auth-password"
                     type={showPass ? 'text' : 'password'}
                     className="auth-input pr-eye"
-                    placeholder="Enter password"
+                    placeholder={t('auth.passwordPlaceholder', 'Enter password')}
                     value={form.password}
                     onChange={e => setForm({ ...form, password: e.target.value })}
                     required
@@ -614,7 +614,7 @@ const LoginPage = () => {
                     onChange={e => setRememberMe(e.target.checked)} 
                     className="auth-check-input"
                   />
-                  <span>Keep me signed in</span>
+                  <span>{t('auth.keepSignedIn', 'Keep me signed in')}</span>
                 </label>
               </div>
             )}
@@ -628,12 +628,12 @@ const LoginPage = () => {
               {authLoading ? (
                 <>
                   <Loader2 size={16} className="spin-fast" />
-                  <span>Please wait...</span>
+                  <span>{t('auth.pleaseWait', 'Please wait...')}</span>
                 </>
               ) : isLogin ? (
-                <span>Sign In to Account</span>
+                <span>{t('auth.signInBtn', 'Sign In to Account')}</span>
               ) : (
-                <span>Create Account</span>
+                <span>{t('auth.createAccountBtn', 'Create Account')}</span>
               )}
             </button>
           </form>
@@ -642,24 +642,24 @@ const LoginPage = () => {
           <div className="auth-bottom-switch">
             {isLogin ? (
               <p>
-                New to Sunttek?{' '}
+                {t('auth.newToSunttek', 'New to Sunttek?')}{' '}
                 <button 
                   type="button" 
                   onClick={() => { setIsLogin(false); setErrorMsg(''); }}
                   className="auth-switch-link"
                 >
-                  Create an account
+                  {t('auth.createAccountLink', 'Create an account')}
                 </button>
               </p>
             ) : (
               <p>
-                Already have an account?{' '}
+                {t('auth.alreadyHaveAccount', 'Already have an account?')}{' '}
                 <button 
                   type="button" 
                   onClick={() => { setIsLogin(true); setErrorMsg(''); }}
                   className="auth-switch-link"
                 >
-                  Sign in here
+                  {t('auth.signInHere', 'Sign in here')}
                 </button>
               </p>
             )}
@@ -668,7 +668,7 @@ const LoginPage = () => {
           {/* Trust Badge */}
           <div className="auth-trust-footer">
             <ShieldCheck size={14} color="#0B4736" />
-            <span>256-Bit SSL Encrypted & Certified Secure</span>
+            <span>{t('auth.sslSecure', '256-Bit SSL Encrypted & Certified Secure')}</span>
           </div>
 
         </div>
@@ -698,12 +698,12 @@ const LoginPage = () => {
                 <KeyRound size={22} />
               </div>
               <h3 className="auth-modal-title">
-                {resetStep === 1 ? 'Reset Password via WhatsApp' : 'Verify Code & Set Password'}
+                {resetStep === 1 ? t('auth.resetViaWhatsApp', 'Reset Password via WhatsApp') : t('auth.verifyCodeSetPassword', 'Verify Code & Set Password')}
               </h3>
               <p className="auth-modal-desc">
                 {resetStep === 1
-                  ? 'Enter your registered mobile number or email address. We will dispatch a 6-digit OTP verification code to your WhatsApp.'
-                  : `Enter the 6-digit verification code sent to your WhatsApp ${resetForm.maskedPhone ? `(${resetForm.maskedPhone})` : ''} and choose a new password.`}
+                  ? t('auth.resetStep1Desc', 'Enter your registered mobile number or email address. We will dispatch a 6-digit OTP verification code to your WhatsApp.')
+                  : t('auth.resetStep2Desc', `Enter the 6-digit verification code sent to your WhatsApp ${resetForm.maskedPhone ? `(${resetForm.maskedPhone})` : ''} and choose a new password.`, { maskedPhone: resetForm.maskedPhone ? `(${resetForm.maskedPhone})` : '' })}
               </p>
             </div>
 
@@ -722,7 +722,7 @@ const LoginPage = () => {
             {resetStep === 1 ? (
               <form onSubmit={handleSendResetCode} className="auth-form-grid">
                 <div className="auth-field">
-                  <label className="auth-label">Registered Mobile Number or Email <span className="req">*</span></label>
+                  <label className="auth-label">{t('auth.registeredPhoneOrEmail', 'Registered Mobile Number or Email')} <span className="req">*</span></label>
                   <div className="auth-input-box">
                     <User size={15} className="auth-icon" />
                     <input
@@ -746,17 +746,17 @@ const LoginPage = () => {
                   {resetLoading ? (
                     <>
                       <Loader2 size={16} className="spin-fast" />
-                      <span>Sending OTP...</span>
+                      <span>{t('auth.sendingOtp', 'Sending OTP...')}</span>
                     </>
                   ) : (
-                    <span>Send Verification Code</span>
+                    <span>{t('auth.sendVerificationCode', 'Send Verification Code')}</span>
                   )}
                 </button>
               </form>
             ) : (
               <form onSubmit={handleResetPasswordSubmit} className="auth-form-grid">
                 <div className="auth-field">
-                  <label className="auth-label">6-Digit WhatsApp OTP Code <span className="req">*</span></label>
+                  <label className="auth-label">{t('auth.whatsappOtpCode', '6-Digit WhatsApp OTP Code')} <span className="req">*</span></label>
                   <input
                     type="text"
                     maxLength={6}
@@ -772,9 +772,9 @@ const LoginPage = () => {
 
                 {/* Resend Action */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: '#6B7280', margin: '-4px 0 6px' }}>
-                  <span>Didn't receive the code?</span>
+                  <span>{t('auth.didntReceiveCode', "Didn't receive the code?")}</span>
                   {resetTimer > 0 ? (
-                    <span style={{ fontWeight: 600, color: '#9CA3AF' }}>Resend in {resetTimer}s</span>
+                    <span style={{ fontWeight: 600, color: '#9CA3AF' }}>{t('auth.resendIn', `Resend in ${resetTimer}s`, { seconds: resetTimer })}</span>
                   ) : (
                     <button
                       type="button"
@@ -782,13 +782,13 @@ const LoginPage = () => {
                       disabled={resetLoading}
                       style={{ background: 'none', border: 'none', color: '#0B4736', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                     >
-                      Resend on WhatsApp
+                      {t('auth.resendOnWhatsApp', 'Resend on WhatsApp')}
                     </button>
                   )}
                 </div>
 
                 <div className="auth-field">
-                  <label className="auth-label">New Password <span className="req">*</span></label>
+                  <label className="auth-label">{t('auth.newPassword', 'New Password')} <span className="req">*</span></label>
                   <div className="auth-input-box">
                     <Lock size={15} className="auth-icon" />
                     <input
@@ -811,7 +811,7 @@ const LoginPage = () => {
                 </div>
 
                 <div className="auth-field">
-                  <label className="auth-label">Confirm New Password <span className="req">*</span></label>
+                  <label className="auth-label">{t('auth.confirmNewPassword', 'Confirm New Password')} <span className="req">*</span></label>
                   <div className="auth-input-box">
                     <ShieldCheck size={15} className="auth-icon" />
                     <input
@@ -839,7 +839,7 @@ const LoginPage = () => {
                     className="auth-modal-back-btn"
                     onClick={() => setResetStep(1)}
                   >
-                    Back
+                    {t('common.back', 'Back')}
                   </button>
                   <button
                     type="submit"
@@ -850,10 +850,10 @@ const LoginPage = () => {
                     {resetLoading ? (
                       <>
                         <Loader2 size={16} className="spin-fast" />
-                        <span>Updating...</span>
+                        <span>{t('auth.pleaseWait', 'Please wait...')}</span>
                       </>
                     ) : (
-                      <span>Reset Password & Sign In</span>
+                      <span>{t('auth.resetPasswordAndSignIn', 'Reset Password & Sign In')}</span>
                     )}
                   </button>
                 </div>

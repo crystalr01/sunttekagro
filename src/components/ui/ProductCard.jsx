@@ -9,7 +9,8 @@ import StarRating from './StarRating';
 import QuickViewModal from './QuickViewModal';
 
 const ProductCard = ({ product, showAddToCart = true }) => {
-  const { t } = useTranslation();
+  const { t, localizeProduct } = useTranslation();
+  const loc = localizeProduct ? localizeProduct(product) : product;
   const { addToCart } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { showToast } = useToast();
@@ -59,13 +60,13 @@ const ProductCard = ({ product, showAddToCart = true }) => {
   const handleAdd = (e) => {
     e.preventDefault();
     addToCart(product, 1, product.variants[0]);
-    showToast(`🌿 ${product.name} added to your cart!`, 'cart');
+    showToast(`🌿 ${loc.name} added to your cart!`, 'cart');
   };
 
   const handleWishlist = (e) => {
     e.preventDefault();
     toggleWishlist(product);
-    showToast(wishlisted ? `Removed from Wishlist` : `❤️ ${product.name} added to Wishlist!`, 'wishlist');
+    showToast(wishlisted ? `Removed from Wishlist` : `❤️ ${loc.name} added to Wishlist!`, 'wishlist');
   };
 
   const handleQuickView = (e) => {
@@ -78,7 +79,7 @@ const ProductCard = ({ product, showAddToCart = true }) => {
     <>
       <article 
         className="product-card" 
-        aria-label={product.name}
+        aria-label={loc.name}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -99,33 +100,33 @@ const ProductCard = ({ product, showAddToCart = true }) => {
               ) : (
                 <img
                   src={currentSrc}
-                  alt={product.name}
+                  alt={loc.name}
                   className="product-img"
                   width="600"
                   height="600"
                   loading="lazy"
-                  onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=400&h=400&fit=crop'; }}
-                  style={{ transition: 'opacity 0.2s ease-in-out', objectFit: 'cover' }}
+                  onError={e => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = 'https://images.unsplash.com/photo-1592150621744-aca64f48394a?w=600&h=600&fit=crop';
+                  }}
+                  style={{ objectFit: 'cover' }}
                 />
               );
             })()}
 
             {/* Slider Dots Indicator when hovered on a product with multiple images */}
-            {gallery.length > 1 && isHovered && (
-              <div 
-                className="product-slider-dots"
+            {gallery.length > 1 && (
+              <div
                 style={{
                   position: 'absolute',
                   bottom: 8,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
+                  left: 0,
+                  right: 0,
                   display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
                   gap: 4,
-                  zIndex: 3,
-                  background: 'rgba(0, 0, 0, 0.45)',
-                  backdropFilter: 'blur(3px)',
-                  padding: '3px 7px',
-                  borderRadius: 12,
+                  zIndex: 2,
                   pointerEvents: 'none'
                 }}
               >
@@ -177,7 +178,7 @@ const ProductCard = ({ product, showAddToCart = true }) => {
                 className="wishlist-btn"
                 style={{ position: 'static' }}
                 onClick={handleQuickView}
-                aria-label={`Quick view ${product.name}`}
+                aria-label={`Quick view ${loc.name}`}
                 title="Quick View"
               >
                 <Eye size={16} />
@@ -210,8 +211,8 @@ const ProductCard = ({ product, showAddToCart = true }) => {
           </div>
 
           <div className="product-info" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <h3 className="product-name" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#12241E' }}>{product.name}</h3>
-            {product.subtitle && <p className="product-subtitle" style={{ margin: 0, fontSize: '0.85rem', color: '#374151', fontWeight: 500, lineHeight: 1.4 }}>{product.subtitle}</p>}
+            <h3 className="product-name" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#12241E' }}>{loc.name}</h3>
+            {loc.subtitle && <p className="product-subtitle" style={{ margin: 0, fontSize: '0.85rem', color: '#374151', fontWeight: 500, lineHeight: 1.4 }}>{loc.subtitle}</p>}
 
             {product.variants && product.variants.length > 0 && product.variants[0].size && (
               <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#094B35', background: '#E8F5EE', padding: '3px 8px', borderRadius: '4px', alignSelf: 'flex-start' }}>

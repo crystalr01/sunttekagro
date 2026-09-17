@@ -22,6 +22,7 @@ import AdminIndiaPostDashboard from '../components/admin/AdminIndiaPostDashboard
 import AdminGiftsManagement from '../components/admin/AdminGiftsManagement';
 import OrderInvoiceModal from '../components/ui/OrderInvoiceModal';
 import { getSiteChargesSettings, saveSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
+import { autoTranslateProduct } from '../utils/translator';
 
 const initialOffersData = [
   { id: 1, tag: 'BUY ANY', title: '4 @ ₹799', subtitle: 'WITH GROPOT', img: '/images/bundle_offer_1.png', link: '/collections/fertilizers' },
@@ -653,10 +654,17 @@ const AdminPage = () => {
       gstRate: '',
       gstType: 'default',
       isCodAvailable: 'default'
+    },
+    translations: {
+      mr: { name: '', subtitle: '', description: '' },
+      hi: { name: '', subtitle: '', description: '' },
+      kn: { name: '', subtitle: '', description: '' }
     }
   };
 
   const [newProduct, setNewProduct] = useState(emptyProductState);
+  const [prodLangTab, setProdLangTab] = useState('en'); // 'en' | 'mr' | 'hi' | 'kn'
+  const [isAutoTranslating, setIsAutoTranslating] = useState(false);
 
   // Coupon Form State
   const emptyCouponState = {
@@ -755,6 +763,36 @@ const AdminPage = () => {
     showToast(`Order ${orderId} updated to ${newStatus}`, 'cart');
   };
 
+  const handleAutoTranslateProduct = async () => {
+    if (!newProduct.name || !newProduct.name.trim()) {
+      showToast('⚠️ Please enter an English Product Name first.', 'error');
+      return;
+    }
+    setIsAutoTranslating(true);
+    showToast('🌐 Generating translations for Marathi, Hindi & Kannada...', 'cart');
+    try {
+      const generated = await autoTranslateProduct({
+        name: newProduct.name,
+        subtitle: newProduct.subtitle,
+        description: newProduct.description
+      });
+      setNewProduct(prev => ({
+        ...prev,
+        translations: {
+          mr: { ...prev.translations?.mr, ...generated.mr },
+          hi: { ...prev.translations?.hi, ...generated.hi },
+          kn: { ...prev.translations?.kn, ...generated.kn }
+        }
+      }));
+      showToast('✨ Successfully generated Marathi, Hindi & Kannada translations!', 'cart');
+    } catch (err) {
+      console.error('Auto translation error:', err);
+      showToast('Auto translation error. Please try again.', 'error');
+    } finally {
+      setIsAutoTranslating(false);
+    }
+  };
+
   const handleCreateProduct = async (e) => {
     e.preventDefault();
     if (!newProduct.name || !newProduct.price) return;
@@ -815,6 +853,7 @@ const AdminPage = () => {
       reviews: 1,
       inStock: true,
       tags: [newProduct.category, 'indoor', 'greenery'],
+      translations: newProduct.translations || null,
       careGuide: {
         water: newProduct.careWater || 'Water weekly',
         light: newProduct.careLight || 'Bright indirect light',
@@ -822,7 +861,8 @@ const AdminPage = () => {
         humidity: newProduct.careHumidity || 'Moderate',
         courierType: courierType,
         courierCharge: courierCharge,
-        extraCharges: extraCharges
+        extraCharges: extraCharges,
+        translations: newProduct.translations || null
       },
       variants: newProduct.customVariants?.filter(v => v.size.trim() !== '').length > 0 
         ? (() => {
@@ -1942,6 +1982,7 @@ const AdminPage = () => {
                         <button onClick={() => {
                           setEditingProductId(p.id);
                           const pCharges = p.extraCharges || p.careGuide?.extraCharges || {};
+                          const pTrans = p.translations || p.careGuide?.translations || {};
                           setNewProduct({
                             name: p.name || '',
                             subtitle: p.subtitle || '',
@@ -1969,8 +2010,14 @@ const AdminPage = () => {
                               gstRate: pCharges.gstRate !== undefined && pCharges.gstRate !== null ? pCharges.gstRate : '',
                               gstType: pCharges.gstType || 'default',
                               isCodAvailable: pCharges.isCodAvailable !== undefined ? String(pCharges.isCodAvailable) : 'default'
+                            },
+                            translations: {
+                              mr: { name: pTrans.mr?.name || '', subtitle: pTrans.mr?.subtitle || '', description: pTrans.mr?.description || '' },
+                              hi: { name: pTrans.hi?.name || '', subtitle: pTrans.hi?.subtitle || '', description: pTrans.hi?.description || '' },
+                              kn: { name: pTrans.kn?.name || '', subtitle: pTrans.kn?.subtitle || '', description: pTrans.kn?.description || '' }
                             }
                           });
+                          setProdLangTab('en');
                           setAddProductOpen(true);
                         }} style={{ background: 'none', border: 'none', color: 'var(--green-primary)', cursor: 'pointer', padding: 4, marginRight: 8 }} title="Edit Product">
                           <Edit size={14} />
@@ -3288,24 +3335,153 @@ const AdminPage = () => {
             <div style={{ padding: '24px', overflowY: 'auto' }}>
               <form onSubmit={handleCreateProduct}>
                 
+                {/* Multi-Language Selector & Auto-Translate Bar */}
+                <div style={{ background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderRadius: 10, padding: '14px 16px', marginBottom: 20 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginRight: 4 }}>Language:</span>
+                      {[
+                        { code: 'en', flag: '🇬🇧', label: 'English (Default)' },
+                        { code: 'mr', flag: '🇮🇳', label: 'मराठी' },
+                        { code: 'hi', flag: '🇮🇳', label: 'हिंदी' },
+                        { code: 'kn', flag: '🇮🇳', label: 'ಕನ್ನಡ' },
+                      ].map(lang => {
+                        const isActive = prodLangTab === lang.code;
+                        const hasContent = lang.code === 'en' 
+                          ? !!(newProduct.name?.trim()) 
+                          : !!(newProduct.translations?.[lang.code]?.name?.trim());
+
+                        return (
+                          <button
+                            key={lang.code}
+                            type="button"
+                            onClick={() => setProdLangTab(lang.code)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '6px 12px',
+                              borderRadius: 6,
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              border: isActive ? '1.5px solid var(--green-primary)' : '1px solid #CBD5E1',
+                              background: isActive ? 'var(--green-primary)' : '#FFFFFF',
+                              color: isActive ? '#FFFFFF' : '#334155',
+                              transition: 'all 0.15s'
+                            }}
+                          >
+                            <span>{lang.flag}</span>
+                            <span>{lang.label}</span>
+                            {hasContent && <span style={{ width: 6, height: 6, borderRadius: '50%', background: isActive ? '#A7F3D0' : '#10B981' }} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAutoTranslateProduct}
+                      disabled={isAutoTranslating}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                        color: '#FFFFFF',
+                        border: 'none',
+                        padding: '7px 14px',
+                        borderRadius: 6,
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: isAutoTranslating ? 'not-allowed' : 'pointer',
+                        boxShadow: '0 2px 6px rgba(16, 185, 129, 0.25)',
+                        opacity: isAutoTranslating ? 0.7 : 1
+                      }}
+                      title="Automatically translate English product name, subtitle & description into Marathi, Hindi, and Kannada"
+                    >
+                      {isAutoTranslating ? (
+                        <>
+                          <span className="spinner-small" style={{ width: 14, height: 14, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.6s linear infinite' }} />
+                          <span>Auto-Translating...</span>
+                        </>
+                      ) : (
+                        <span>✨ Auto-Translate to All Languages</span>
+                      )}
+                    </button>
+                  </div>
+
+                  {prodLangTab !== 'en' && (
+                    <div style={{ marginTop: 10, fontSize: '0.75rem', color: '#047857', background: '#ECFDF5', border: '1px solid #A7F3D0', padding: '6px 10px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span>ℹ️</span>
+                      <span>
+                        Currently editing in <strong>{prodLangTab === 'mr' ? 'मराठी (Marathi)' : prodLangTab === 'hi' ? 'हिंदी (Hindi)' : 'ಕನ್ನಡ (Kannada)'}</strong>. Leave empty to automatically fall back to English.
+                      </span>
+                    </div>
+                  )}
+                </div>
+
                 {/* 1. Basic Info */}
                 <div style={{ marginBottom: 28 }}>
-                  <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', borderBottom: '1px solid #e2e8f0', paddingBottom: 8, marginBottom: 16 }}>Basic Information</h3>
+                  <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', borderBottom: '1px solid #e2e8f0', paddingBottom: 8, marginBottom: 16 }}>
+                    Basic Information {prodLangTab !== 'en' && <span style={{ color: '#059669', fontSize: '0.8rem' }}>({prodLangTab.toUpperCase()})</span>}
+                  </h3>
                   
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>Product Name <span style={{ color: '#ef4444' }}>*</span></label>
-                      <input type="text" placeholder="e.g. Fiddle Leaf Fig" value={newProduct.name} onChange={e => setNewProduct({ ...newProduct, name: e.target.value })} required style={{ width: '100%', height: 38, padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', transition: 'border-color 0.2s' }} />
-                    </div>
-                    <div>
                       <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>
-                        Subtitle / Tagline <span style={{ color: '#94a3b8', fontWeight: 400 }}>(Optional)</span>
+                        Product Name {prodLangTab === 'en' ? <span style={{ color: '#ef4444' }}>*</span> : <span style={{ color: '#059669', fontWeight: 700 }}>({prodLangTab.toUpperCase()})</span>}
                       </label>
                       <input 
                         type="text" 
-                        placeholder="Leave blank if not needed" 
-                        value={newProduct.subtitle || ''} 
-                        onChange={e => setNewProduct({ ...newProduct, subtitle: e.target.value })} 
+                        placeholder={prodLangTab === 'en' ? "e.g. Sunttek Organic Fertilizer" : (newProduct.name ? `e.g. ${newProduct.name}` : "Enter translated name")} 
+                        value={prodLangTab === 'en' ? newProduct.name : (newProduct.translations?.[prodLangTab]?.name || '')} 
+                        onChange={e => {
+                          const val = e.target.value;
+                          if (prodLangTab === 'en') {
+                            setNewProduct({ ...newProduct, name: val });
+                          } else {
+                            setNewProduct({
+                              ...newProduct,
+                              translations: {
+                                ...newProduct.translations,
+                                [prodLangTab]: {
+                                  ...newProduct.translations?.[prodLangTab],
+                                  name: val
+                                }
+                              }
+                            });
+                          }
+                        }} 
+                        required={prodLangTab === 'en'} 
+                        style={{ width: '100%', height: 38, padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', transition: 'border-color 0.2s' }} 
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: '#475569', marginBottom: 6 }}>
+                        Subtitle / Tagline {prodLangTab === 'en' ? <span style={{ color: '#94a3b8', fontWeight: 400 }}>(Optional)</span> : <span style={{ color: '#059669', fontWeight: 700 }}>({prodLangTab.toUpperCase()})</span>}
+                      </label>
+                      <input 
+                        type="text" 
+                        placeholder={prodLangTab === 'en' ? "Leave blank if not needed" : (newProduct.subtitle ? `e.g. ${newProduct.subtitle}` : "Enter translated subtitle")} 
+                        value={prodLangTab === 'en' ? (newProduct.subtitle || '') : (newProduct.translations?.[prodLangTab]?.subtitle || '')} 
+                        onChange={e => {
+                          const val = e.target.value;
+                          if (prodLangTab === 'en') {
+                            setNewProduct({ ...newProduct, subtitle: val });
+                          } else {
+                            setNewProduct({
+                              ...newProduct,
+                              translations: {
+                                ...newProduct.translations,
+                                [prodLangTab]: {
+                                  ...newProduct.translations?.[prodLangTab],
+                                  subtitle: val
+                                }
+                              }
+                            });
+                          }
+                        }} 
                         style={{ width: '100%', height: 38, padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', transition: 'border-color 0.2s' }} 
                       />
                     </div>
@@ -3646,9 +3822,38 @@ const AdminPage = () => {
 
                 {/* 3. Description */}
                 <div style={{ marginBottom: 28 }}>
-                  <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', borderBottom: '1px solid #e2e8f0', paddingBottom: 8, marginBottom: 16 }}>Product Description</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: 8, marginBottom: 16 }}>
+                    <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', margin: 0 }}>
+                      Product Description {prodLangTab !== 'en' && <span style={{ color: '#059669', fontSize: '0.8rem', marginLeft: 6 }}>({prodLangTab.toUpperCase()})</span>}
+                    </h3>
+                    <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                      Language: <strong>{prodLangTab === 'en' ? 'English' : prodLangTab === 'mr' ? 'मराठी' : prodLangTab === 'hi' ? 'हिंदी' : 'ಕನ್ನಡ'}</strong>
+                    </span>
+                  </div>
                   <div>
-                    <textarea rows="3" placeholder="Describe fertilizer foliage, benefits, indoor environment tips..." value={newProduct.description} onChange={e => setNewProduct({ ...newProduct, description: e.target.value })} style={{ width: '100%', padding: '12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', resize: 'vertical', minHeight: '80px', fontFamily: 'inherit' }} />
+                    <textarea 
+                      rows="3" 
+                      placeholder={prodLangTab === 'en' ? "Describe fertilizer foliage, benefits, indoor environment tips..." : (newProduct.description ? `Translate description (English: ${newProduct.description.slice(0, 40)}...)` : "Enter translated description...")} 
+                      value={prodLangTab === 'en' ? newProduct.description : (newProduct.translations?.[prodLangTab]?.description || '')} 
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (prodLangTab === 'en') {
+                          setNewProduct({ ...newProduct, description: val });
+                        } else {
+                          setNewProduct({
+                            ...newProduct,
+                            translations: {
+                              ...newProduct.translations,
+                              [prodLangTab]: {
+                                ...newProduct.translations?.[prodLangTab],
+                                description: val
+                              }
+                            }
+                          });
+                        }
+                      }} 
+                      style={{ width: '100%', padding: '12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', color: '#0f172a', outline: 'none', resize: 'vertical', minHeight: '80px', fontFamily: 'inherit' }} 
+                    />
                   </div>
                 </div>
 

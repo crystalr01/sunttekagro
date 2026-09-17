@@ -102,13 +102,30 @@ export const LanguageProvider = ({ children }) => {
     return SUPPORTED_LANGUAGES.find(l => l.code === language) || SUPPORTED_LANGUAGES[0];
   }, [language]);
 
+  /**
+   * Helper to localize product name, subtitle, and description
+   */
+  const localizeProduct = useCallback((product) => {
+    if (!product) return product;
+    if (!language || language === DEFAULT_LANGUAGE) return product;
+    const trans = product.translations?.[language] || product.careGuide?.translations?.[language];
+    if (!trans) return product;
+    return {
+      ...product,
+      name: trans.name && trans.name.trim() ? trans.name.trim() : product.name,
+      subtitle: trans.subtitle && trans.subtitle.trim() ? trans.subtitle.trim() : product.subtitle,
+      description: trans.description && trans.description.trim() ? trans.description.trim() : product.description,
+    };
+  }, [language]);
+
   const contextValue = useMemo(() => ({
     language,
     changeLanguage,
     t,
     languages: SUPPORTED_LANGUAGES,
     currentLanguageMeta,
-  }), [language, changeLanguage, t, currentLanguageMeta]);
+    localizeProduct,
+  }), [language, changeLanguage, t, currentLanguageMeta, localizeProduct]);
 
   return (
     <LanguageContext.Provider value={contextValue}>
@@ -127,8 +144,8 @@ export const useLanguage = () => {
 
 // Convenient alias
 export const useTranslation = () => {
-  const { t, language, changeLanguage, languages, currentLanguageMeta } = useLanguage();
-  return { t, language, changeLanguage, languages, currentLanguageMeta };
+  const { t, language, changeLanguage, languages, currentLanguageMeta, localizeProduct } = useLanguage();
+  return { t, language, changeLanguage, languages, currentLanguageMeta, localizeProduct };
 };
 
 export default LanguageContext;

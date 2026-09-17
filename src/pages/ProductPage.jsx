@@ -78,7 +78,8 @@ const ProductPage = () => {
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { showToast } = useToast();
   const { user, token } = useAuth();
-  const { t } = useTranslation();
+  const { t, localizeProduct } = useTranslation();
+  const loc = localizeProduct && product ? localizeProduct(product) : product;
 
   const queryParams = new URLSearchParams(location.search);
   const isReviewMode = queryParams.get('review') === 'true';
@@ -263,7 +264,7 @@ const ProductPage = () => {
   const handleAddToCart = () => {
     addToCart(product, quantity, activeVariant);
     setAdded(true);
-    showToast(`🌿 ${product.name} added to your cart!`, 'cart');
+    showToast(`🌿 ${loc.name} added to your cart!`, 'cart');
     setTimeout(() => setAdded(false), 2000);
   };
 
@@ -291,7 +292,7 @@ const ProductPage = () => {
             <nav className="breadcrumb" aria-label="Breadcrumb" style={{ padding: '0 0 16px 0' }}>
               <div className="breadcrumb-item"><Link to="/">Home</Link> <span>/</span></div>
               <div className="breadcrumb-item"><Link to="/collections/fertilizers">Fertilizers</Link> <span>/</span></div>
-              <div className="breadcrumb-item active">{product.name}</div>
+              <div className="breadcrumb-item active">{loc.name}</div>
             </nav>
 
             <div 
@@ -317,7 +318,7 @@ const ProductPage = () => {
                       <img 
                         key={i} 
                         src={img} 
-                        alt={`${product.name} view ${i + 1}`} 
+                        alt={`${loc.name} view ${i + 1}`} 
                         className={`product-thumb${activeThumbIndex === i ? ' active' : ''}`} 
                         loading="lazy" 
                         onClick={() => handleThumbnailClick(img, i)}
@@ -332,13 +333,13 @@ const ProductPage = () => {
               <div className="product-main-img-wrapper">
                 <ImageZoom
                   src={mainImage || product.image}
-                  alt={product.name}
+                  alt={loc.name}
                   onOpenLightbox={() => setLightboxOpen(true)}
                 />
                 <button
                   onClick={() => {
                     toggleWishlist(product);
-                    showToast(isWishlisted(product.id) ? 'Removed from Wishlist' : `❤️ ${product.name} saved to Wishlist!`, 'wishlist');
+                    showToast(isWishlisted(product.id) ? 'Removed from Wishlist' : `❤️ ${loc.name} saved to Wishlist!`, 'wishlist');
                   }}
                   style={{
                     position: 'absolute',
@@ -373,9 +374,9 @@ const ProductPage = () => {
             {product.badge && (
               <span className="badge badge-green" style={{ marginBottom: 8 }}>{product.badge}</span>
             )}
-            <h1 className="product-detail-name">{product.name}</h1>
-            {product.subtitle && (
-              <p style={{ color: 'var(--text-light)', marginBottom: 12, fontSize: '1rem' }}>{product.subtitle}</p>
+            <h1 className="product-detail-name">{loc.name}</h1>
+            {loc.subtitle && (
+              <p style={{ color: 'var(--text-light)', marginBottom: 12, fontSize: '1rem' }}>{loc.subtitle}</p>
             )}
 
             {/* Rating */}
@@ -659,7 +660,7 @@ const ProductPage = () => {
 
               <div role="tabpanel">
                 {activeTab === 'Description' && (() => {
-                  const { intro, points } = parseProductDescription(product.description);
+                  const { intro, points } = parseProductDescription(loc.description || product.description);
 
                   if (!intro && points.length === 0) {
                     return <p className="product-description" style={{ margin: 0 }}>No description available.</p>;

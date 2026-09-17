@@ -10,7 +10,7 @@ import { defaultOffers, getAdminOffers, validateOffer, validateOfferWithApi, get
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 
 const CartPage = () => {
-  const { t } = useTranslation();
+  const { t, localizeProduct } = useTranslation();
   const { items, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -282,6 +282,7 @@ const CartPage = () => {
 
                 <div style={{ padding: '0 24px' }}>
                   {items.map(item => {
+                    const locItem = localizeProduct ? localizeProduct(item) : item;
                     const price = item.isFreeGift ? 0 : (item.variant?.price || item.price);
                     const itemTotal = price * item.quantity;
                     return (
@@ -301,7 +302,7 @@ const CartPage = () => {
                       >
                         {/* Product Info */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                          <img src={item.image} alt={item.name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 'var(--radius-md)', background: 'var(--green-pale)', flexShrink: 0 }} />
+                          <img src={item.image} alt={locItem.name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 'var(--radius-md)', background: 'var(--green-pale)', flexShrink: 0 }} />
                           <div>
                             {item.isFreeGift && (
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#DCFCE7', color: '#15803D', border: '1px solid #86EFAC', padding: '2px 8px', borderRadius: 4, fontSize: '0.7rem', fontWeight: 800, marginBottom: 4 }}>
@@ -309,7 +310,7 @@ const CartPage = () => {
                               </span>
                             )}
                             <Link to={`/products/${item.slug || item.productId || ''}`} style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-dark)', textDecoration: 'none', display: 'block', marginBottom: 2 }}>
-                              {item.name}
+                              {locItem.name}
                             </Link>
                             {item.variant && <span style={{ fontSize: '0.76rem', color: 'var(--text-light)', display: 'block' }}>Size: {item.variant.size}</span>}
                             {((item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0) && !item.isFreeGift && (

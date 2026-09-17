@@ -233,7 +233,17 @@ const OffersPage = () => {
   }, []);
 
   const [appliedOfferId, setAppliedOfferId] = useState(() => {
-    return localStorage.getItem('sunttekagro_applied_offer') || '';
+    try {
+      const raw = localStorage.getItem('sunttekagro_applied_offer');
+      if (raw) {
+        if (raw.startsWith('{')) {
+          const parsed = JSON.parse(raw);
+          return String(parsed?.offer?.id || parsed?.id || '');
+        }
+        return String(raw);
+      }
+    } catch {}
+    return '';
   });
 
   // Load admin offers and coupons
@@ -315,7 +325,11 @@ const OffersPage = () => {
   }, []);
 
   const handleApplyOffer = (offer) => {
-    localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+    try {
+      localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer, discount: 0 }));
+    } catch {
+      localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+    }
     setAppliedOfferId(String(offer.id));
     showToast(`🎁 Offer "${offer.title}" activated for your cart!`, 'cart');
   };
@@ -569,6 +583,7 @@ const OffersPage = () => {
                   }
                   bQty = Math.max(1, bQty || 1);
                   gQty = Math.max(1, gQty || 1);
+                  const isApplied = Boolean(appliedOfferId && (String(appliedOfferId) === String(offer.id) || (offer.tag && String(appliedOfferId) === String(offer.tag))));
 
                   return (
                     <div

@@ -6,7 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../context/LanguageContext';
 
 const CartDrawer = () => {
-  const { t } = useTranslation();
+  const { t, localizeProduct } = useTranslation();
   const { items, isOpen, setIsOpen, removeFromCart, updateQuantity, totalItems, totalPrice, totalCourierCharges = 0 } = useCart();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -73,6 +73,7 @@ const CartDrawer = () => {
             </div>
           ) : (
             items.map((item) => {
+              const locItem = localizeProduct ? localizeProduct(item) : item;
               const price = item.variant?.price || item.price;
               const hasCourierExtra = (item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && (parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0);
               const courierAmount = parseFloat(item.courierCharge || item.careGuide?.courierCharge || 0);
@@ -81,7 +82,7 @@ const CartDrawer = () => {
                 <div key={`${item.id}-${item.variant?.id}`} className="cart-item" style={item.isFreeGift ? { background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 10, padding: 8 } : {}}>
                   <img
                     src={item.image}
-                    alt={item.name}
+                    alt={locItem.name}
                     className="cart-item-img"
                     onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
                   />
@@ -91,7 +92,7 @@ const CartDrawer = () => {
                         🎁 FREE GIFT
                       </span>
                     )}
-                    <p className="cart-item-name">{item.name}</p>
+                    <p className="cart-item-name">{locItem.name}</p>
                     {item.variant && <p className="cart-item-variant">{item.variant.size}</p>}
                     
                     {item.isFreeGift ? (
