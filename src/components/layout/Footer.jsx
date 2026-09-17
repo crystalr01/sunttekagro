@@ -1,5 +1,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { MessageCircle, Phone, Mail, MapPin, ExternalLink, ShieldCheck } from 'lucide-react';
+import { useTranslation } from '../../context/LanguageContext';
+import LanguageSelector from '../ui/LanguageSelector';
 import InstagramLogo, { INSTAGRAM_URL } from '../ui/InstagramLogo';
 import WhatsAppLogo, { WHATSAPP_URL } from '../ui/WhatsAppLogo';
 import PhoneLogo from '../ui/PhoneLogo';
@@ -34,7 +36,33 @@ const footerLegal = [
   { name: 'Disclaimer', href: '/pages/disclaimer' },
 ];
 
+const translateFooterLabel = (name, t) => {
+  const map = {
+    'Best Sellers': t('nav.bestsellers', 'Best Sellers'),
+    'New Arrivals': t('sections.newArrivals', 'New Arrivals'),
+    'Fertilizers': t('nav.fertilizers', 'Fertilizers'),
+    'Special Offers': t('banners.specialOffer', 'Special Offers'),
+    'Our Story': t('nav.aboutUs', 'Our Story'),
+    'Blogs & Guides': t('nav.blogs', 'Blogs & Guides'),
+    'Locate Stores': t('nav.storeLocator', 'Locate Stores'),
+    'Contact Us': t('footer.contactUs', 'Contact Us'),
+    'Store Policies': t('footer.legalTitle', 'Store Policies'),
+    'FAQs': t('footer.faq', 'FAQs'),
+    'Shipping Policy': t('footer.shippingPolicy', 'Shipping Policy'),
+    'Customer Support': t('footer.contactUs', 'Customer Support'),
+    'Privacy Policy': t('footer.privacyPolicy', 'Privacy Policy'),
+    'Terms & Conditions': t('footer.termsConditions', 'Terms & Conditions'),
+    'Refund Policy': t('footer.refundPolicy', 'Refund Policy'),
+    'Cancellation Policy': t('footer.cancellationPolicy', 'Cancellation Policy'),
+    'Disclaimer': t('footer.disclaimer', 'Disclaimer'),
+    'Shipping': t('footer.shippingPolicy', 'Shipping'),
+    'Cancellation': t('footer.cancellationPolicy', 'Cancellation'),
+  };
+  return map[name] || name;
+};
+
 const Footer = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -70,15 +98,15 @@ const Footer = () => {
       <div style={{ background: '#E8612C' }}>
         <div className="marquee-container" style={{ padding: '12px 0', fontSize: '0.95rem', fontWeight: 800, color: '#FFFFFF', letterSpacing: '0.02em' }}>
           <div className="marquee-track">
-            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🌿</span> Premium Quality</div>
-            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>💳</span> Secure Payments</div>
-            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🚚</span> Fast Delivery</div>
-            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🏆</span> 100% Satisfaction</div>
+            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🌿</span> {t('trustBadges.genuineTitle', 'Premium Quality')}</div>
+            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>💳</span> {t('trustBadges.securePaymentTitle', 'Secure Payments')}</div>
+            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🚚</span> {t('trustBadges.freeShippingTitle', 'Fast Delivery')}</div>
+            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🏆</span> {t('trustBadges.genuineTitle', '100% Satisfaction')}</div>
             {/* Seamless loop duplicates */}
-            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🌿</span> Premium Quality</div>
-            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>💳</span> Secure Payments</div>
-            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🚚</span> Fast Delivery</div>
-            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🏆</span> 100% Satisfaction</div>
+            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🌿</span> {t('trustBadges.genuineTitle', 'Premium Quality')}</div>
+            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>💳</span> {t('trustBadges.securePaymentTitle', 'Secure Payments')}</div>
+            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🚚</span> {t('trustBadges.freeShippingTitle', 'Fast Delivery')}</div>
+            <div className="marquee-item" style={{ color: '#FFFFFF', fontWeight: 800 }}><span>🏆</span> {t('trustBadges.genuineTitle', '100% Satisfaction')}</div>
           </div>
         </div>
       </div>
@@ -97,7 +125,7 @@ const Footer = () => {
               />
             </Link>
             <p className="footer-brand-desc">
-              India's #1 online Organic fertilizer store. Making gardening easy, accessible, and joyful for everyone — from your first fertilizer to a full jungle.
+              {t('footer.tagline', "India's #1 online Organic fertilizer store. Making gardening easy, accessible, and joyful for everyone — from your first fertilizer to a full jungle.")}
             </p>
 
             {/* Social Links Row */}
@@ -146,11 +174,11 @@ const Footer = () => {
 
           {/* Column 1: Shop / Categories */}
           <div className="footer-links-col">
-            <h3 className="premium-footer-title">CATEGORIES</h3>
+            <h3 className="premium-footer-title">{t('footer.shopTitle', 'CATEGORIES')}</h3>
             <div className="footer-links-list">
               {footerCategories.map((l, i) => (
                 <Link key={i} to={l.href} className="premium-footer-link">
-                  {l.name}
+                  {translateFooterLabel(l.name, t)}
                 </Link>
               ))}
             </div>
@@ -158,11 +186,11 @@ const Footer = () => {
 
           {/* Column 2: About Us */}
           <div className="footer-links-col">
-            <h3 className="premium-footer-title">ABOUT US</h3>
+            <h3 className="premium-footer-title">{t('footer.aboutUsTitle', 'ABOUT US')}</h3>
             <div className="footer-links-list">
               {footerAbout.map((l, i) => (
                 <Link key={i} to={l.href} className="premium-footer-link">
-                  {l.name}
+                  {translateFooterLabel(l.name, t)}
                 </Link>
               ))}
             </div>
@@ -170,10 +198,10 @@ const Footer = () => {
 
           {/* Column 3: Help & Support */}
           <div className="footer-links-col">
-            <h3 className="premium-footer-title">HELP</h3>
+            <h3 className="premium-footer-title">{t('footer.customerCareTitle', 'HELP')}</h3>
             <div className="footer-links-list">
               {footerHelp.map((l, i) => {
-                const linkContent = <>{l.name}</>;
+                const linkContent = <>{translateFooterLabel(l.name, t)}</>;
                 if (l.href.startsWith('http')) {
                   return <a key={i} href={l.href} className="premium-footer-link" target="_blank" rel="noreferrer">{linkContent}</a>;
                 } else if (l.href.startsWith('/#')) {
@@ -187,10 +215,10 @@ const Footer = () => {
 
           {/* Column 4: Legal & Policies */}
           <div className="footer-links-col">
-            <h3 className="premium-footer-title">LEGAL</h3>
+            <h3 className="premium-footer-title">{t('footer.legalTitle', 'LEGAL')}</h3>
             <div className="footer-links-list">
               {footerLegal.map((l, i) => (
-                <Link key={i} to={l.href} className="premium-footer-link">{l.name}</Link>
+                <Link key={i} to={l.href} className="premium-footer-link">{translateFooterLabel(l.name, t)}</Link>
               ))}
             </div>
           </div>
@@ -209,7 +237,7 @@ const Footer = () => {
                   <MapPin size={18} color="#FF6A00" />
                 </div>
                 <div className="contact-pill-content">
-                  <span className="contact-pill-label">Store Location</span>
+                  <span className="contact-pill-label">{t('nav.storeLocator', 'Store Location')}</span>
                   <span className="contact-pill-value">SUNTTEK AGRICULTURE PRODUCTS, 100 footi Road, Vishrambag Sangli</span>
                 </div>
               </a>
@@ -219,7 +247,7 @@ const Footer = () => {
                   <Phone size={18} color="#FF6A00" />
                 </div>
                 <div className="contact-pill-content">
-                  <span className="contact-pill-label">Phone Support</span>
+                  <span className="contact-pill-label">{t('footer.phone', 'Phone Support')}</span>
                   <span className="contact-pill-value">+91 9372219396</span>
                 </div>
               </a>
@@ -229,7 +257,7 @@ const Footer = () => {
                   <Mail size={18} color="#FF6A00" />
                 </div>
                 <div className="contact-pill-content">
-                  <span className="contact-pill-label">Email Support</span>
+                  <span className="contact-pill-label">{t('footer.email', 'Email Support')}</span>
                   <span className="contact-pill-value">Sunttekindia@gmail.com</span>
                 </div>
               </a>
@@ -240,22 +268,25 @@ const Footer = () => {
       </div>
 
       {/* Bottom Bar */}
-      <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0, 0, 0, 0.25)' }}>
-        <div className="footer-bottom-bar">
-          <p style={{ color: '#FFFFFF', fontSize: '0.86rem', margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
-            © 2026 <span style={{ color: '#FF6A00', fontWeight: 700 }}>Sunttekagro</span>. All rights reserved.
-          </p>
+      <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0, 0, 0, 0.25)', padding: '16px 0' }}>
+        <div className="footer-bottom-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+            <p style={{ color: '#FFFFFF', fontSize: '0.86rem', margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
+              © 2026 <span style={{ color: '#FF6A00', fontWeight: 700 }}>Sunttekagro</span>. All rights reserved.
+            </p>
+            <LanguageSelector variant="footer" />
+          </div>
 
           <div className="footer-bottom-links">
-            <Link to="/pages/privacy-policy" className="premium-legal-link">Privacy Policy</Link>
+            <Link to="/pages/privacy-policy" className="premium-legal-link">{translateFooterLabel('Privacy Policy', t)}</Link>
             <span className="legal-dot">●</span>
-            <Link to="/pages/terms" className="premium-legal-link">Terms & Conditions</Link>
+            <Link to="/pages/terms" className="premium-legal-link">{translateFooterLabel('Terms & Conditions', t)}</Link>
             <span className="legal-dot">●</span>
-            <Link to="/pages/refund-policy" className="premium-legal-link">Refund Policy</Link>
+            <Link to="/pages/refund-policy" className="premium-legal-link">{translateFooterLabel('Refund Policy', t)}</Link>
             <span className="legal-dot">●</span>
-            <Link to="/pages/shipping-policy" className="premium-legal-link">Shipping</Link>
+            <Link to="/pages/shipping-policy" className="premium-legal-link">{translateFooterLabel('Shipping', t)}</Link>
             <span className="legal-dot">●</span>
-            <Link to="/pages/cancellation-policy" className="premium-legal-link">Cancellation</Link>
+            <Link to="/pages/cancellation-policy" className="premium-legal-link">{translateFooterLabel('Cancellation', t)}</Link>
           </div>
         </div>
       </div>

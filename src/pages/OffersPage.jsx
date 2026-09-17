@@ -4,6 +4,7 @@ import { Tag, ArrowRight, Copy, CheckCircle, Gift, Sparkles, Flame, Check, HelpC
 import { apiFetch } from '../api/axios';
 import { getAdminCoupons } from '../data/coupons';
 import { useToast } from '../context/ToastContext';
+import { useTranslation } from '../context/LanguageContext';
 import ProductCard from '../components/ui/ProductCard';
 
 const defaultPromotionalOffers = [
@@ -211,6 +212,7 @@ const defaultPromotionalOffers = [
 ];
 
 const OffersPage = () => {
+  const { t, language } = useTranslation();
   const [products, setProducts] = useState([]);
   const [offers, setOffers] = useState([]);
   const [offersLoading, setOffersLoading] = useState(true);
@@ -364,13 +366,13 @@ const OffersPage = () => {
 
         <div style={{ position: 'relative', zIndex: 2, textAlign: 'left', color: '#FFF', padding: '0 24px 0 clamp(24px, 8vw, 120px)', maxWidth: 800, opacity: 0, animation: 'revealText 1s cubic-bezier(0.25, 1, 0.5, 1) 0.2s forwards' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.18)', backdropFilter: 'blur(8px)', color: '#fff', padding: '6px 18px', borderRadius: 'var(--radius-full)', fontSize: '0.82rem', fontWeight: 600, marginBottom: 16 }}>
-            <Sparkles size={15} color="#FBBF24" /> Special Offers & Discount Coupons Hub
+            <Sparkles size={15} color="#FBBF24" /> {t('offersPage.badge', 'Special Offers & Discount Coupons Hub')}
           </div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.2rem, 5vw, 3.2rem)', fontWeight: 800, color: '#fff', marginBottom: 14, lineHeight: 1.15 }}>
-            Best Deals & Coupons <br />For Maximum Harvest
+            {t('offersPage.title', 'Best Deals & Coupons For Maximum Harvest')}
           </h1>
           <p style={{ color: 'rgba(255,255,255,0.9)', fontSize: '1.05rem', maxWidth: 520, margin: '0 0 20px 0', lineHeight: 1.5 }}>
-            Discover our curated promotional offers and copy exclusive discount coupons to save on your orders!
+            {t('offersPage.subtitle', 'Discover our curated promotional offers and copy exclusive discount coupons to save on your orders!')}
           </p>
 
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -394,7 +396,7 @@ const OffersPage = () => {
                 boxShadow: '0 4px 14px rgba(0,0,0,0.2)'
               }}
             >
-              <Gift size={16} /> View Offers ({offers.length})
+              <Gift size={16} /> {t('offersPage.viewOffers', 'View Offers ({count})', { count: offers.length })}
             </button>
             <button
               onClick={() => {
@@ -415,7 +417,7 @@ const OffersPage = () => {
                 gap: 8
               }}
             >
-              <Tag size={16} color="#D97706" /> View Coupons ({couponsList.length})
+              <Tag size={16} color="#D97706" /> {t('offersPage.viewCoupons', 'View Coupons ({count})', { count: couponsList.length })}
             </button>
           </div>
         </div>
@@ -453,7 +455,7 @@ const OffersPage = () => {
               boxShadow: activeFilter === 'all' ? '0 4px 12px rgba(45,90,39,0.25)' : 'none'
             }}
           >
-            <Sparkles size={16} /> All Promotions ({offers.length + couponsList.length})
+            <Sparkles size={16} /> {t('offersPage.allPromotions', 'All Promotions ({count})', { count: offers.length + couponsList.length })}
           </button>
 
           <button
@@ -475,7 +477,7 @@ const OffersPage = () => {
               boxShadow: activeFilter === 'offers' ? '0 4px 12px rgba(232,119,62,0.25)' : 'none'
             }}
           >
-            <Gift size={16} /> 🎁 Special Offers ({offers.length})
+            <Gift size={16} /> {t('offersPage.specialOffers', '🎁 Special Offers ({count})', { count: offers.length })}
           </button>
 
           <button
@@ -497,7 +499,7 @@ const OffersPage = () => {
               boxShadow: activeFilter === 'coupons' ? '0 4px 12px rgba(2,132,199,0.25)' : 'none'
             }}
           >
-            <Tag size={16} /> 🎟️ Coupon Codes ({couponsList.length})
+            <Tag size={16} /> {t('offersPage.couponCodes', '🎟️ Coupon Codes ({count})', { count: couponsList.length })}
           </button>
 
           <button
@@ -519,7 +521,7 @@ const OffersPage = () => {
               boxShadow: activeFilter === 'sale' ? '0 4px 12px rgba(220,38,38,0.25)' : 'none'
             }}
           >
-            <Flame size={16} /> 🔥 On Sale Products ({discountedProducts.length})
+            <Flame size={16} /> {t('offersPage.onSale', '🔥 On Sale Products ({count})', { count: discountedProducts.length })}
           </button>
         </div>
 
@@ -529,28 +531,28 @@ const OffersPage = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
               <div>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FEF3C7', color: '#92400E', padding: '4px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700, marginBottom: 6 }}>
-                  <Gift size={13} /> PROMOTIONAL PACKS & BUNDLES
+                  <Gift size={13} /> {t('offersPage.promotionalPacks', 'PROMOTIONAL PACKS & BUNDLES')}
                 </div>
                 <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
-                  🎁 Special Promotional Offers
+                  {t('offersPage.promotionalOffersTitle', '🎁 Special Promotional Offers')}
                 </h2>
                 <p style={{ color: 'var(--text-medium)', fontSize: '0.9rem', margin: '4px 0 0 0' }}>
-                  Bundle deals, combo savings, and seasonal packages — no coupon code required!
+                  {t('offersPage.promotionalOffersDesc', 'Bundle deals, combo savings, and seasonal packages — no coupon code required!')}
                 </p>
               </div>
 
               <Link to="/collections/fertilizers" className="view-all-link" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--green-primary)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                Shop All Fertilizers <ArrowRight size={16} />
+                {t('offersPage.shopAllFertilizers', 'Shop All Fertilizers')} <ArrowRight size={16} />
               </Link>
             </div>
 
             {offersLoading ? (
               <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-medium)', background: '#F8FAFC', borderRadius: 16, border: '1px solid #E2E8F0' }}>
-                <p style={{ fontSize: '0.92rem', margin: 0, fontWeight: 600 }}>Loading active promotional offers from store...</p>
+                <p style={{ fontSize: '0.92rem', margin: 0, fontWeight: 600 }}>{t('offersPage.loadingOffers', 'Loading active promotional offers from store...')}</p>
               </div>
             ) : offers.length === 0 ? (
               <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-medium)', background: '#F8FAFC', borderRadius: 16, border: '1px solid #E2E8F0' }}>
-                <p style={{ fontSize: '0.92rem', margin: 0, fontWeight: 600 }}>No promotional offers currently active. Check back soon!</p>
+                <p style={{ fontSize: '0.92rem', margin: 0, fontWeight: 600 }}>{t('offersPage.noOffers', 'No promotional offers currently active. Check back soon!')}</p>
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 18 }} className="offers-grid">
@@ -689,13 +691,23 @@ const OffersPage = () => {
                           </div>
 
                           <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                            {String(offer.id) === String(appliedOfferId) ? (
-                              <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5, background: '#dcfce7', padding: '5px 12px', borderRadius: 20 }}>
-                                <CheckCircle size={14} /> Activated on Cart
-                              </span>
+                            {isApplied ? (
+                              <div style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                background: '#ECFDF5',
+                                color: '#059669',
+                                border: '1px solid #A7F3D0',
+                                padding: '6px 14px',
+                                borderRadius: 6,
+                                fontSize: '0.82rem',
+                                fontWeight: 700
+                              }}>
+                                <Check size={14} /> {t('offersPage.offerActivated', 'Offer Activated!')}
+                              </div>
                             ) : (
                               <button
-                                type="button"
                                 onClick={() => handleApplyOffer(offer)}
                                 className="btn btn-primary btn-sm"
                                 style={{
@@ -708,7 +720,7 @@ const OffersPage = () => {
                                   gap: 6
                                 }}
                               >
-                                <Gift size={14} /> Activate Offer
+                                <Gift size={14} /> {t('offersPage.activateOffer', 'Activate Offer')}
                               </button>
                             )}
                             <Link
@@ -722,7 +734,7 @@ const OffersPage = () => {
                                 gap: 4
                               }}
                             >
-                              Shop Products <ArrowRight size={14} />
+                              {t('offersPage.shopProducts', 'Shop Products')} <ArrowRight size={14} />
                             </Link>
                           </div>
                         </div>
@@ -741,19 +753,19 @@ const OffersPage = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
               <div>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#EFF6FF', color: '#1D4ED8', padding: '4px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700, marginBottom: 6 }}>
-                  <Tag size={13} /> VOUCHERS & PROMO CODES
+                  <Tag size={13} /> {t('offersPage.vouchersTitle', 'VOUCHERS & PROMO CODES')}
                 </div>
                 <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
-                  🎟️ Exclusive Coupon Codes
+                  {t('offersPage.exclusiveCouponsTitle', '🎟️ Exclusive Coupon Codes')}
                 </h2>
                 <p style={{ color: 'var(--text-medium)', fontSize: '0.9rem', margin: '4px 0 0 0' }}>
-                  Click to copy any coupon code and paste it at checkout for instant savings!
+                  {t('offersPage.exclusiveCouponsDesc', 'Click to copy any coupon code and paste it at checkout for instant savings!')}
                 </p>
               </div>
 
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: '0.82rem', color: 'var(--text-medium)', background: '#FFFFFF', border: '1px solid var(--border-light)', padding: '5px 14px', borderRadius: 20, fontWeight: 600 }}>
-                  {couponsList.length} Active Codes
+                  {t('offersPage.activeCodes', '{count} Active Codes', { count: couponsList.length })}
                 </span>
               </div>
             </div>
@@ -800,10 +812,10 @@ const OffersPage = () => {
                         </div>
                         <div>
                           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: colorTheme.textColor, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                            {coupon.badge || (isFreeShipping ? 'Free Delivery' : 'Discount Voucher')}
+                            {coupon.badge || (isFreeShipping ? t('offersPage.freeDelivery', 'Free Delivery') : t('offersPage.discountVoucher', 'Discount Voucher'))}
                           </div>
                           <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-dark)', lineHeight: 1.2 }}>
-                            {isFreeShipping ? 'FREE SHIPPING' : `${coupon.discountPercent}% OFF`}
+                            {isFreeShipping ? t('offersPage.freeShipping', 'FREE SHIPPING') : t('offersPage.percentOff', `${coupon.discountPercent}% OFF`, { percent: coupon.discountPercent })}
                           </div>
                         </div>
                       </div>
@@ -817,7 +829,7 @@ const OffersPage = () => {
                         fontSize: '0.72rem',
                         fontWeight: 700
                       }}>
-                        {coupon.minSpend > 0 ? `Min. ₹${coupon.minSpend}` : 'No Min. Order'}
+                        {coupon.minSpend > 0 ? t('offersPage.minOrder', `Min. ₹${coupon.minSpend}`, { amount: coupon.minSpend }) : t('offersPage.noMinOrder', 'No Min. Order')}
                       </span>
                     </div>
 
@@ -829,7 +841,7 @@ const OffersPage = () => {
                     {/* Bottom: Copy Code box & Action Button */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, background: '#FFFFFF', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(0,0,0,0.06)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-light)', fontWeight: 600 }}>CODE:</span>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-light)', fontWeight: 600 }}>{t('offersPage.codeLabel', 'CODE:')}</span>
                         <span style={{
                           fontFamily: 'monospace',
                           fontWeight: 800,
@@ -861,7 +873,7 @@ const OffersPage = () => {
                           title="Click to copy coupon code"
                         >
                           {isCopied ? <CheckCircle size={14} /> : <Copy size={14} />}
-                          {isCopied ? 'COPIED!' : 'COPY CODE'}
+                          {isCopied ? t('offersPage.copied', 'COPIED!') : t('offersPage.copyCode', 'COPY CODE')}
                         </button>
                         <Link
                           to="/collections/fertilizers"
@@ -876,7 +888,7 @@ const OffersPage = () => {
                             padding: '4px 6px'
                           }}
                         >
-                          Apply <ArrowRight size={13} />
+                          {t('offersPage.apply', 'Apply')} <ArrowRight size={13} />
                         </Link>
                       </div>
                     </div>
@@ -897,7 +909,7 @@ const OffersPage = () => {
           boxShadow: '0 2px 12px rgba(0,0,0,0.03)'
         }}>
           <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <HelpCircle size={20} color="var(--green-primary)" /> How Offers & Coupons Work
+            <HelpCircle size={20} color="var(--green-primary)" /> {t('offersPage.howItWorksTitle', 'How Offers & Coupons Work')}
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }} className="how-it-works-grid">
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -905,9 +917,9 @@ const OffersPage = () => {
                 1
               </div>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>Select Items</div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>{t('offersPage.step1Title', 'Select Items')}</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-medium)', lineHeight: 1.4 }}>
-                  Add your desired fertilizers, seeds, or garden boosters to your shopping cart.
+                  {t('offersPage.step1Desc', 'Add your desired fertilizers, seeds, or garden boosters to your shopping cart.')}
                 </div>
               </div>
             </div>
@@ -917,9 +929,9 @@ const OffersPage = () => {
                 2
               </div>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>Copy Coupon Code</div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>{t('offersPage.step2Title', 'Copy Coupon Code')}</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-medium)', lineHeight: 1.4 }}>
-                  Click "Copy Code" on any active coupon card above to save it to your clipboard.
+                  {t('offersPage.step2Desc', 'Click "Copy Code" on any active coupon card above to save it to your clipboard.')}
                 </div>
               </div>
             </div>
@@ -929,9 +941,9 @@ const OffersPage = () => {
                 3
               </div>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>Paste & Save</div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-dark)', marginBottom: 4 }}>{t('offersPage.step3Title', 'Paste & Save')}</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-medium)', lineHeight: 1.4 }}>
-                  Paste the code in your cart or checkout page to watch your total order price drop!
+                  {t('offersPage.step3Desc', 'Paste the code in your cart or checkout page to watch your total order price drop!')}
                 </div>
               </div>
             </div>
@@ -944,17 +956,17 @@ const OffersPage = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
               <div>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FEE2E2', color: '#B91C1C', padding: '4px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700, marginBottom: 6 }}>
-                  <Flame size={13} /> LIMITED TIME DISCOUNTS
+                  <Flame size={13} /> {t('offersPage.saleTag', 'LIMITED TIME DISCOUNTS')}
                 </div>
                 <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-dark)', margin: 0 }}>
-                  🔥 On Sale Right Now
+                  {t('offersPage.saleTitle', '🔥 On Sale Right Now')}
                 </h2>
                 <p style={{ color: 'var(--text-medium)', fontSize: '0.9rem', margin: '4px 0 0 0' }}>
-                  Top fertilizers and agricultural essentials at direct markdown prices
+                  {t('offersPage.saleDesc', 'Top fertilizers and agricultural essentials at direct markdown prices')}
                 </p>
               </div>
               <Link to="/collections/fertilizers" className="view-all-link" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--green-primary)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                View All Sale Items <ArrowRight size={16} />
+                {t('offersPage.viewAllSale', 'View All Sale Items')} <ArrowRight size={16} />
               </Link>
             </div>
 

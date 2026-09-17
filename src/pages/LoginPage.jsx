@@ -23,8 +23,10 @@ import {
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../context/LanguageContext';
 
 const LoginPage = () => {
+  const { t } = useTranslation();
   const [isLogin, setIsLogin] = useState(true);
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
@@ -377,7 +379,7 @@ const LoginPage = () => {
         {/* Mobile Header Link */}
         <div className="auth-mobile-header">
           <Link to="/" className="auth-mobile-back">
-            <ArrowLeft size={15} /> Back to Store
+            <ArrowLeft size={15} /> {t('common.back', 'Back to Store')}
           </Link>
         </div>
 
@@ -401,24 +403,24 @@ const LoginPage = () => {
               className={`auth-tab-btn ${isLogin ? 'active' : ''}`}
               onClick={() => { setIsLogin(true); setErrorMsg(''); }}
             >
-              Sign In
+              {t('auth.loginTitle', 'Sign In')}
             </button>
             <button 
               type="button"
               className={`auth-tab-btn ${!isLogin ? 'active' : ''}`}
               onClick={() => { setIsLogin(false); setErrorMsg(''); }}
             >
-              Create Account
+              {t('auth.signUp', 'Create Account')}
             </button>
           </div>
 
           {/* Header Title */}
           <div className="auth-header-text">
-            <h2>{isLogin ? 'Welcome Back!' : 'Join Sunttek Agriculture'}</h2>
+            <h2>{isLogin ? t('auth.loginTitle', 'Welcome Back!') : t('auth.signUp', 'Join Sunttek Agriculture')}</h2>
             <p>
               {isLogin 
-                ? 'Sign in to access your orders, reward wallet, and crop consultations.' 
-                : 'Create your account to unlock special agricultural discounts and easy ordering.'}
+                ? t('auth.loginSubtitle', 'Sign in to access your orders, reward wallet, and crop consultations.') 
+                : t('newsletter.subtitle', 'Create your account to unlock special agricultural discounts and easy ordering.')}
             </p>
           </div>
 

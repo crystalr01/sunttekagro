@@ -9,7 +9,11 @@ const mediaLogos = [
   { name: 'Business Standard', domain: 'business-standard.com', style: { fontFamily: 'Impact, sans-serif', fontWeight: 400, fontSize: '1.8rem', letterSpacing: '0.02em' } }
 ];
 
-const FeaturedIn = () => (
+import { useTranslation } from '../../context/LanguageContext';
+
+const FeaturedIn = () => {
+  const { t } = useTranslation();
+  return (
   <section
     style={{
       background: '#FF6A00',
@@ -27,7 +31,7 @@ const FeaturedIn = () => (
   >
     <div style={{ width: '100%', textAlign: 'center' }}>
       <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'rgba(255,255,255,0.85)', textTransform: 'uppercase', letterSpacing: '0.15em', display: 'block', marginBottom: 20 }}>
-        As Featured In
+        {t('featuredIn.badge', 'As Featured In')}
       </span>
 
       <div className="marquee-wrapper">
@@ -113,5 +117,6 @@ const FeaturedIn = () => (
       }
     `}</style>
   </section>
-);
+  );
+};
 export default FeaturedIn;

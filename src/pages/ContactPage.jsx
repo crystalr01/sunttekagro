@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Mail, Phone, MapPin, Send, CheckCircle, ArrowRight } from 'lucide-react';
+import { useTranslation } from '../context/LanguageContext';
 
 const ContactPage = () => {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
   const [submitted, setSubmitted] = useState(false);
 
@@ -37,13 +39,11 @@ const ContactPage = () => {
         <div className="contact-left">
           <div className="contact-left-content">
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 800, color: '#0B3C2D', lineHeight: 1.1, marginBottom: 16 }}>
-              Let's grow<br/>something beautiful.
+              {t('contactPage.heroTitle', "Let's grow something beautiful.")}
             </h1>
             <p style={{ fontSize: '1rem', color: 'rgba(11,60,45,0.9)', marginBottom: 32, lineHeight: 1.5, maxWidth: 400 }}>
-              Whether you have a question about a fertilizer, need care advice, or want to partner with us, our botanical experts are here for you.
+              {t('contactPage.heroSubtitle', 'Whether you have a question about a fertilizer, need care advice, or want to partner with us, our botanical experts are here for you.')}
             </p>
-
-
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
               <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
@@ -51,7 +51,7 @@ const ContactPage = () => {
                   <Phone size={20} color="#0B3C2D" />
                 </div>
                 <div>
-                  <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Call Us Directly</p>
+                  <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>{t('contactPage.callUs', 'Call Us Directly')}</p>
                   <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0B3C2D' }}>+91 9372219396</p>
                 </div>
               </div>
@@ -61,7 +61,7 @@ const ContactPage = () => {
                   <Mail size={20} color="#0B3C2D" />
                 </div>
                 <div>
-                  <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Email Support</p>
+                  <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>{t('contactPage.emailSupport', 'Email Support')}</p>
                   <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0B3C2D' }}>Sunttekindia@gmail.com</p>
                 </div>
               </div>
@@ -71,8 +71,8 @@ const ContactPage = () => {
                   <MapPin size={20} color="#0B3C2D" />
                 </div>
                 <div>
-                  <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Headquarters</p>
-                  <p style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: '#0B3C2D', lineHeight: 1.5 }}>SUNTTEK AGRICULTURE PRODUCTS<br/>Sankalp Enclave, Shop No-7,<br/>100 footi Road, Visharambhag Sangli</p>
+                  <p style={{ margin: '0 0 4px', fontSize: '0.75rem', color: 'rgba(11,60,45,0.7)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>{t('contactPage.headquarters', 'Headquarters')}</p>
+                  <p style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: '#0B3C2D', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{t('contactPage.hqAddress', 'SUNTTEK AGRICULTURE PRODUCTS\nSankalp Enclave, Shop No-7,\n100 footi Road, Visharambhag Sangli')}</p>
                 </div>
               </div>
             </div>
@@ -84,44 +84,44 @@ const ContactPage = () => {
           <div className="contact-form-wrapper">
             
             <div style={{ marginBottom: 24 }}>
-              <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0B3C2D', marginBottom: 6 }}>Send a Message</h2>
-              <p style={{ color: '#64748B', fontSize: '0.9rem' }}>Fill out the form below and we'll be in touch shortly.</p>
+              <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0B3C2D', marginBottom: 6 }}>{t('contactPage.sendMessage', 'Send a Message')}</h2>
+              <p style={{ color: '#64748B', fontSize: '0.9rem' }}>{t('contactPage.formSubtitle', "Fill out the form below and we'll be in touch shortly.")}</p>
             </div>
 
             {submitted ? (
               <div className="success-message">
                 <CheckCircle size={56} color="var(--green-primary)" style={{ margin: '0 auto 20px' }} />
-                <h3 style={{ fontSize: '1.5rem', color: '#0B3C2D', marginBottom: 12, fontWeight: 800 }}>Message Received!</h3>
-                <p style={{ color: '#475569', fontSize: '1rem', margin: '0 0 32px 0', lineHeight: 1.6 }}>Thank you for reaching out to Sunttek Agriculture products. Our team will review your inquiry and get back to you within 24 hours.</p>
+                <h3 style={{ fontSize: '1.5rem', color: '#0B3C2D', marginBottom: 12, fontWeight: 800 }}>{t('contactPage.messageReceived', 'Message Received!')}</h3>
+                <p style={{ color: '#475569', fontSize: '1rem', margin: '0 0 32px 0', lineHeight: 1.6 }}>{t('contactPage.successDesc', 'Thank you for reaching out to Sunttek Agriculture products. Our team will review your inquiry and get back to you within 24 hours.')}</p>
                 <button onClick={() => setSubmitted(false)} className="reset-btn">
-                  Send Another Message <ArrowRight size={14} />
+                  {t('contactPage.sendAnother', 'Send Another Message')} <ArrowRight size={14} />
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Full Name <span style={{ color: 'red' }}>*</span></label>
-                    <input type="text" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="Jane Doe" />
+                    <label>{t('contactPage.fullName', 'Full Name')} <span style={{ color: 'red' }}>*</span></label>
+                    <input type="text" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder={t('contactPage.placeholderName', 'Jane Doe')} />
                   </div>
                   <div className="form-group">
-                    <label>Email Address <span style={{ color: 'red' }}>*</span></label>
-                    <input type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder="jane@example.com" />
+                    <label>{t('contactPage.emailAddress', 'Email Address')} <span style={{ color: 'red' }}>*</span></label>
+                    <input type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder={t('contactPage.placeholderEmail', 'jane@example.com')} />
                   </div>
                 </div>
                 
                 <div className="form-group">
-                  <label>Subject (Optional)</label>
-                  <input type="text" value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} placeholder="e.g. Order #12345 Inquiry" />
+                  <label>{t('contactPage.subject', 'Subject (Optional)')}</label>
+                  <input type="text" value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} placeholder={t('contactPage.placeholderSubject', 'e.g. Order #12345 Inquiry')} />
                 </div>
                 
                 <div className="form-group">
-                  <label>Your Message <span style={{ color: 'red' }}>*</span></label>
-                  <textarea required value={formData.message} onChange={e => setFormData({...formData, message: e.target.value})} rows={3} placeholder="How can we help you today?" />
+                  <label>{t('contactPage.yourMessage', 'Your Message')} <span style={{ color: 'red' }}>*</span></label>
+                  <textarea required value={formData.message} onChange={e => setFormData({...formData, message: e.target.value})} rows={3} placeholder={t('contactPage.placeholderMessage', 'How can we help you today?')} />
                 </div>
                 
                 <button type="submit" className="premium-submit-btn">
-                  Send Message <Send size={16} />
+                  {t('contactPage.submitBtn', 'Send Message')} <Send size={16} />
                 </button>
               </form>
             )}

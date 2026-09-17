@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Leaf, Package, Truck } from 'lucide-react';
+import { useTranslation } from '../../context/LanguageContext';
 
 const defaultDesktopHero = '/images/hero_main.jpg';
 const defaultMobileHero = '/pro_img/Untitled%20design%20(2).png';
@@ -12,6 +13,7 @@ const safeBgUrl = (url, fallback) => {
 };
 
 const HeroSection = () => {
+  const { t, language } = useTranslation();
   const [heroSettings, setHeroSettings] = useState({
     smallTitle: 'Nourishing',
     mainTitle: 'SOIL HEALTH\nFOR HIGHER YIELDS',
@@ -71,13 +73,13 @@ const HeroSection = () => {
         <div className="hero-text-container">
 
           {/* Cursive eyebrow */}
-          <span className="hero-eyebrow">
-            {heroSettings.smallTitle}
+          <span className={`hero-eyebrow ${language !== 'en' ? 'hero-eyebrow-indic' : ''}`}>
+            {language !== 'en' ? t('hero.tagline', heroSettings.smallTitle) : heroSettings.smallTitle}
           </span>
 
           {/* Main heading */}
-          <h1 className="hero-main-title">
-            {heroSettings.mainTitle}
+          <h1 className={`hero-main-title ${language !== 'en' ? 'hero-main-title-indic' : ''}`} style={{ whiteSpace: 'pre-line' }}>
+            {language !== 'en' ? t('hero.title', heroSettings.mainTitle) : heroSettings.mainTitle}
           </h1>
 
           {/* Butterfly divider */}
@@ -88,19 +90,19 @@ const HeroSection = () => {
           </div>
 
           {/* Description */}
-          <p className="hero-description">
-            {heroSettings.description}
+          <p className="hero-description" style={{ whiteSpace: 'pre-line' }}>
+            {language !== 'en' ? t('hero.subtitle', heroSettings.description) : heroSettings.description}
           </p>
 
           {/* Feature Badges */}
           <div className="hero-badge-row">
             {[
-              { icon: <Leaf size={18} />, l1: 'Organic', l2: 'Fertilizers' },
-              { icon: <Package size={18} />, l1: 'Secure', l2: 'Packaging' },
-              { icon: <Truck size={18} />, l1: 'Fast', l2: 'Delivery' },
+              { icon: <Leaf size={18} />, l1: t('hero.badge1_l1', '100% Organic & Safe'), l2: t('hero.badge1_l2', 'Fertilizers & Care') },
+              { icon: <Package size={18} />, l1: t('hero.badge2_l1', '100% Genuine Quality'), l2: t('hero.badge2_l2', 'Lab Tested') },
+              { icon: <Truck size={18} />, l1: t('hero.badge3_l1', 'Free Delivery'), l2: t('hero.badge3_l2', 'On Orders ₹250+') },
             ].map(({ icon, l1, l2 }, index) => (
               <div
-                key={l1}
+                key={index}
                 className="hero-badge"
                 style={{ animationDelay: `${0.2 + (index * 0.15)}s` }}
               >
@@ -120,7 +122,7 @@ const HeroSection = () => {
             to="/collections/fertilizers"
             id="hero-shop-now-btn"
           >
-            <span>{heroSettings.buttonText}</span>
+            <span>{language !== 'en' ? t('hero.shopNow', heroSettings.buttonText) : heroSettings.buttonText}</span>
             <div className="btn-icon-bubble">
               <ChevronRight size={15} strokeWidth={3} />
             </div>
@@ -184,6 +186,17 @@ const HeroSection = () => {
           box-shadow: none !important;
         }
 
+        .hero-eyebrow.hero-eyebrow-indic {
+          font-family: var(--font-primary, system-ui, -apple-system, sans-serif) !important;
+          font-size: clamp(1.2rem, 1.8vw, 1.55rem) !important;
+          font-weight: 800 !important;
+          letter-spacing: 0.08em !important;
+          text-transform: uppercase !important;
+          line-height: 1.35 !important;
+          margin-bottom: 8px !important;
+          color: #0D533C !important;
+        }
+
         .hero-main-title {
           font-family: "Playfair Display", Georgia, serif;
           font-size: clamp(2.15rem, 3.1vw, 3.1rem);
@@ -195,6 +208,14 @@ const HeroSection = () => {
           text-transform: uppercase;
           white-space: pre-line;
           text-shadow: none !important;
+        }
+
+        .hero-main-title.hero-main-title-indic {
+          font-family: var(--font-primary, system-ui, -apple-system, sans-serif) !important;
+          font-size: clamp(1.85rem, 2.8vw, 2.65rem) !important;
+          line-height: 1.28 !important;
+          letter-spacing: 0 !important;
+          margin: 0 0 10px 0 !important;
         }
 
         .hero-butterfly-divider {

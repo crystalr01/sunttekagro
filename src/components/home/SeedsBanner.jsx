@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { useTranslation } from '../../context/LanguageContext';
 
 const SeedsBanner = () => {
+  const { t, language } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
 
@@ -66,13 +68,13 @@ const SeedsBanner = () => {
           }}
         >
           <span style={{ color: '#FF6A00', fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase', fontSize: '0.85rem', display: 'block', marginBottom: 8 }}>
-            Start Your Journey
+            {t('banners.seedsBannerEyebrow', 'Start Your Journey')}
           </span>
           <h2 className="seeds-title" style={{ fontFamily: 'var(--font-display)', color: '#FFFFFF', lineHeight: 1.1, marginBottom: 8, letterSpacing: '-0.02em' }}>
-            Feed your plants the right nutrition.
+            {t('banners.seedsBannerTitle', 'Feed your plants the right nutrition.')}
           </h2>
           <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.9rem', lineHeight: 1.4, marginBottom: 12, maxWidth: 460 }}>
-            Explore our collection of premium fertilizers formulated to provide essential nutrients for vegetables, flowers, fruits, herbs, and other plants. Choose the right nutrition for stronger growth, healthier roots, and better yields.
+            {t('banners.seedsBannerSubtitle', 'Explore our collection of premium fertilizers formulated to provide essential nutrients for vegetables, flowers, fruits, herbs, and other plants. Choose the right nutrition for stronger growth, healthier roots, and better yields.')}
           </p>
           <div className="seeds-btn-desktop">
             <Link 
@@ -91,7 +93,7 @@ const SeedsBanner = () => {
               }}
               className="seeds-btn"
             >
-              Explore Fertilizers <ArrowRight size={20} />
+              {t('banners.shopCollection', 'Explore Fertilizers')} <ArrowRight size={20} />
             </Link>
           </div>
         </div>
@@ -115,16 +117,18 @@ const SeedsBanner = () => {
             className="seeds-img"
             loading="lazy"
           />
-          {/* Shine overlay */}
-          <div className="seeds-img-shine"></div>
+          <div className="seeds-img-shine" />
         </div>
       </div>
 
-      <div className="seeds-btn-mobile">
+      {/* Mobile CTA */}
+      <div className="seeds-btn-mobile" style={{ padding: '0 24px 24px 24px', width: '100%', display: 'none', boxSizing: 'border-box' }}>
         <Link 
           to="/collections/fertilizers" 
           style={{
-            display: 'inline-flex',
+            width: '100%',
+            display: 'flex',
+            justifyContent: 'center',
             alignItems: 'center',
             gap: 12,
             background: '#FF6A00',
@@ -137,7 +141,7 @@ const SeedsBanner = () => {
           }}
           className="seeds-btn"
         >
-          Explore Fertilizers <ArrowRight size={20} />
+          {t('banners.shopCollection', 'Explore Fertilizers')} <ArrowRight size={20} />
         </Link>
       </div>
       <style>{`

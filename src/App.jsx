@@ -5,6 +5,7 @@ import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/layout/Layout';
 import Preloader from './components/ui/Preloader';
@@ -56,6 +57,7 @@ const App = () => (
     <Preloader />
     <BrowserRouter>
       <ScrollToTop />
+    <LanguageProvider>
     <ToastProvider>
       <CartProvider>
         <WishlistProvider>
@@ -122,6 +124,7 @@ const App = () => (
         </WishlistProvider>
       </CartProvider>
     </ToastProvider>
+    </LanguageProvider>
   </BrowserRouter>
   </>
 );

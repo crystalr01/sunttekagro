@@ -1,30 +1,33 @@
 import { useState, useEffect, useRef } from 'react';
 import { Sprout, ShieldCheck, PackageCheck, HeartHandshake } from 'lucide-react';
+import { useTranslation } from '../../context/LanguageContext';
 
-const trustItems = [
+const getTrustItems = (t) => [
   {
     icon: Sprout,
-    title: 'Sourced from Trusted Manufacturers',
-    desc: 'Premium fertilizers sourced from reliable manufacturers and selected for consistent quality and performance.'
+    title: t('trustBadges.step1Title', 'Sourced from Trusted Manufacturers'),
+    desc: t('trustBadges.step1Desc', 'Premium fertilizers sourced from reliable manufacturers and selected for consistent quality and performance.')
   },
   {
     icon: ShieldCheck,
-    title: '3-Step Quality Check',
-    desc: 'Every fertilizer batch is checked for quality, composition, packaging, and shelf life before reaching you.'
+    title: t('trustBadges.step2Title', '3-Step Quality Check'),
+    desc: t('trustBadges.step2Desc', 'Every fertilizer batch is checked for quality, composition, packaging, and shelf life before reaching you.')
   },
   {
     icon: PackageCheck,
-    title: 'Secure & Moisture-Proof Packaging',
-    desc: 'Carefully sealed to protect fertilizers from moisture, contamination, and damage during storage and delivery.'
+    title: t('trustBadges.step3Title', 'Secure & Moisture-Proof Packaging'),
+    desc: t('trustBadges.step3Desc', 'Carefully sealed to protect fertilizers from moisture, contamination, and damage during storage and delivery.')
   },
   {
     icon: HeartHandshake,
-    title: 'Product Quality Guarantee',
-    desc: 'Receive genuine, quality-tested fertilizers packed securely and ready to support healthy crop growth.'
+    title: t('trustBadges.step4Title', 'Product Quality Guarantee'),
+    desc: t('trustBadges.step4Desc', 'Receive genuine, quality-tested fertilizers packed securely and ready to support healthy crop growth.')
   }
 ];
 
 const TrustBadges = () => {
+  const { t } = useTranslation();
+  const trustItems = getTrustItems(t);
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
@@ -90,7 +93,7 @@ const TrustBadges = () => {
             marginBottom: 24,
             boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
           }}>
-            The Journey
+            {t('trustBadges.journeyBadge', 'The Journey')}
           </div>
           
           <h2 style={{ 
@@ -101,14 +104,18 @@ const TrustBadges = () => {
             fontWeight: 500, 
             maxWidth: 900, 
             margin: 0, 
-            lineHeight: 1.2,
+            lineHeight: 1.25,
             letterSpacing: '-0.02em',
           }}>
-            Quality fertilizers, <span style={{ 
+            {t('trustBadges.journeyTitlePart1', 'Quality fertilizers, ')}
+            <span style={{ 
               color: '#475569', // Slate grey
               fontWeight: 700,
               fontStyle: 'italic',
-            }}>carefully selected</span>, and packed to preserve their effectiveness.
+            }}>
+              {t('trustBadges.journeyTitleHighlight', 'carefully selected')}
+            </span>
+            {t('trustBadges.journeyTitlePart2', ', and packed to preserve their effectiveness.')}
           </h2>
         </div>
 

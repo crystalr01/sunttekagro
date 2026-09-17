@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useTranslation } from '../../context/LanguageContext';
 
 const CartDrawer = () => {
+  const { t } = useTranslation();
   const { items, isOpen, setIsOpen, removeFromCart, updateQuantity, totalItems, totalPrice, totalCourierCharges = 0 } = useCart();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -35,8 +37,8 @@ const CartDrawer = () => {
       <div className={`cart-overlay${isOpen ? ' open' : ''}`} onClick={() => setIsOpen(false)} aria-hidden="true" />
       <aside className={`cart-drawer${isOpen ? ' open' : ''}`} aria-label="Shopping cart" role="dialog" aria-modal="true">
         <div className="cart-header">
-          <h2>🛒 Your Cart ({totalItems})</h2>
-          <button className="cart-close" onClick={() => setIsOpen(false)} aria-label="Close cart">
+          <h2>🛒 {t('cart.title', 'Your Cart')} ({totalItems})</h2>
+          <button className="cart-close" onClick={() => setIsOpen(false)} aria-label={t('common.close', 'Close cart')}>
             <X size={20} />
           </button>
         </div>
@@ -63,10 +65,10 @@ const CartDrawer = () => {
           {items.length === 0 ? (
             <div className="cart-empty">
               <div className="cart-empty-icon"></div>
-              <p style={{ fontWeight: 600, color: 'var(--text-dark)', marginTop: 8 }}>Your cart is empty</p>
-              <p style={{ fontSize: '0.84rem' }}>Add some fertilizers and start your garden!</p>
+              <p style={{ fontWeight: 600, color: 'var(--text-dark)', marginTop: 8 }}>{t('cart.emptyCartTitle', 'Your cart is empty')}</p>
+              <p style={{ fontSize: '0.84rem' }}>{t('cart.emptyCartSubtitle', 'Add some fertilizers and start your garden!')}</p>
               <button className="btn btn-primary btn-sm" style={{ marginTop: 16 }} onClick={handleContinueShopping}>
-                Shop Fertilizers
+                {t('cart.startShopping', 'Shop Fertilizers')}
               </button>
             </div>
           ) : (
@@ -118,7 +120,7 @@ const CartDrawer = () => {
                         <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity - 1)} aria-label="Decrease quantity">−</button>
                         <span className="qty-value">{item.quantity}</span>
                         <button className="qty-btn" onClick={() => updateQuantity(item.id, item.variant?.id, item.quantity + 1)} aria-label="Increase quantity">+</button>
-                        <button className="cart-remove" onClick={() => removeFromCart(item.id, item.variant?.id)}>Remove</button>
+                        <button className="cart-remove" onClick={() => removeFromCart(item.id, item.variant?.id)}>{t('common.delete', 'Remove')}</button>
                       </div>
                     )}
                   </div>
@@ -130,23 +132,23 @@ const CartDrawer = () => {
 
         {items.length > 0 && (
           <div className="cart-footer">
-            <div className="cart-summary"><span>Subtotal ({totalItems} items)</span><span>₹{totalPrice}</span></div>
+            <div className="cart-summary"><span>{t('cart.subtotal', 'Subtotal')} ({totalItems} items)</span><span>₹{totalPrice}</span></div>
             {totalCourierCharges > 0 && (
               <div className="cart-summary" style={{ color: '#EA580C' }}>
                 <span>Item Courier Charges</span>
                 <span style={{ fontWeight: 700 }}>+₹{totalCourierCharges}</span>
               </div>
             )}
-            <div className="cart-total"><span>Total</span><span>₹{totalPrice + (totalCourierCharges || 0)}</span></div>
+            <div className="cart-total"><span>{t('cart.total', 'Total')}</span><span>₹{totalPrice + (totalCourierCharges || 0)}</span></div>
             <button className="cart-checkout" id="checkout-btn" onClick={handleProceedToCheckout}>
-              Proceed to Checkout <ArrowRight size={18} />
+              {t('cart.proceedToCheckout', 'Proceed to Checkout')} <ArrowRight size={18} />
             </button>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, fontSize: '0.82rem' }}>
               <Link to="/cart" style={{ color: 'var(--text-medium)', fontWeight: 600 }} onClick={() => setIsOpen(false)}>
-                View Full Cart
+                {t('cart.title', 'View Full Cart')}
               </Link>
               <button onClick={handleContinueShopping} style={{ background: 'none', border: 'none', color: 'var(--green-primary)', fontWeight: 600, cursor: 'pointer' }}>
-                Continue Shopping →
+                {t('cart.continueShopping', 'Continue Shopping →')}
               </button>
             </div>
           </div>

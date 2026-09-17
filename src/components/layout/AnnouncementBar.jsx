@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Calendar } from 'lucide-react';
+import { useTranslation } from '../../context/LanguageContext';
 import InstagramLogo, { INSTAGRAM_URL } from '../ui/InstagramLogo';
 
 const defaultAnnouncements = [
@@ -8,6 +9,7 @@ const defaultAnnouncements = [
 ];
 
 const AnnouncementBar = () => {
+  const { t } = useTranslation();
   const [announcementText, setAnnouncementText] = useState(() => {
     try {
       return localStorage.getItem('Sunttekagro_admin_announcement') || defaultAnnouncements[0].text;
@@ -73,18 +75,20 @@ const AnnouncementBar = () => {
       <div className="marquee-container-all">
         {/* Left */}
         <div className="hide-mobile-announce" style={{ color: '#FFFFFF', fontWeight: 800, letterSpacing: '0.02em' }}>
-          Welcome to Sunttekagro
+          {t('announcement.welcome', 'Welcome to Sunttekagro')}
         </div>
 
         {/* Center */}
         <div style={{ fontWeight: 800, letterSpacing: '0.02em' }}>
           <Link to={defaultAnnouncements[0].href} style={{ color: '#FFFFFF', textDecoration: 'none', fontWeight: 800 }}>
-            {announcementText}
+            {announcementText.includes('Free Shipping') || announcementText.includes('मोफत') || announcementText.includes('मुफ्त') || announcementText.includes('ಉಚಿತ')
+              ? t('announcement.freeShipping', announcementText)
+              : announcementText}
           </Link>
         </div>
 
         <div className="hide-mobile-announce" style={{ display: 'inline-flex', alignItems: 'center', gap: 12, color: '#FFFFFF', fontWeight: 700 }}>
-          <span style={{ color: '#FFFFFF', fontWeight: 700 }}>Need Help? +91 9372219396</span>
+          <span style={{ color: '#FFFFFF', fontWeight: 700 }}>{t('announcement.helpContact', 'Need Help? +91 9372219396')}</span>
           <span style={{ color: '#FFFFFF', opacity: 0.7 }}>|</span>
           <a
             href={INSTAGRAM_URL}

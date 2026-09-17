@@ -4,11 +4,13 @@ import { ShoppingCart, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Truck, C
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../context/LanguageContext';
 import { coupons, validateCoupon, validateCouponWithApi } from '../data/coupons';
 import { defaultOffers, getAdminOffers, validateOffer, validateOfferWithApi, getMatchingOffersForCart } from '../data/offers';
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 
 const CartPage = () => {
+  const { t } = useTranslation();
   const { items, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -240,13 +242,13 @@ const CartPage = () => {
       <div style={{ background: '#FFFFFF', borderBottom: '1px solid #E8F0EC', padding: '16px 0 20px' }}>
         <div className="container">
           <nav className="breadcrumb" aria-label="Breadcrumb" style={{ padding: '0 0 10px', margin: 0 }}>
-            <div className="breadcrumb-item"><Link to="/">Home</Link> <span style={{ color: '#CBD5E0' }}>/</span></div>
-            <div className="breadcrumb-item active" style={{ color: '#FF6A00', fontWeight: 600 }}>Shopping Cart</div>
+            <div className="breadcrumb-item"><Link to="/">{t('nav.home', 'Home')}</Link> <span style={{ color: '#CBD5E0' }}>/</span></div>
+            <div className="breadcrumb-item active" style={{ color: '#FF6A00', fontWeight: 600 }}>{t('cart.title', 'Shopping Cart')}</div>
           </nav>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.6rem, 3.5vw, 2.2rem)', fontWeight: 800, color: '#1E1E1E', margin: 0, lineHeight: 1.15 }}>
-              Shopping Cart 🛒
+              {t('cart.title', 'Shopping Cart')} 🛒
             </h1>
             <span style={{ color: '#FF6A00', fontSize: '0.82rem', fontWeight: 700, background: '#FFF2E6', padding: '4px 14px', borderRadius: 'var(--radius-full)', border: '1px solid #FFE4D6' }}>
               {totalItems} {totalItems === 1 ? 'item' : 'items'}
@@ -260,10 +262,10 @@ const CartPage = () => {
         {items.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '80px 16px', background: 'var(--white)', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-light)' }}>
             <div style={{ fontSize: '5rem', marginBottom: 16 }}></div>
-            <h2 style={{ fontSize: '1.5rem', color: 'var(--text-dark)', marginBottom: 10 }}>Your cart is empty</h2>
-            <p style={{ color: 'var(--text-light)', marginBottom: 28 }}>Explore our wide collection of fertilizers, seeds, and pots!</p>
+            <h2 style={{ fontSize: '1.5rem', color: 'var(--text-dark)', marginBottom: 10 }}>{t('cart.emptyCartTitle', 'Your cart is empty')}</h2>
+            <p style={{ color: 'var(--text-light)', marginBottom: 28 }}>{t('cart.emptyCartSubtitle', 'Explore our wide collection of fertilizers, seeds, and pots!')}</p>
             <Link to="/collections/fertilizers" className="btn btn-primary btn-lg">
-              Shop Fertilizers Now
+              {t('cart.startShopping', 'Shop Fertilizers Now')}
             </Link>
           </div>
         ) : (
@@ -272,10 +274,10 @@ const CartPage = () => {
             <div>
               <div style={{ background: 'var(--white)', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-light)', overflow: 'hidden', marginBottom: 24 }}>
                 <div style={{ padding: '16px 24px', background: 'var(--green-pale)', fontWeight: 700, fontSize: '0.85rem', color: 'var(--green-primary)', display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr', gap: 12 }} className="cart-table-header">
-                  <span>Product</span>
-                  <span>Price</span>
-                  <span>Quantity</span>
-                  <span style={{ textAlign: 'right' }}>Total</span>
+                  <span>{t('cart.item', 'Product')}</span>
+                  <span>{t('cart.price', 'Price')}</span>
+                  <span>{t('cart.qty', 'Quantity')}</span>
+                  <span style={{ textAlign: 'right' }}>{t('cart.total', 'Total')}</span>
                 </div>
 
                 <div style={{ padding: '0 24px' }}>

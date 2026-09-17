@@ -6,6 +6,7 @@ import { getHaversineDistance, geocodeAddress } from '../utils/geoUtils';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { useTranslation } from '../context/LanguageContext';
 
 // Fix Leaflet icon issue in React
 delete L.Icon.Default.prototype._getIconUrl;
@@ -62,6 +63,7 @@ const getAllStores = (storesData) => {
 };
 
 const StorePage = () => {
+  const { t } = useTranslation();
   const [displayStores, setDisplayStores] = useState(defaultStores);
   const [flatStores, setFlatStores] = useState([]);
   
@@ -100,85 +102,90 @@ const StorePage = () => {
           setFlatStores(getAllStores(defaultStores));
         }
       })
-      .catch(() => {
+      .catch(err => {
+        console.error('Failed to fetch stores, fallback to static:', err);
         setFlatStores(getAllStores(defaultStores));
       });
   }, []);
 
-  const handleCalculateDistances = useCallback((locationLat, locationLng, selectedRadius = radius) => {
-    const distances = flatStores.map(store => {
-      const distance = getHaversineDistance(locationLat, locationLng, store.lat, store.lng);
-      return { store, distance };
+  // Fetch address suggestions as user types
+  const handleQueryChange = (val) => {
+    setSearchQuery(val);
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    
+    if (val.trim().length > 2) {
+      searchTimeoutRef.current = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(val)}&countrycodes=in&limit=5`);
+          const data = await res.json();
+          setSuggestions(data);
+          setShowSuggestions(true);
+        } catch (e) {
+          console.error("Suggestion error", e);
+        }
+      }, 400);
+    } else {
+      setSuggestions([]);
+      setShowSuggestions(false);
+    }
+  };
+
+  const handleSelectSuggestion = (suggestion) => {
+    setSearchQuery(suggestion.display_name);
+    setShowSuggestions(false);
+    executeSearch(parseFloat(suggestion.lat), parseFloat(suggestion.lon), suggestion.display_name);
+  };
+
+  const handleSearchSubmit = async (e) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    
+    setShowSuggestions(false);
+    setIsSearching(true);
+
+    try {
+      const geo = await geocodeAddress(searchQuery);
+      if (geo) {
+        executeSearch(geo.lat, geo.lng, geo.displayName);
+      } else {
+        alert("Location not found. Please try another city, locality, or PIN code.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error finding location. Please try again.");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const executeSearch = (lat, lng, address) => {
+    setUserLocation({ lat, lng, address });
+    setMapCenter([lat, lng]);
+    handleCalculateDistances(lat, lng, radius);
+  };
+
+  const handleCalculateDistances = (userLat, userLng, currentRadius) => {
+    const listWithDist = flatStores.map(store => {
+      const dist = getHaversineDistance(userLat, userLng, store.lat, store.lng);
+      return { store, distance: dist };
     });
-    
-    distances.sort((a, b) => a.distance - b.distance);
-    
-    if (selectedRadius === 'all') {
-      setNearbyStores(distances);
+
+    listWithDist.sort((a, b) => a.distance - b.distance);
+
+    if (currentRadius === 'all') {
+      setNearbyStores(listWithDist);
       setNearestOutofRadius(null);
     } else {
-      const withinRadius = distances.filter(d => d.distance <= parseInt(selectedRadius));
-      setNearbyStores(withinRadius);
-      if (withinRadius.length === 0 && distances.length > 0) {
-        setNearestOutofRadius(distances[0]);
+      const radNum = parseFloat(currentRadius);
+      const filtered = listWithDist.filter(item => item.distance <= radNum);
+      setNearbyStores(filtered);
+      
+      if (filtered.length === 0 && listWithDist.length > 0) {
+        setNearestOutofRadius(listWithDist[0]);
       } else {
         setNearestOutofRadius(null);
       }
     }
-    
-    setMapCenter([locationLat, locationLng]);
-  }, [flatStores, radius]);
-
-  // Handle Autocomplete
-  useEffect(() => {
-    if (searchQuery.length < 3) {
-      setSuggestions([]);
-      setShowSuggestions(false);
-      return;
-    }
-    
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    
-    searchTimeoutRef.current = setTimeout(async () => {
-      try {
-        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&countrycodes=in&limit=5`);
-        const data = await response.json();
-        setSuggestions(data);
-        setShowSuggestions(true);
-      } catch (err) {
-        console.error("Autocomplete failed:", err);
-      }
-    }, 500);
-    
-    return () => clearTimeout(searchTimeoutRef.current);
-  }, [searchQuery]);
-
-  const handleSelectSuggestion = (suggestion) => {
-    const lat = parseFloat(suggestion.lat);
-    const lng = parseFloat(suggestion.lon);
-    setSearchQuery(suggestion.display_name.split(',')[0]);
-    setShowSuggestions(false);
-    setUserLocation({ lat, lng, address: suggestion.display_name });
-    handleCalculateDistances(lat, lng);
-  };
-
-  const handleSearchSubmit = async (e) => {
-    if (e) e.preventDefault();
-    if (!searchQuery) {
-      alert("Please enter an address or use your current location.");
-      return;
-    }
-    setIsSearching(true);
-    setShowSuggestions(false);
-    
-    const result = await geocodeAddress(searchQuery);
-    if (result) {
-      setUserLocation(result);
-      handleCalculateDistances(result.lat, result.lng);
-    } else {
-      alert("Unable to find location. Please try another address.");
-    }
-    setIsSearching(false);
   };
 
   const handleUseMyLocation = () => {
@@ -186,18 +193,26 @@ const StorePage = () => {
       alert("Geolocation is not supported by your browser");
       return;
     }
+
     setIsSearching(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-        setUserLocation({ lat, lng, address: 'Your Current Location' });
-        setSearchQuery('Current Location');
-        handleCalculateDistances(lat, lng);
-        setIsSearching(false);
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+          const data = await res.json();
+          const addr = data.display_name || "Your Current Location";
+          setSearchQuery(addr);
+          executeSearch(latitude, longitude, addr);
+        } catch (e) {
+          executeSearch(latitude, longitude, "Your Current Location");
+        } finally {
+          setIsSearching(false);
+        }
       },
-      () => {
-        alert("Unable to retrieve your location. Please check your permissions.");
+      (err) => {
+        console.error(err);
+        alert(t('storePage.locationError', "Unable to retrieve your location. Please check your permissions."));
         setIsSearching(false);
       }
     );
@@ -225,11 +240,11 @@ const StorePage = () => {
         <div className="store-card-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div className="store-status-badge" style={{ background: isOpen ? '#ECFDF5' : '#FEF2F2', color: isOpen ? '#059669' : '#DC2626' }}>
-              {isOpen && <span className="pulse-dot"></span>} {isOpen ? 'Open Now' : 'Closed'}
+              {isOpen && <span className="pulse-dot"></span>} {isOpen ? t('storePage.openNow', 'Open Now') : t('storePage.closed', 'Closed')}
             </div>
             {distance !== undefined && (
               <div className="distance-badge">
-                📍 {distance.toFixed(1)} km away
+                📍 {t('storePage.kmAway', '{distance} km away', { distance: distance.toFixed(1) })}
               </div>
             )}
           </div>
@@ -238,13 +253,13 @@ const StorePage = () => {
           </div>
         </div>
         
-        <h3 className="store-card-title">{`Sunttek Agriculture products — ${store.name}`}</h3>
+        <h3 className="store-card-title">{`${t('storePage.titleHighlight', 'Sunttek Agriculture products')} — ${store.name}`}</h3>
         <p className="store-card-address">{store.address}</p>
         
         <div className="store-card-meta">
           <div className="meta-item">
             <Clock size={14} color="#64748B" /> 
-            <span>{store.hours} {isOpen && <span style={{ color: '#059669', fontSize: '0.75rem', marginLeft: 4 }}>• Closes at 9 PM</span>}</span>
+            <span>{store.hours} {isOpen && <span style={{ color: '#059669', fontSize: '0.75rem', marginLeft: 4 }}>{t('storePage.closesAt', '• Closes at 9 PM')}</span>}</span>
           </div>
           <div className="meta-item">
             <Phone size={14} color="#64748B" /> 
@@ -254,7 +269,7 @@ const StorePage = () => {
         
         <div className="store-card-footer" style={{ display: 'flex', gap: 10 }}>
           <a href={`https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`} target="_blank" rel="noopener noreferrer" className="btn-get-directions" style={{ flex: 1 }}>
-            <Navigation size={16} /> Get Directions
+            <Navigation size={16} /> {t('storePage.getDirections', 'Get Directions')}
           </a>
           <a href={`tel:${store.phone.replace(/[^0-9+]/g, '')}`} className="btn-get-directions" style={{ width: 44, padding: 0, background: '#F8FAFC', borderColor: '#E2E8F0', color: '#0F172A' }}>
             <Phone size={16} />
@@ -292,10 +307,10 @@ const StorePage = () => {
         <div style={{ position: 'relative', zIndex: 2, textAlign: 'left', color: '#FFF', padding: '0 24px 0 clamp(24px, 8vw, 120px)', maxWidth: 800, opacity: 0, animation: 'revealText 1s cubic-bezier(0.25, 1, 0.5, 1) 0.2s forwards' }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', padding: '6px 14px', borderRadius: 999, color: '#FFF', fontSize: '0.8rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 24, border: '1px solid rgba(255,255,255,0.2)' }}>
-              <MapPin size={16} /> Store Locator
+              <MapPin size={16} /> {t('storePage.badge', 'Store Locator')}
             </div>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3.5rem)', fontWeight: 800, color: '#FFF', lineHeight: 1.1, marginBottom: 24, letterSpacing: '-0.02em', textShadow: '0 4px 24px rgba(0,0,0,0.4)' }}>
-              Find Your Nearest <span style={{ color: '#FF6A00' }}>Sunttek Agriculture products</span>
+              {t('storePage.title', 'Find Your Nearest')} <span style={{ color: '#FF6A00' }}>{t('storePage.titleHighlight', 'Sunttek Agriculture products')}</span>
             </h1>
             
             <div className="store-search-box">
@@ -303,9 +318,9 @@ const StorePage = () => {
                 <Search size={20} color="#94A3B8" className="search-icon" />
                 <input 
                   type="text"
-                  placeholder="Enter your address, area, city, or PIN code"
+                  placeholder={t('storePage.placeholder', 'Enter your address, area, city, or PIN code')}
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => handleQueryChange(e.target.value)}
                   className="store-search-input"
                 />
                 
@@ -320,23 +335,23 @@ const StorePage = () => {
                   </div>
                 )}
                 
-                <button type="button" onClick={handleUseMyLocation} className="btn-use-location" title="Use My Location">
+                <button type="button" onClick={handleUseMyLocation} className="btn-use-location" title={t('storePage.useMyLocation', 'Use My Location')}>
                   <Crosshair size={18} />
-                  <span className="hide-mobile">Use My Location</span>
+                  <span className="hide-mobile">{t('storePage.useMyLocation', 'Use My Location')}</span>
                 </button>
                 <button type="submit" className="btn-search-submit" disabled={isSearching}>
-                  {isSearching ? <Loader2 size={18} className="spin" /> : 'Search'}
+                  {isSearching ? <Loader2 size={18} className="spin" /> : t('storePage.search', 'Search')}
                 </button>
               </form>
               
               <div className="search-filters">
-                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#475569' }}>Search Radius:</label>
+                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#475569' }}>{t('storePage.searchRadius', 'Search Radius:')}</label>
                 <select value={radius} onChange={handleRadiusChange} className="radius-select">
-                  <option value="5">Within 5 km</option>
-                  <option value="10">Within 10 km</option>
-                  <option value="20">Within 20 km</option>
-                  <option value="50">Within 50 km</option>
-                  <option value="all">All Stores</option>
+                  <option value="5">{t('storePage.within5km', 'Within 5 km')}</option>
+                  <option value="10">{t('storePage.within10km', 'Within 10 km')}</option>
+                  <option value="20">{t('storePage.within20km', 'Within 20 km')}</option>
+                  <option value="50">{t('storePage.within50km', 'Within 50 km')}</option>
+                  <option value="all">{t('storePage.allStores', 'All Stores')}</option>
                 </select>
               </div>
             </div>
@@ -354,24 +369,24 @@ const StorePage = () => {
             {isSearching ? (
               <div style={{ padding: 60, textAlign: 'center', background: '#FFF', borderRadius: 24, border: '1px solid #E2E8F0' }}>
                 <Loader2 size={40} color="#10B981" className="spin" style={{ margin: '0 auto 16px' }} />
-                <h3 style={{ fontSize: '1.2rem', color: '#0F172A', marginBottom: 8 }}>Finding stores near you...</h3>
-                <p style={{ color: '#64748B' }}>Searching locations and calculating distances.</p>
+                <h3 style={{ fontSize: '1.2rem', color: '#0F172A', marginBottom: 8 }}>{t('storePage.findingStores', 'Finding stores near you...')}</h3>
+                <p style={{ color: '#64748B' }}>{t('storePage.searchingLocations', 'Searching locations and calculating distances.')}</p>
               </div>
             ) : userLocation ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-                  <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>Search Results</h2>
-                  <span style={{ fontSize: '0.9rem', color: '#64748B' }}>{nearbyStores.length} stores found</span>
+                  <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>{t('storePage.searchResults', 'Search Results')}</h2>
+                  <span style={{ fontSize: '0.9rem', color: '#64748B' }}>{t('storePage.storesFound', '{count} stores found', { count: nearbyStores.length })}</span>
                 </div>
                 
                 {nearbyStores.length > 0 ? (
                   <>
-                    <h3 className="section-subtitle" style={{ color: '#10B981' }}>★ Nearest Store</h3>
+                    <h3 className="section-subtitle" style={{ color: '#10B981' }}>{t('storePage.nearestStore', '★ Nearest Store')}</h3>
                     {renderStoreCard(nearbyStores[0], true)}
                     
                     {nearbyStores.length > 1 && (
                       <>
-                        <h3 className="section-subtitle" style={{ marginTop: 32 }}>Other Nearby Stores</h3>
+                        <h3 className="section-subtitle" style={{ marginTop: 32 }}>{t('storePage.otherStores', 'Other Nearby Stores')}</h3>
                         <div className="other-stores-grid">
                           {nearbyStores.slice(1).map(item => renderStoreCard(item))}
                         </div>
@@ -381,16 +396,16 @@ const StorePage = () => {
                 ) : (
                   <div className="no-stores-message">
                     <div style={{ fontSize: '3rem', marginBottom: 16 }}>🥺</div>
-                    <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A', marginBottom: 8 }}>Sorry!</h2>
-                    <p style={{ color: '#475569', marginBottom: 24 }}>We currently don't have a store within {radius}km of your location.</p>
+                    <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A', marginBottom: 8 }}>{t('storePage.sorry', 'Sorry!')}</h2>
+                    <p style={{ color: '#475569', marginBottom: 24 }}>{t('storePage.noStoresNearby', "We currently don't have a store within {radius}km of your location.", { radius })}</p>
                     <div style={{ background: '#F1F5F9', padding: 16, borderRadius: 12, display: 'inline-block', marginBottom: 24 }}>
-                      <span style={{ fontSize: '0.85rem', color: '#64748B', display: 'block', marginBottom: 4 }}>Your searched location:</span>
+                      <span style={{ fontSize: '0.85rem', color: '#64748B', display: 'block', marginBottom: 4 }}>{t('storePage.searchedLocation', 'Your searched location:')}</span>
                       <strong style={{ color: '#0F172A' }}>{userLocation.address}</strong>
                     </div>
                     
                     {nearestOutofRadius && (
                       <div style={{ textAlign: 'left', width: '100%' }}>
-                        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: 16 }}>The closest store to you is:</h3>
+                        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: 16 }}>{t('storePage.closestStore', 'The closest store to you is:')}</h3>
                         {renderStoreCard(nearestOutofRadius)}
                       </div>
                     )}
@@ -400,7 +415,7 @@ const StorePage = () => {
             ) : (
               // Default view when no search has occurred
               <div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: 20 }}>Popular Locations</h2>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: 20 }}>{t('storePage.popularLocations', 'Popular Locations')}</h2>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                   {flatStores.slice(0, 4).map(store => renderStoreCard({ store }))}
                 </div>
@@ -422,7 +437,7 @@ const StorePage = () => {
                 {userLocation && (
                   <Marker position={[userLocation.lat, userLocation.lng]} icon={userIcon}>
                     <Popup>
-                      <strong>Your Location</strong><br/>
+                      <strong>{t('storePage.currentLocation', 'Your Location')}</strong><br/>
                       {userLocation.address}
                     </Popup>
                   </Marker>
@@ -432,10 +447,10 @@ const StorePage = () => {
                 {(userLocation ? nearbyStores.map(n => n.store) : flatStores).map((store, i) => (
                   <Marker key={i} position={[store.lat, store.lng]} icon={storeIcon}>
                     <Popup>
-                      <strong style={{ fontSize: '1.1rem', color: '#0F172A' }}>Sunttek Agriculture products {store.name}</strong><br/>
+                      <strong style={{ fontSize: '1.1rem', color: '#0F172A' }}>{t('storePage.titleHighlight', 'Sunttek Agriculture products')} {store.name}</strong><br/>
                       <span style={{ color: '#64748B', fontSize: '0.85rem' }}>{store.address}</span><br/><br/>
                       <a href={`https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', background: '#10B981', color: '#fff', padding: '4px 12px', borderRadius: 4, textDecoration: 'none', fontWeight: 600, fontSize: '0.8rem' }}>
-                        Get Directions
+                        {t('storePage.getDirections', 'Get Directions')}
                       </a>
                     </Popup>
                   </Marker>

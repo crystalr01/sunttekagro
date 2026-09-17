@@ -4,10 +4,12 @@ import { Heart, ShoppingCart, Eye, ShoppingBag } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../../context/ToastContext';
+import { useTranslation } from '../../context/LanguageContext';
 import StarRating from './StarRating';
 import QuickViewModal from './QuickViewModal';
 
 const ProductCard = ({ product, showAddToCart = true }) => {
+  const { t } = useTranslation();
   const { addToCart } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { showToast } = useToast();
@@ -249,7 +251,7 @@ const ProductCard = ({ product, showAddToCart = true }) => {
                       boxShadow: '0 4px 12px rgba(255,106,0,0.25)'
                     }}
                   >
-                    Coming Soon 🚀
+                    {t('common.loading', 'Coming Soon 🚀')}
                   </div>
                 ) : (
                   <div
@@ -269,7 +271,7 @@ const ProductCard = ({ product, showAddToCart = true }) => {
                     }}
                     className="view-product-btn"
                   >
-                    <span className="view-product-text" style={{ whiteSpace: 'nowrap' }}>View Product</span>
+                    <span className="view-product-text" style={{ whiteSpace: 'nowrap' }}>{t('common.shopNow', 'View Product')}</span>
                     <ShoppingBag size={16} className="view-product-icon" />
                   </div>
                 )

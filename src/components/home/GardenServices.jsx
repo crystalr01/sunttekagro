@@ -1,8 +1,10 @@
-﻿import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CloudSun, Home, Trees, Wrench } from 'lucide-react';
+import { useTranslation } from '../../context/LanguageContext';
 
 const GardenServices = () => {
+  const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
 
@@ -34,27 +36,27 @@ const GardenServices = () => {
   const services = [
     {
       icon: CloudSun,
-      name: 'Organic Fertilizers',
-      desc: 'Naturally enriched fertilizers that improve soil health, promote healthy root development, and support sustainable crop growth.',
-      price: 'Starting ₹499'
+      name: t('gardenServices.s1Name', 'Organic Fertilizers'),
+      desc: t('gardenServices.s1Desc', 'Naturally enriched fertilizers that improve soil health, promote healthy root development, and support sustainable crop growth.'),
+      price: `${t('gardenServices.startingAt', 'Starting')} ₹499`
     },
     {
       icon: Home,
-      name: 'Micronutrient Fertilizers',
-      desc: 'Specialized micronutrient solutions supplying essential nutrients like Zinc, Boron, Iron, Manganese, Copper, and more.',
-      price: 'Starting ₹299'
+      name: t('gardenServices.s2Name', 'Micronutrient Fertilizers'),
+      desc: t('gardenServices.s2Desc', 'Specialized micronutrient solutions supplying essential nutrients like Zinc, Boron, Iron, Manganese, Copper, and more.'),
+      price: `${t('gardenServices.startingAt', 'Starting')} ₹299`
     },
     {
       icon: Trees,
-      name: 'Root & Growth Boosters',
-      desc: 'Advanced fertilizer solutions formulated to strengthen roots, improve nutrient absorption, and encourage vigorous fertilizer growth.',
-      price: 'Starting ₹399'
+      name: t('gardenServices.s3Name', 'Root & Growth Boosters'),
+      desc: t('gardenServices.s3Desc', 'Advanced fertilizer solutions formulated to strengthen roots, improve nutrient absorption, and encourage vigorous fertilizer growth.'),
+      price: `${t('gardenServices.startingAt', 'Starting')} ₹399`
     },
     {
       icon: Wrench,
-      name: 'Crop-Specific Fertilizers',
-      desc: 'Nutrition solutions suitable for vegetables, fruits, grains, gardens, and other crops for better growth and productivity.',
-      price: 'Starting ₹349'
+      name: t('gardenServices.s4Name', 'Crop-Specific Fertilizers'),
+      desc: t('gardenServices.s4Desc', 'Nutrition solutions suitable for vegetables, fruits, grains, gardens, and other crops for better growth and productivity.'),
+      price: `${t('gardenServices.startingAt', 'Starting')} ₹349`
     }
   ];
 
@@ -98,13 +100,13 @@ const GardenServices = () => {
           style={{ textAlign: 'center', marginBottom: 32, width: '100%', padding: '0 clamp(24px, 4vw, 64px)', boxSizing: 'border-box', opacity: 0 }}
         >
           <span style={{ color: '#FFB800', fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase', fontSize: '0.85rem', display: 'block', marginBottom: 12 }}>
-            ✨ Fertilizer Solutions
+            ✨ {t('gardenServices.badge', 'Fertilizer Solutions')}
           </span>
           <h2 className="garden-services-title" style={{ fontFamily: 'var(--font-display)', color: '#FFFFFF', lineHeight: 1.1, marginBottom: 16, letterSpacing: '-0.02em' }}>
-            Power Your Crops with Better Fertilizer.
+            {t('gardenServices.title', 'Power Your Crops with Better Fertilizer.')}
           </h2>
           <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: '1.05rem', lineHeight: 1.5 }}>
-            High-quality fertilizers and crop nutrition solutions designed to improve fertilizer growth, soil health, yield, and overall crop performance.
+            {t('gardenServices.desc', 'High-quality fertilizers and crop nutrition solutions designed to improve fertilizer growth, soil health, yield, and overall crop performance.')}
           </p>
         </div>
 
@@ -163,7 +165,7 @@ const GardenServices = () => {
             }}
             className="garden-immersive-btn"
           >
-            Explore Fertilizers <ArrowRight size={20} strokeWidth={2.5} />
+            {t('gardenServices.exploreProducts', 'Explore Fertilizers')} <ArrowRight size={20} strokeWidth={2.5} />
           </Link>
         </div>
 

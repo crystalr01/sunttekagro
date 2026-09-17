@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Star } from 'lucide-react';
 import { testimonials } from '../../data/testimonials';
+import { useTranslation } from '../../context/LanguageContext';
 
 const Testimonials = () => {
+  const { t: translate } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
 
   // Auto-play the cinematic slider
@@ -50,12 +52,12 @@ const Testimonials = () => {
           <div className="animate-slide-right delay-100" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
             <div style={{ width: 40, height: 2, background: '#FFB800' }} />
             <span style={{ fontSize: '0.85rem', fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#FFB800' }}>
-              Real Stories
+              {translate('testimonials.badge', 'Real Stories')}
             </span>
           </div>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', margin: 0, color: '#FFF', letterSpacing: '-0.02em' }}>
-            <span className="animate-slide-right delay-200" style={{ color: '#E8612C', fontStyle: 'italic', display: 'inline-block' }}>10000+</span><br/>
-            <span className="animate-slide-right delay-300" style={{ display: 'inline-block' }}>happy customers</span>
+            <span className="animate-slide-right delay-200" style={{ color: '#E8612C', fontStyle: 'italic', display: 'inline-block' }}>{translate('testimonials.count', '10000+')}</span><br/>
+            <span className="animate-slide-right delay-300" style={{ display: 'inline-block' }}>{translate('testimonials.subtitle', 'happy customers')}</span>
           </h2>
         </div>
 

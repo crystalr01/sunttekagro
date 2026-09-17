@@ -4,6 +4,8 @@ import { ShoppingCart, Search, User, Heart, ChevronDown, Menu, X, Leaf, Shopping
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from '../../context/LanguageContext';
+import LanguageSelector from '../ui/LanguageSelector';
 import { navigationData } from '../../data/navigation';
 import PlantFinderModal from '../ui/PlantFinderModal';
 import InstagramLogo, { INSTAGRAM_URL } from '../ui/InstagramLogo';
@@ -20,7 +22,27 @@ const getNavIcon = (label) => {
   return <Circle size={16} />;
 };
 
+const translateNavLabel = (label, t) => {
+  if (!label) return '';
+  const l = label.toLowerCase();
+  if (l === 'home') return t('nav.home', 'Home');
+  if (l === 'fertilizers') return t('nav.fertilizers', 'Fertilizers');
+  if (l.includes('best') || l.includes('seller')) return t('nav.bestsellers', 'Best Sellers');
+  if (l.includes('offer') || l.includes('combo') || l.includes('sale')) return t('nav.offers', 'Offers & Combos');
+  if (l.includes('store') || l.includes('locate')) return t('nav.storeLocator', 'Store Locator');
+  if (l.includes('our store')) return t('nav.ourStores', 'Our Stores');
+  if (l.includes('story') || l.includes('about')) return t('nav.aboutUs', 'Our Story');
+  if (l.includes('blog')) return t('nav.blogs', 'Blogs');
+  if (l.includes('track')) return t('nav.trackOrder', 'Track Order');
+  if (l.includes('garden')) return t('nav.gardenServices', 'Garden Services');
+  if (l.includes('gifting')) return t('nav.corporateGifting', 'Corporate Gifting');
+  if (l.includes('order')) return t('nav.myOrders', 'My Orders');
+  if (l.includes('wishlist')) return t('nav.wishlist', 'Wishlist');
+  return label;
+};
+
 const Header = ({ onSearchOpen }) => {
+  const { t } = useTranslation();
   const { totalItems, toggleCart } = useCart();
   const { items: wishlistItems } = useWishlist();
   const { user, logout } = useAuth();
@@ -134,7 +156,7 @@ const Header = ({ onSearchOpen }) => {
               }}>
                 <input
                   type="text"
-                  placeholder="Search for fertilizers, pots, seeds & more..."
+                  placeholder={t('header.searchPlaceholder', 'Search for fertilizers, nutrients, seeds & more...')}
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   style={{
@@ -163,15 +185,20 @@ const Header = ({ onSearchOpen }) => {
                     cursor: 'pointer',
                     transition: 'background 0.2s'
                   }}
-                  aria-label="Search"
+                  aria-label={t('common.search', 'Search')}
                 >
                   <Search size={18} />
                 </button>
               </div>
             </form>
 
-            {/* Utility Icons (Login / Register + Wishlist + Cart) */}
-            <div className="header-utilities" style={{ display: 'flex', alignItems: 'center', gap: 18, flexShrink: 0 }}>
+            {/* Utility Icons (Language + Login / Register + Wishlist + Cart) */}
+            <div className="header-utilities" style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
+
+              {/* Desktop Language Selector */}
+              <div className="hide-on-mobile">
+                <LanguageSelector variant="header" />
+              </div>
 
               <div className="mobile-group-top" style={{ display: 'contents' }}>
                 {user ? (
@@ -182,7 +209,7 @@ const Header = ({ onSearchOpen }) => {
                       style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
                     >
                       <User size={18} />
-                      <span className="hide-on-mobile">Hi, {user.name ? user.name.split(' ')[0] : 'User'}</span>
+                      <span className="hide-on-mobile">{t('header.hiUser', { name: user.name ? user.name.split(' ')[0] : 'User' })}</span>
                     </button>
 
                     {profileDropdownOpen && (
@@ -213,7 +240,7 @@ const Header = ({ onSearchOpen }) => {
                             onMouseEnter={(e) => e.currentTarget.style.background = '#F8FAFC'}
                             onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                           >
-                            <User size={16} /> My Profile
+                            <User size={16} /> {t('header.myProfile', 'My Profile')}
                           </Link>
                           <div style={{ height: '1px', background: '#EEF2F6' }}></div>
                           <button
@@ -222,7 +249,7 @@ const Header = ({ onSearchOpen }) => {
                             onMouseEnter={(e) => e.currentTarget.style.background = '#FEF2F2'}
                             onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                           >
-                            <LogOut size={16} /> Logout
+                            <LogOut size={16} /> {t('header.logout', 'Logout')}
                           </button>
                         </div>
                       </>
@@ -231,7 +258,7 @@ const Header = ({ onSearchOpen }) => {
                 ) : (
                   <Link className="header-login-btn header-user" to="/account/login">
                     <User size={18} />
-                    <span className="hide-on-mobile">Login / Register</span>
+                    <span className="hide-on-mobile">{t('header.loginRegister', 'Login / Register')}</span>
                   </Link>
                 )}
 
@@ -300,7 +327,7 @@ const Header = ({ onSearchOpen }) => {
                   id="header-cart-btn"
                 >
                   <ShoppingBag size={18} color="var(--green-primary)" />
-                  <span className="hide-on-mobile" style={{ color: 'var(--text-dark)' }}>Cart</span>
+                  <span className="hide-on-mobile" style={{ color: 'var(--text-dark)' }}>{t('header.cart', 'Cart')}</span>
                   <span className="cart-badge" style={{ background: 'var(--green-primary)', color: 'var(--white)', fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: 10 }}>
                     {totalItems}
                   </span>
@@ -331,7 +358,7 @@ const Header = ({ onSearchOpen }) => {
                       onClick={() => setActiveDropdown(null)}
                     >
                       {getNavIcon(item.label)}
-                      <span>{item.label}</span>
+                      <span>{translateNavLabel(item.label, t)}</span>
                       <ChevronDown size={14} style={{ opacity: 0.5, marginLeft: -4 }} />
                     </Link>
                     <div
@@ -362,7 +389,7 @@ const Header = ({ onSearchOpen }) => {
                     className={`cat-nav-link ${activeDropdown === idx || (location.pathname.startsWith(item.href) && item.href !== '/') || location.pathname === item.href ? 'active-tab' : ''}`}
                   >
                     {getNavIcon(item.label)}
-                    <span>{item.label}</span>
+                    <span>{translateNavLabel(item.label, t)}</span>
                   </Link>
                 )}
               </div>
@@ -405,7 +432,7 @@ const Header = ({ onSearchOpen }) => {
           </Link>
           <button
             onClick={() => setMobileOpen(false)}
-            aria-label="Close menu"
+            aria-label={t('common.close', 'Close menu')}
             style={{
               width: 36,
               height: 36,
@@ -424,8 +451,13 @@ const Header = ({ onSearchOpen }) => {
           </button>
         </div>
 
+        {/* Mobile Language Selector */}
+        <div style={{ padding: '8px 16px 0 16px' }}>
+          <LanguageSelector variant="mobile" />
+        </div>
+
         {/* User Status Card Header */}
-        <div style={{ padding: '16px 16px 8px 16px' }}>
+        <div style={{ padding: '12px 16px 8px 16px' }}>
           {user ? (
             <div style={{
               background: 'linear-gradient(135deg, #0B3C2D 0%, #16523C 100%)',
@@ -445,10 +477,10 @@ const Header = ({ onSearchOpen }) => {
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <Link to="/profile" onClick={() => setMobileOpen(false)} style={{ flex: 1, background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', color: '#FFF', padding: '8px 12px', borderRadius: 10, fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none', textAlign: 'center', border: '1px solid rgba(255,255,255,0.2)' }}>
-                  My Account
+                  {t('header.myProfile', 'My Profile')}
                 </Link>
                 <button onClick={() => { logout(); setMobileOpen(false); }} style={{ background: '#FEF2F2', color: '#DC2626', border: 'none', padding: '8px 12px', borderRadius: 10, fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <LogOut size={14} /> Logout
+                  <LogOut size={14} /> {t('header.logout', 'Logout')}
                 </button>
               </div>
             </div>
@@ -460,8 +492,8 @@ const Header = ({ onSearchOpen }) => {
               color: '#FFFFFF',
               boxShadow: '0 8px 20px rgba(11, 71, 54, 0.2)'
             }}>
-              <span style={{ fontSize: '0.74rem', color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 800 }}>Welcome to Sunttekagro</span>
-              <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '4px 0 10px 0', color: '#FFF' }}>Shop Quality Fertilizers</h4>
+              <span style={{ fontSize: '0.74rem', color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 800 }}>{t('announcement.welcome', 'Welcome to Sunttekagro')}</span>
+              <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '4px 0 10px 0', color: '#FFF' }}>{t('hero.title', 'Shop Quality Fertilizers')}</h4>
               <Link
                 to="/account/login"
                 onClick={() => setMobileOpen(false)}
@@ -479,7 +511,7 @@ const Header = ({ onSearchOpen }) => {
                   boxShadow: '0 4px 12px rgba(255,106,0,0.3)'
                 }}
               >
-                <User size={16} /> Login / Register
+                <User size={16} /> {t('header.loginRegister', 'Login / Register')}
               </Link>
             </div>
           )}
@@ -489,7 +521,7 @@ const Header = ({ onSearchOpen }) => {
         <div style={{ padding: '8px 16px 20px 16px', flex: 1, overflowY: 'auto' }}>
 
           <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#94A3B8', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12, paddingLeft: 8 }}>
-            Main Menu
+            {t('nav.home', 'Main Menu')}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -516,7 +548,7 @@ const Header = ({ onSearchOpen }) => {
                         <div style={{ width: 34, height: 34, borderRadius: 10, background: '#F0FDF4', color: '#0B3C2D', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           {getNavIcon(item.label)}
                         </div>
-                        <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1E293B' }}>{item.label}</span>
+                        <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1E293B' }}>{translateNavLabel(item.label, t)}</span>
                       </div>
                       <ChevronDown size={18} style={{ transform: expandedMobileMenu === idx ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease', color: '#FF6A00' }} />
                     </div>
@@ -541,7 +573,7 @@ const Header = ({ onSearchOpen }) => {
                         <div style={{ width: 34, height: 34, borderRadius: 10, background: isActive ? '#FF6A00' : '#F0FDF4', color: isActive ? '#FFFFFF' : '#0B3C2D', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: isActive ? '0 4px 10px rgba(255,106,0,0.25)' : 'none' }}>
                           {getNavIcon(item.label)}
                         </div>
-                        <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>{item.label}</span>
+                        <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>{translateNavLabel(item.label, t)}</span>
                       </div>
                       <ChevronRight size={16} style={{ color: isActive ? '#FF6A00' : '#CBD5E1' }} />
                     </Link>

@@ -1,30 +1,34 @@
 import { useState } from 'react';
 import { Plus, Mail, CheckCircle } from 'lucide-react';
 import { apiFetch } from '../../api/axios';
-const faqs = [
+import { useTranslation } from '../../context/LanguageContext';
+
+const getFaqs = (t) => [
   {
-    q: 'How often should I use fertilizer?',
-    a: "It depends on the type of fertilizer and the crop. Generally, water-soluble fertilizers are used every 2-4 weeks during the growing season, while slow-release granular options can last 3-6 months. Always check the instructions on the package."
+    q: t('faqSection.faq1Q', 'How often should I use fertilizer?'),
+    a: t('faqSection.faq1A', "It depends on the type of fertilizer and the crop. Generally, water-soluble fertilizers are used every 2-4 weeks during the growing season, while slow-release granular options can last 3-6 months. Always check the instructions on the package.")
   },
   {
-    q: 'Are your fertilizers safe for pets and livestock?',
-    a: "Our organic fertilizers are 100% natural and generally safe. However, we recommend keeping all fertilizers out of reach of children and animals, and always watering the soil thoroughly after application."
+    q: t('faqSection.faq2Q', 'Are your fertilizers safe for pets and livestock?'),
+    a: t('faqSection.faq2A', "Our organic fertilizers are 100% natural and generally safe. However, we recommend keeping all fertilizers out of reach of children and animals, and always watering the soil thoroughly after application.")
   },
   {
-    q: 'What is the difference between organic and synthetic fertilizers?',
-    a: "Organic fertilizers release nutrients slowly as they break down, improving soil structure over time. Synthetic fertilizers provide an immediate nutrient boost but can degrade soil health and harm beneficial microbes if overused."
+    q: t('faqSection.faq3Q', 'What is the difference between organic and synthetic fertilizers?'),
+    a: t('faqSection.faq3A', "Organic fertilizers release nutrients slowly as they break down, improving soil structure over time. Synthetic fertilizers provide an immediate nutrient boost but can degrade soil health and harm beneficial microbes if overused.")
   },
   {
-    q: 'Can I use the same fertilizer for all my crops?',
-    a: "While an all-purpose balanced fertilizer works well for many crops, some crops benefit greatly from specialized formulas tailored to their specific needs."
+    q: t('faqSection.faq4Q', 'Can I use the same fertilizer for all my crops?'),
+    a: t('faqSection.faq4A', "While an all-purpose balanced fertilizer works well for many crops, some crops benefit greatly from specialized formulas tailored to their specific needs.")
   },
   {
-    q: 'How should I store organic fertilizers?',
-    a: "Store your fertilizers in a cool, dry place away from direct sunlight and moisture. Ensure the bags or containers are tightly sealed to maintain their effectiveness and prevent clumping."
+    q: t('faqSection.faq5Q', 'How should I store organic fertilizers?'),
+    a: t('faqSection.faq5A', "Store your fertilizers in a cool, dry place away from direct sunlight and moisture. Ensure the bags or containers are tightly sealed to maintain their effectiveness and prevent clumping.")
   }
 ];
 
 const FAQSection = () => {
+  const { t } = useTranslation();
+  const faqs = getFaqs(t);
   const [openIndex, setOpenIndex] = useState(null);
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -83,17 +87,17 @@ const FAQSection = () => {
             <div style={{ position: 'absolute', top: 0, right: 0, width: '100%', height: '100%', background: 'radial-gradient(circle at top right, rgba(232, 97, 44, 0.15) 0%, transparent 60%)', zIndex: 0 }} />
             
             <div style={{ position: 'relative', zIndex: 1 }}>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 3vw, 2.5rem)', margin: '0 0 16px 0', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
-                Join the<br/>Community.
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 3vw, 2.5rem)', margin: '0 0 16px 0', lineHeight: 1.15, letterSpacing: '-0.02em', whiteSpace: 'pre-line' }}>
+                {t('faqSection.joinCommunity', 'Join the\nCommunity.')}
               </h2>
               <p style={{ color: '#A0B3A8', fontSize: '1.05rem', lineHeight: 1.6, marginBottom: 32 }}>
-                Get weekly expert fertilizer care tips, exclusive deals, and seasonal guides delivered straight to your inbox.
+                {t('faqSection.newsletterDesc', 'Get weekly expert fertilizer care tips, exclusive deals, and seasonal guides delivered straight to your inbox.')}
               </p>
 
               {submitted ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 16, padding: '16px 20px', color: '#FFF', fontWeight: 600 }}>
                   <CheckCircle size={24} color="#FFB800" />
-                  You're in! Welcome to the Sunttekagro family.
+                  {t('faqSection.subscribedSuccess', "You're in! Welcome to the Sunttekagro family.")}
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -101,7 +105,7 @@ const FAQSection = () => {
                     <Mail size={18} color="#8A9E92" style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)' }} />
                     <input
                       type="email"
-                      placeholder="Enter your email address"
+                      placeholder={t('newsletter.placeholder', 'Enter your email address')}
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       required
@@ -136,11 +140,11 @@ const FAQSection = () => {
                     onMouseEnter={e => { if(!loading) e.currentTarget.style.background = '#d95321' }}
                     onMouseLeave={e => { if(!loading) e.currentTarget.style.background = '#E8612C' }}
                   >
-                    {loading ? 'Subscribing...' : 'Subscribe'}
+                    {loading ? t('faqSection.subscribing', 'Subscribing...') : t('faqSection.subscribeBtn', 'Subscribe')}
                   </button>
                   {error && <p style={{ fontSize: '0.8rem', color: '#ff4d4f', textAlign: 'center', margin: '4px 0 0 0' }}>{error}</p>}
                   <p style={{ fontSize: '0.8rem', color: '#6A7D72', textAlign: 'center', margin: '8px 0 0 0' }}>
-                    No spam ever. Unsubscribe anytime.
+                    {t('faqSection.noSpam', 'No spam ever. Unsubscribe anytime.')}
                   </p>
                 </form>
               )}
@@ -150,8 +154,8 @@ const FAQSection = () => {
           {/* Right: FAQ Accordion */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ marginBottom: 20 }}>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem, 3vw, 2.4rem)', margin: '0 0 4px 0', color: '#1A1A1A', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
-                Frequently Asked<br/>Questions.
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem, 3vw, 2.4rem)', margin: '0 0 4px 0', color: '#1A1A1A', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
+                {t('faqSection.badge', 'Frequently Asked')}<br/>{t('faqSection.title', 'Questions.')}
               </h2>
             </div>
 

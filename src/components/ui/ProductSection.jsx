@@ -1,9 +1,21 @@
 import { useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from '../../context/LanguageContext';
 import ProductCard from './ProductCard';
 
+const translateSectionTitle = (title, t) => {
+  if (!title) return '';
+  const l = title.toLowerCase();
+  if (l.includes('beginner')) return t('sections.beginnerFriendly', title);
+  if (l.includes('most loved') || l.includes('best seller')) return t('sections.mostLoved', title);
+  if (l.includes('new arrival')) return t('sections.newArrivals', title);
+  if (l.includes('featured')) return t('sections.featuredProducts', title);
+  return title;
+};
+
 const ProductSection = ({ title, subtitle, products = [], viewAllHref, sectionClass = '' }) => {
+  const { t } = useTranslation();
   const scrollRef = useRef(null);
 
   const scroll = (dir) => {
@@ -19,12 +31,12 @@ const ProductSection = ({ title, subtitle, products = [], viewAllHref, sectionCl
       <div className="container">
         <div className="section-header">
           <div>
-            <h2 className="section-title">{title}</h2>
+            <h2 className="section-title">{translateSectionTitle(title, t)}</h2>
             {subtitle && <p className="section-subtitle">{subtitle}</p>}
           </div>
           {viewAllHref && (
             <Link to={viewAllHref} className="view-all-link" aria-label={`View all ${title}`}>
-              View all <ChevronRight size={16} />
+              {t('common.viewAll', 'View all')} <ChevronRight size={16} />
             </Link>
           )}
         </div>
@@ -94,6 +106,7 @@ const ProductSection = ({ title, subtitle, products = [], viewAllHref, sectionCl
 
 // Full 8-product section
 export const ProductSectionFull = ({ title, subtitle, products = [], viewAllHref, bg }) => {
+  const { t } = useTranslation();
   return (
     <section className="product-section product-section-full" style={{
       ...(bg ? { background: bg } : {}),
@@ -113,13 +126,13 @@ export const ProductSectionFull = ({ title, subtitle, products = [], viewAllHref
               letterSpacing: '-0.01em',
               textAlign: 'left'
             }}>
-              {title}
+              {translateSectionTitle(title, t)}
             </h2>
             {subtitle && <p className="section-subtitle">{subtitle}</p>}
           </div>
           {viewAllHref && (
             <Link to={viewAllHref} className="view-all-link">
-              View all <ChevronRight size={16} />
+              {t('common.viewAll', 'View all')} <ChevronRight size={16} />
             </Link>
           )}
         </div>

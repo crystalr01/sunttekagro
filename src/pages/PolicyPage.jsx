@@ -1,7 +1,9 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Download, ShieldCheck, FileText, CheckCircle } from 'lucide-react';
+import { useTranslation } from '../context/LanguageContext';
 
 const PolicyPage = () => {
+  const { t } = useTranslation();
   const [policies, setPolicies] = useState([]);
 
   const getDownloadName = (policy) => {
@@ -33,27 +35,27 @@ const PolicyPage = () => {
               <ShieldCheck size={24} />
             </div>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, color: '#0B3C2D', marginBottom: 8 }}>
-              Store Policies
+              {t('policiesHub.title', 'Store Policies')}
             </h1>
             <p style={{ fontSize: '1rem', color: '#475569', maxWidth: 650, margin: '0 auto', lineHeight: 1.5 }}>
-              Transparency is our priority. Browse and download our official store policies, including shipping, returns, and refunds.
+              {t('policiesHub.subtitle', 'Transparency is our priority. Browse and download our official store policies, including shipping, returns, and refunds.')}
             </p>
           </div>
 
           <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #E8F0EC', padding: '24px', boxShadow: '0 10px 40px rgba(0,0,0,0.03)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid #E8F0EC', paddingBottom: 16, marginBottom: 20 }}>
               <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0B3C2D', display: 'flex', alignItems: 'center', gap: 10, margin: 0 }}>
-                <FileText size={20} color="var(--green-primary)" /> Legal Documents
+                <FileText size={20} color="var(--green-primary)" /> {t('policiesHub.legalDocs', 'Legal Documents')}
               </h2>
               <div style={{ background: 'var(--green-pale)', color: 'var(--green-primary)', padding: '4px 12px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 800 }}>
-                {policies.length} Policies
+                {t('policiesHub.policiesCount', '{count} Policies', { count: policies.length })}
               </div>
             </div>
             
             {policies.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '60px 20px', background: '#F8FAFC', borderRadius: 12, border: '1px dashed #CBD5E1' }}>
-                <p style={{ color: '#64748B', margin: 0, fontWeight: 500, fontSize: '1.1rem' }}>No policies available right now.</p>
-                <p style={{ color: '#94A3B8', marginTop: 8, fontSize: '0.9rem' }}>Please check back later.</p>
+                <p style={{ color: '#64748B', margin: 0, fontWeight: 500, fontSize: '1.1rem' }}>{t('policiesHub.noPolicies', 'No policies available right now.')}</p>
+                <p style={{ color: '#94A3B8', marginTop: 8, fontSize: '0.9rem' }}>{t('policiesHub.checkBack', 'Please check back later.')}</p>
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
@@ -68,7 +70,7 @@ const PolicyPage = () => {
                       <p style={{ fontSize: '0.85rem', color: '#64748B', marginBottom: 12, flex: 1, lineHeight: 1.5 }}>{policy.description}</p>
                       
                       <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.7rem', color: '#94A3B8', fontWeight: 600 }}><CheckCircle size={12} color="var(--green-primary)" /> Verified Official</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.7rem', color: '#94A3B8', fontWeight: 600 }}><CheckCircle size={12} color="var(--green-primary)" /> {t('policiesHub.verifiedOfficial', 'Verified Official')}</span>
                       </div>
 
                       <a 
@@ -79,7 +81,7 @@ const PolicyPage = () => {
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'var(--green-pale)', color: 'var(--green-primary)', padding: '12px 20px', borderRadius: 10, textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', transition: 'all 0.2s', border: '1px solid transparent' }}
                         className="download-btn"
                       >
-                        <Download size={18} /> Download Policy
+                        <Download size={18} /> {t('policiesHub.downloadPolicy', 'Download Policy')}
                       </a>
                     </div>
                   </div>

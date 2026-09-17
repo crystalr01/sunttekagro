@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Truck, Clock, MapPin, AlertCircle, CheckCircle, Package, Phone, Mail } from 'lucide-react';
+import { useTranslation } from '../context/LanguageContext';
+import { shippingPolicyContent } from '../i18n/policyContent';
 
 const Section = ({ title, children }) => (
   <div style={{ marginBottom: 36 }}>
@@ -23,7 +25,17 @@ const InfoCard = ({ icon, title, value, sub }) => (
 );
 
 const ShippingPolicyPage = () => {
+  const { language } = useTranslation();
+  const c = shippingPolicyContent[language] || shippingPolicyContent.en;
+
   useEffect(() => { window.scrollTo(0, 0); }, []);
+
+  const statIcons = [
+    <Clock size={22} color="#10523C" />,
+    <Truck size={22} color="#10523C" />,
+    <MapPin size={22} color="#10523C" />,
+    <Package size={22} color="#10523C" />
+  ];
 
   return (
     <div style={{ background: '#FAFDF8', minHeight: '80vh', paddingBottom: 60 }}>
@@ -32,44 +44,37 @@ const ShippingPolicyPage = () => {
         <div style={{ width: 64, height: 64, background: 'rgba(255,255,255,0.12)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
           <Truck size={30} color="#fff" />
         </div>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 800, margin: '0 0 12px' }}>Shipping Policy</h1>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 800, margin: '0 0 12px' }}>{c.heroTitle}</h1>
         <p style={{ fontSize: '1.05rem', color: 'rgba(255,255,255,0.75)', maxWidth: 580, margin: '0 auto', lineHeight: 1.6 }}>
-          Fast, safe, and reliable delivery of organic fertilizers across India. Last updated: September 2026.
+          {c.heroSubtitle}
         </p>
       </div>
 
       <div className="container" style={{ padding: '48px var(--container-padding)', maxWidth: 880, margin: '0 auto' }}>
         {/* Quick Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 48 }}>
-          <InfoCard icon={<Clock size={22} color="#10523C" />} title="Processing Time" value="1–2 Business Days" sub="Orders placed before 2 PM IST" />
-          <InfoCard icon={<Truck size={22} color="#10523C" />} title="Standard Delivery" value="5–7 Business Days" sub="Pan India (most pincodes)" />
-          <InfoCard icon={<MapPin size={22} color="#10523C" />} title="Express Delivery" value="2–3 Business Days" sub="Available for select cities" />
-          <InfoCard icon={<Package size={22} color="#10523C" />} title="Free Shipping" value="Orders ₹999+" sub="Standard delivery included" />
+          {c.stats.map((st, idx) => (
+            <InfoCard key={idx} icon={statIcons[idx]} title={st.title} value={st.value} sub={st.sub} />
+          ))}
         </div>
 
-        <Section title="1. Order Processing">
-          <p>All orders are processed within <strong>1–2 business days</strong> after payment confirmation (Monday to Saturday, excluding public holidays). Orders placed on Sundays or public holidays will be processed on the next business day.</p>
-          <p style={{ marginTop: 12 }}>You will receive an <strong>order confirmation email and SMS</strong> immediately after placing your order, and a separate <strong>shipping confirmation with tracking details</strong> once your order is dispatched from our warehouse in Sangli, Maharashtra.</p>
+        <Section title={c.sections.s1}>
+          <p>{c.sections.s1P1}</p>
+          <p style={{ marginTop: 12 }}>{c.sections.s1P2}</p>
         </Section>
 
-        <Section title="2. Delivery Timelines">
+        <Section title={c.sections.s2}>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.92rem' }}>
               <thead>
                 <tr style={{ background: '#E8F5E9' }}>
-                  <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 700, color: '#0B3C2D', borderRadius: '8px 0 0 8px' }}>Delivery Type</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 700, color: '#0B3C2D' }}>Estimated Time</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 700, color: '#0B3C2D' }}>Shipping Charge</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 700, color: '#0B3C2D', borderRadius: '0 8px 8px 0' }}>Coverage</th>
+                  {c.tableHeaders.map((th, i) => (
+                    <th key={i} style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 700, color: '#0B3C2D', borderRadius: i === 0 ? '8px 0 0 8px' : i === c.tableHeaders.length - 1 ? '0 8px 8px 0' : 0 }}>{th}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {[
-                  ['Standard Shipping', '5–7 Business Days', 'FREE on orders ₹999+', 'Pan India'],
-                  ['Standard Shipping (below ₹999)', '5–7 Business Days', '₹60 flat', 'Pan India'],
-                  ['Express Shipping', '2–3 Business Days', '₹120 flat', 'Metro & Tier-1 cities'],
-                  ['Remote Area Delivery', '7–14 Business Days', '₹100–₹200 depending on location', 'Remote pincodes'],
-                ].map(([type, time, charge, coverage], i) => (
+                {c.tableRows.map(([type, time, charge, coverage], i) => (
                   <tr key={i} style={{ background: i % 2 === 0 ? '#fff' : '#F9FBF9', borderBottom: '1px solid #E8F0EC' }}>
                     <td style={{ padding: '12px 16px', fontWeight: 600, color: '#1A1A1A' }}>{type}</td>
                     <td style={{ padding: '12px 16px', color: '#374151' }}>{time}</td>
@@ -80,16 +85,13 @@ const ShippingPolicyPage = () => {
               </tbody>
             </table>
           </div>
-          <p style={{ marginTop: 14, fontSize: '0.85rem', color: '#6B7280' }}>* Delivery timelines are estimates and may vary during peak seasons, festivals, or due to circumstances beyond our control such as extreme weather or courier disruptions.</p>
+          <p style={{ marginTop: 14, fontSize: '0.85rem', color: '#6B7280' }}>{c.tableNote}</p>
         </Section>
 
-        <Section title="3. Packaging">
-          <p>All Sunttek Agriculture Products are packaged with care to ensure they arrive in perfect condition:</p>
+        <Section title={c.sections.s3}>
+          <p>{c.sections.s3P1}</p>
           <ul style={{ paddingLeft: 20, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {['Fertilizer bags are sealed in heavy-duty moisture-resistant outer packaging to prevent leakage or contamination during transit.',
-              'Liquid products are double-sealed and wrapped in bubble wrap before boxing.',
-              'All packages are clearly labelled with handling instructions.',
-              'We use recyclable and eco-friendly packaging materials wherever possible, in line with our commitment to sustainability.'].map((item, i) => (
+            {c.packagingList.map((item, i) => (
               <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                 <CheckCircle size={16} color="#10523C" style={{ flexShrink: 0, marginTop: 3 }} />
                 <span>{item}</span>
@@ -98,26 +100,27 @@ const ShippingPolicyPage = () => {
           </ul>
         </Section>
 
-        <Section title="4. Tracking Your Order">
-          <p>Once your order is shipped, you will receive an SMS and email with your <strong>AWB tracking number</strong> and a direct link to track your shipment on the courier's website. You can also track your order by visiting <Link to="/account/orders" style={{ color: '#10523C', fontWeight: 700 }}>My Orders</Link> in your account dashboard.</p>
-          <p style={{ marginTop: 12 }}>We partner with reputed courier companies including <strong>Delhivery, DTDC, Blue Dart, and India Post</strong> to ensure reliable delivery across all serviceable pincodes in India.</p>
+        <Section title={c.sections.s4}>
+          <p>{c.sections.s4P1}</p>
+          <p style={{ marginTop: 12 }}>{c.sections.s4P2}</p>
         </Section>
 
-        <Section title="5. Undeliverable Shipments">
-          <p>If a package cannot be delivered due to an incorrect or incomplete address, recipient unavailability after multiple attempts, or refusal to accept delivery — the package will be returned to our warehouse. In such cases:</p>
+        <Section title={c.sections.s5}>
+          <p>{c.sections.s5P1}</p>
           <ul style={{ paddingLeft: 20, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <li style={{ display: 'flex', gap: 10 }}><AlertCircle size={16} color="#E8612C" style={{ flexShrink: 0, marginTop: 3 }} /><span>We will contact you to confirm the correct address and re-ship at an additional shipping charge.</span></li>
-            <li style={{ display: 'flex', gap: 10 }}><AlertCircle size={16} color="#E8612C" style={{ flexShrink: 0, marginTop: 3 }} /><span>If you choose not to re-ship, we will issue a store credit for the product value minus the original shipping cost.</span></li>
+            {c.undeliverableList.map((item, i) => (
+              <li key={i} style={{ display: 'flex', gap: 10 }}><AlertCircle size={16} color="#E8612C" style={{ flexShrink: 0, marginTop: 3 }} /><span>{item}</span></li>
+            ))}
           </ul>
         </Section>
 
-        <Section title="6. Damaged or Missing Items">
-          <p>If your order arrives damaged or items are missing from your package, please <strong>contact us within 48 hours of delivery</strong> with photographs of the damaged packaging and products. We will arrange a free replacement or full refund as applicable.</p>
-          <p style={{ marginTop: 10 }}>Please do not discard the original packaging until the issue is resolved, as it may be required for the courier's damage claim process.</p>
+        <Section title={c.sections.s6}>
+          <p>{c.sections.s6P1}</p>
+          <p style={{ marginTop: 10 }}>{c.sections.s6P2}</p>
         </Section>
 
-        <Section title="7. Contact Us">
-          <p>For any shipping-related queries, reach us at:</p>
+        <Section title={c.sections.s7}>
+          <p>{c.sections.s7P1}</p>
           <div style={{ display: 'flex', gap: 16, marginTop: 14, flexWrap: 'wrap' }}>
             <a href="tel:+919372219396" style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#E8F5E9', color: '#0B3C2D', padding: '10px 20px', borderRadius: 10, textDecoration: 'none', fontWeight: 700 }}>
               <Phone size={16} /> +91 9372219396

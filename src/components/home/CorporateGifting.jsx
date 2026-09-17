@@ -1,19 +1,21 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, Tag } from 'lucide-react';
-
-const categories = [
-  { name: 'NPK Fertilizers', href: '/collections/fertilizers' },
-  { name: 'Organic Fertilizers', href: '/collections/fertilizers' },
-  { name: 'Water-Soluble', href: '/collections/fertilizers' },
-  { name: 'Soil Conditioners', href: '/collections/fertilizers' },
-  { name: 'Micronutrients', href: '/collections/fertilizers' },
-  { name: 'Bio Fertilizers', href: '/collections/fertilizers' },
-];
+import { useTranslation } from '../../context/LanguageContext';
 
 const CorporateGifting = () => {
+  const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
+
+  const categories = [
+    { name: t('corporateGifting.catNpk', 'NPK Fertilizers'), href: '/collections/fertilizers' },
+    { name: t('corporateGifting.catOrganic', 'Organic Fertilizers'), href: '/collections/fertilizers' },
+    { name: t('corporateGifting.catWaterSoluble', 'Water-Soluble'), href: '/collections/fertilizers' },
+    { name: t('corporateGifting.catSoilConditioners', 'Soil Conditioners'), href: '/collections/fertilizers' },
+    { name: t('corporateGifting.catMicronutrients', 'Micronutrients'), href: '/collections/fertilizers' },
+    { name: t('corporateGifting.catBioFertilizers', 'Bio Fertilizers'), href: '/collections/fertilizers' },
+  ];
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -51,10 +53,10 @@ const CorporateGifting = () => {
         {/* Mobile-only Header (shown above photo on mobile/tablet) */}
         <div className="corp-mobile-header">
           <span className="corp-eyebrow">
-            <Sparkles size={14} /> Fertilizer Collection
+            <Sparkles size={14} /> {t('corporateGifting.eyebrow', 'Fertilizer Collection')}
           </span>
           <h2 className="corp-title">
-            Complete nutrition for healthier crops &amp; higher yields.
+            {t('corporateGifting.title', 'Complete nutrition for healthier crops & higher yields.')}
           </h2>
         </div>
 
@@ -77,17 +79,15 @@ const CorporateGifting = () => {
           {/* Desktop Header */}
           <div className="corp-desktop-header">
             <span className="corp-eyebrow">
-              <Sparkles size={15} /> Fertilizer Collection
+              <Sparkles size={15} /> {t('corporateGifting.eyebrow', 'Fertilizer Collection')}
             </span>
             <h2 className="corp-title">
-              Complete nutrition for healthier crops &amp; higher yields.
+              {t('corporateGifting.title', 'Complete nutrition for healthier crops & higher yields.')}
             </h2>
           </div>
 
           <p className="corp-description">
-            Scientifically formulated plant food for vegetables, fruits, flowers, and broadacre crops. 
-            From active root stimulants and organic bio-fertilizers to balanced NPK and essential micronutrients — 
-            give your plants the nutrition they need to thrive.
+            {t('corporateGifting.desc', 'Scientifically formulated plant food for vegetables, fruits, flowers, and broadacre crops. From active root stimulants and organic bio-fertilizers to balanced NPK and essential micronutrients — give your plants the nutrition they need to thrive.')}
           </p>
 
           {/* Interactive Category Chips */}
@@ -105,7 +105,7 @@ const CorporateGifting = () => {
               to="/collections/fertilizers" 
               className="corp-category-more"
             >
-              + View All
+              {t('corporateGifting.viewAll', '+ View All')}
             </Link>
           </div>
 
@@ -115,14 +115,14 @@ const CorporateGifting = () => {
               to="/collections/fertilizers"
               className="corp-primary-btn"
             >
-              Shop Fertilizers <ArrowRight size={17} strokeWidth={2.5} />
+              {t('corporateGifting.shopFertilizers', 'Shop Fertilizers')} <ArrowRight size={17} strokeWidth={2.5} />
             </Link>
 
             <Link
               to="/pages/offers"
               className="corp-secondary-btn"
             >
-              <Tag size={16} /> Special Offers
+              <Tag size={16} /> {t('corporateGifting.specialOffers', 'Special Offers')}
             </Link>
           </div>
 

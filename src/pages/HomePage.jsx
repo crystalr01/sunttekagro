@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../api/axios';
+import { useTranslation } from '../context/LanguageContext';
 import HeroSection from '../components/home/HeroSection';
 import CategoryGrid from '../components/home/CategoryGrid';
 import OfferBanner from '../components/home/OfferBanner';
@@ -17,6 +18,7 @@ import NewsletterSection from '../components/home/NewsletterSection';
 import { ProductSectionFull } from '../components/ui/ProductSection';
 
 const HomePage = () => {
+  const { t } = useTranslation();
   const [products, setProducts] = useState([]);
 
   useEffect(() => {
@@ -73,7 +75,7 @@ const HomePage = () => {
 
       {/* 4. Beginner-Friendly Products */}
       <ProductSectionFull
-        title="Beginner-Friendly Fertilizers"
+        title={t('sections.beginnerFriendly', 'Beginner-Friendly Fertilizers')}
         products={beginnerProducts.length > 0 ? beginnerProducts : products}
         viewAllHref="/collections/beginner-friendly-fertilizers"
         bg="#FAF7F2"
@@ -84,7 +86,7 @@ const HomePage = () => {
 
       {/* 6. Most Loved */}
       {/* <ProductSectionFull
-        title="Most Loved Fertilizers"
+        title={t('sections.mostLoved', 'Most Loved Fertilizers')}
         products={mostLoved}
         viewAllHref="/collections/best-sellers"
       /> */}
@@ -94,7 +96,7 @@ const HomePage = () => {
 
       {/* 7. New Arrivals */}
       <ProductSectionFull
-        title="New Arrivals"
+        title={t('sections.newArrivals', 'New Arrivals')}
         products={newArrivals}
         viewAllHref="/collections/new-arrivals"
       />

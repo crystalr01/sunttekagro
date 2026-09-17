@@ -4,10 +4,11 @@ import { load } from '@cashfreepayments/cashfree-js';
 import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check, MessageSquare, KeyRound, RefreshCw, User, Gift } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../context/LanguageContext';
 import { validateCoupon, validateCouponWithApi, incrementCouponUsage } from '../data/coupons';
 import { defaultOffers, getAdminOffers, validateOffer, validateOfferWithApi, getMatchingOffersForCart } from '../data/offers';
 import OrderSuccessModal from '../components/ui/OrderSuccessModal';
-import { useAuth } from '../context/AuthContext';
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 import { State, City } from 'country-state-city';
 import Select from 'react-select';
@@ -100,6 +101,7 @@ const customSelectStyles = {
 };
 
 const CheckoutPage = () => {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const { items, totalPrice, totalItems, clearCart, updateQuantity } = useCart();
   const { user, token, loading: authLoading } = useAuth();
@@ -1041,8 +1043,8 @@ const CheckoutPage = () => {
             type="button"
           >
             <span className="step-badge">1</span>
-            <span className="step-text-full">Shipping Address</span>
-            <span className="step-text-short">Address</span>
+            <span className="step-text-full">{t('checkout.step1', 'Shipping Address')}</span>
+            <span className="step-text-short">{t('checkout.addressLine1', 'Address')}</span>
           </button>
           <button
             className={`checkout-step-tab ${step === 2 ? 'active' : ''}`}
@@ -1050,8 +1052,8 @@ const CheckoutPage = () => {
             type="button"
           >
             <span className="step-badge">2</span>
-            <span className="step-text-full">Payment Method</span>
-            <span className="step-text-short">Payment</span>
+            <span className="step-text-full">{t('checkout.step2', 'Payment Method')}</span>
+            <span className="step-text-short">{t('checkout.paymentOnline', 'Payment')}</span>
           </button>
         </div>
 
@@ -1063,7 +1065,7 @@ const CheckoutPage = () => {
             {step === 1 && (
               <div className="checkout-card">
                 <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-dark)', marginBottom: 20 }}>
-                  Contact & Shipping Address
+                  {t('checkout.step1', 'Contact & Shipping Address')}
                 </h2>
 
                 <form onSubmit={(e) => { e.preventDefault(); setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>

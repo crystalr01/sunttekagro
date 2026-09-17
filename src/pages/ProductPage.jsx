@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../context/LanguageContext';
 import StarRating from '../components/ui/StarRating';
 import ProductCard from '../components/ui/ProductCard';
 import PincodeChecker from '../components/ui/PincodeChecker';
@@ -77,6 +78,7 @@ const ProductPage = () => {
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { showToast } = useToast();
   const { user, token } = useAuth();
+  const { t } = useTranslation();
 
   const queryParams = new URLSearchParams(location.search);
   const isReviewMode = queryParams.get('review') === 'true';
@@ -576,7 +578,7 @@ const ProductPage = () => {
                   id="product-add-to-cart-btn"
                 >
                   <ShoppingCart size={18} color={added ? '#FFFFFF' : '#0B3C2D'} />
-                  {added ? '✓ Added' : 'Add to Cart'}
+                  {added ? '✓ Added' : t('product.addToCart', 'Add to Cart')}
                 </button>
 
                 {/* Buy Now */}
@@ -603,7 +605,7 @@ const ProductPage = () => {
                   id="product-buy-now-btn"
                 >
                   <Zap size={18} fill="#FFFFFF" color="#FFFFFF" />
-                  Buy Now
+                  {t('product.buyNow', 'Buy Now')}
                 </button>
               </div>
             )}
@@ -636,17 +638,22 @@ const ProductPage = () => {
               {/* Tabs */}
               <div className="product-tabs">
                 <div className="product-tab-list" role="tablist">
-                  {tabs.map(tab => (
-                    <button
-                      key={tab}
-                      className={`product-tab${activeTab === tab ? ' active' : ''}`}
-                      role="tab"
-                      aria-selected={activeTab === tab}
-                      onClick={() => setActiveTab(tab)}
-                    >
-                      {tab}
-                    </button>
-                  ))}
+                  {tabs.map(tab => {
+                    const label = tab === 'Description' ? t('product.description', 'Description')
+                      : tab === 'Care Guide' ? t('product.howToUse', 'Care Guide')
+                      : t('product.customerReviews', 'Reviews');
+                    return (
+                      <button
+                        key={tab}
+                        className={`product-tab${activeTab === tab ? ' active' : ''}`}
+                        role="tab"
+                        aria-selected={activeTab === tab}
+                        onClick={() => setActiveTab(tab)}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

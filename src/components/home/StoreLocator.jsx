@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, ArrowUpRight, Clock, Phone, Navigation } from 'lucide-react';
+import { useTranslation } from '../../context/LanguageContext';
 import { apiFetch } from '../../api/axios';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
@@ -51,6 +52,7 @@ const defaultStoreData = {
 };
 
 const StoreLocator = () => {
+  const { t } = useTranslation();
   const [store, setStore] = useState(defaultStoreData);
 
   useEffect(() => {
@@ -110,7 +112,7 @@ const StoreLocator = () => {
         {/* Header Text Section */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: '36px' }}>
           <span style={{ color: '#0B4736', fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase', fontSize: '0.85rem', marginBottom: 8 }}>
-            Our Physical Store
+            {t('storeLocator.badge', 'Our Physical Store')}
           </span>
           <h2 style={{ 
             fontFamily: 'var(--font-display)', 
@@ -120,10 +122,10 @@ const StoreLocator = () => {
             lineHeight: 1.1,
             letterSpacing: '-0.02em'
           }}>
-            Visit Our Store
+            {t('storeLocator.title', 'Visit Our Store')}
           </h2>
           <p style={{ fontSize: '1rem', color: '#4A5D54', margin: '0', lineHeight: 1.6, maxWidth: 620 }}>
-            Visit our flagship fertilizer & agriculture store in Sangli for expert farming advice, genuine products, and specialized guidance.
+            {t('storeLocator.desc', 'Visit our flagship fertilizer & agriculture store in Sangli for expert farming advice, genuine products, and specialized guidance.')}
           </p>
         </div>
 
@@ -140,7 +142,7 @@ const StoreLocator = () => {
                 className="store-card-image"
                 loading="lazy"
               />
-              <span className="store-badge">Flagship Store</span>
+              <span className="store-badge">{t('nav.ourStores', 'Flagship Store')}</span>
             </div>
 
             <div style={{ padding: '28px 24px', display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -174,14 +176,14 @@ const StoreLocator = () => {
                   rel="noopener noreferrer"
                   className="store-action-btn store-btn-primary"
                 >
-                  <Navigation size={17} /> Get Directions <ArrowUpRight size={16} />
+                  <Navigation size={17} /> {t('storeLocator.directions', 'Get Directions')} <ArrowUpRight size={16} />
                 </a>
 
                 <Link
                   to="/stores"
                   className="store-action-btn store-btn-secondary"
                 >
-                  View All Stores
+                  {t('storeLocator.allStores', 'View All Stores')}
                 </Link>
               </div>
             </div>
