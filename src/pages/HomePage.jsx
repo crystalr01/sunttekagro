@@ -69,7 +69,7 @@ const HomePage = () => {
       {/* <CategoryGrid /> */}
 
       {/* 3. Offer Banner */}
-      <OfferBanner />
+      {/* <OfferBanner /> */}
 
       {/* 4. Beginner-Friendly Products */}
       <ProductSectionFull
