@@ -66,9 +66,10 @@ export default {
   },
   announcement: {
     welcome: 'सनटेक ॲग्रो मध्ये आपले स्वागत आहे',
-    freeShipping: '🚚 ₹२५० वरील ऑर्डर्सवर मोफत डिलिव्हरी',
+    freeShipping: '₹२५० वरील ऑर्डर्सवर मोफत डिलिव्हरी',
     helpContact: 'मदत हवी आहे? +९१ ९३७२२१९३९६',
     needHelp: 'मदत हवी आहे?',
+    shopNow: 'आत्ता खरेदी करा',
   },
   hero: {
     tagline: 'सकस पोषण',

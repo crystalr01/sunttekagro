@@ -483,7 +483,7 @@ const AdminPage = () => {
     }
   };
   const [announcementText, setAnnouncementText] = useState(() => {
-    return localStorage.getItem('Sunttekagro_admin_announcement') || '🚚 Free Shipping on Orders Above ₹250';
+    return localStorage.getItem('Sunttekagro_admin_announcement') || 'Free Shipping on Orders Above ₹250';
   });
 
   const [chargesSettings, setChargesSettings] = useState(() => getSiteChargesSettings());
@@ -2960,7 +2960,7 @@ const AdminPage = () => {
                 value={announcementText}
                 onChange={(e) => setAnnouncementText(e.target.value)}
                 style={{ width: '100%', padding: '10px', border: '1px solid var(--border-light)', borderRadius: 8, fontSize: '0.85rem', minHeight: 60, fontFamily: 'inherit', background: '#FFF' }}
-                placeholder="Enter announcement text (e.g. 🚚 Free Shipping on Orders Above ₹250)"
+                placeholder="Enter announcement text (e.g. Free Shipping on Orders Above ₹250)"
               />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, flexWrap: 'wrap', gap: 6 }}>
                 <p style={{ fontSize: '0.7rem', color: 'var(--text-light)', margin: 0 }}>This text is displayed at the very top of the website on every page.</p>

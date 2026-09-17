@@ -66,9 +66,10 @@ export default {
   },
   announcement: {
     welcome: 'ಸನ್‌ಟೆಕ್ ಆಗ್ರೋಗೆ ಸುಸ್ವಾಗತ',
-    freeShipping: '🚚 ₹೨೫೦ ಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಉಚಿತ ವಿತರಣೆ',
+    freeShipping: '₹೨೫೦ ಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಉಚಿತ ವಿತರಣೆ',
     helpContact: 'ಸಹಾಯ ಬೇಕೇ? +91 9372219396',
     needHelp: 'ಸಹಾಯ ಬೇಕೇ?',
+    shopNow: 'ಈಗ ಖರೀದಿಸಿ',
   },
   hero: {
     tagline: 'ಶುದ್ಧ ಪೋಷಣೆ',

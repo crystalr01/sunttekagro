@@ -66,9 +66,10 @@ export default {
   },
   announcement: {
     welcome: 'Welcome to Sunttekagro',
-    freeShipping: '🚚 Free Shipping on Orders Above ₹250',
+    freeShipping: 'Free Shipping on Orders Above ₹250',
     helpContact: 'Need Help? +91 9372219396',
     needHelp: 'Need Help?',
+    shopNow: 'Shop Now',
   },
   hero: {
     tagline: 'Nourishing',

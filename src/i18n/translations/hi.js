@@ -66,9 +66,10 @@ export default {
   },
   announcement: {
     welcome: 'सनटेक एग्रो में आपका स्वागत है',
-    freeShipping: '🚚 ₹२५० से अधिक के ऑर्डर पर मुफ्त डिलीवरी',
+    freeShipping: '₹२५० से अधिक के ऑर्डर पर मुफ्त डिलीवरी',
     helpContact: 'मदद चाहिए? +91 9372219396',
     needHelp: 'मदद चाहिए?',
+    shopNow: 'अभी खरीदें',
   },
   hero: {
     tagline: 'शुद्ध पोषण',
