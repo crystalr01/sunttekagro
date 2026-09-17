@@ -110,11 +110,21 @@ export const LanguageProvider = ({ children }) => {
     if (!language || language === DEFAULT_LANGUAGE) return product;
     const trans = product.translations?.[language] || product.careGuide?.translations?.[language];
     if (!trans) return product;
+
+    const isValidText = (str) => {
+      if (!str || typeof str !== 'string' || !str.trim()) return false;
+      const upper = str.toUpperCase();
+      if (upper.includes('QUERY LENGTH LIMIT') || upper.includes('MYMEMORY WARNING') || upper.includes('IS AN INVALID TARGET LANGUAGE')) {
+        return false;
+      }
+      return true;
+    };
+
     return {
       ...product,
-      name: trans.name && trans.name.trim() ? trans.name.trim() : product.name,
-      subtitle: trans.subtitle && trans.subtitle.trim() ? trans.subtitle.trim() : product.subtitle,
-      description: trans.description && trans.description.trim() ? trans.description.trim() : product.description,
+      name: isValidText(trans.name) ? trans.name.trim() : product.name,
+      subtitle: isValidText(trans.subtitle) ? trans.subtitle.trim() : product.subtitle,
+      description: isValidText(trans.description) ? trans.description.trim() : product.description,
     };
   }, [language]);
 

@@ -660,7 +660,11 @@ const ProductPage = () => {
 
               <div role="tabpanel">
                 {activeTab === 'Description' && (() => {
-                  const { intro, points } = parseProductDescription(loc.description || product.description);
+                  const descText = loc.description || product.description || '';
+                  const cleanDesc = (typeof descText === 'string' && !descText.toUpperCase().includes('QUERY LENGTH LIMIT') && !descText.toUpperCase().includes('MYMEMORY WARNING'))
+                    ? descText
+                    : (product.description || '');
+                  const { intro, points } = parseProductDescription(cleanDesc);
 
                   if (!intro && points.length === 0) {
                     return <p className="product-description" style={{ margin: 0 }}>No description available.</p>;
@@ -721,15 +725,24 @@ const ProductPage = () => {
                 {activeTab === 'Care Guide' && product.careGuide && (
                   <div className="care-guide-grid">
                     {Object.entries(product.careGuide)
-                      .filter(([key]) => !['courierType', 'courierCharge'].includes(key))
+                      .filter(([key, val]) => {
+                        if (['courierType', 'courierCharge', 'extraCharges', 'translations'].includes(key)) return false;
+                        return typeof val === 'string' || typeof val === 'number';
+                      })
                       .map(([key, val]) => {
                       const icons = { water: '💧', light: '☀️', temperature: '🌡️', humidity: '💦' };
+                      const displayLabel = {
+                        water: 'Watering',
+                        light: 'Sunlight',
+                        temperature: 'Temperature',
+                        humidity: 'Humidity'
+                      }[key] || key;
                       return (
                         <div key={key} className="care-item">
                           <span className="care-icon">{icons[key] || '🌿'}</span>
                           <div>
-                            <div className="care-label">{key}</div>
-                            <div className="care-value">{val}</div>
+                            <div className="care-label" style={{ textTransform: 'capitalize' }}>{displayLabel}</div>
+                            <div className="care-value">{String(val)}</div>
                           </div>
                         </div>
                       );
