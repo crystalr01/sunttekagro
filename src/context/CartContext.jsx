@@ -1,14 +1,35 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { evaluateEligibleGifts } from '../utils/giftUtils';
+import { getAllProducts } from '../data/products';
 
 const CartContext = createContext();
 
 export const sanitizeCartItem = (item) => {
   if (!item) return null;
-  // If image is a massive data URL (> 8KB), strip it to avoid exhausting storage quota
-  let safeImage = item.image;
-  if (typeof safeImage === 'string' && safeImage.startsWith('data:') && safeImage.length > 8192) {
-    safeImage = '';
+
+  // Preserve image for UI rendering
+  let safeImage = item.image || item.imageUrl || (Array.isArray(item.images) ? item.images[0] : '');
+
+  // If image is empty or missing, resolve from catalog
+  if (!safeImage && typeof window !== 'undefined') {
+    try {
+      const allProds = getAllProducts();
+      const itemIdStr = String(item.id || item.productId || '');
+      const itemSlug = String(item.slug || '');
+      const found = allProds.find(p =>
+        String(p.id) === itemIdStr ||
+        String(p.productId) === itemIdStr ||
+        (p.slug && (p.slug === itemSlug || String(p.slug) === itemIdStr))
+      );
+      if (found && found.image) {
+        safeImage = found.image;
+      }
+    } catch (_) {}
+  }
+
+  // Fallback default image if none found
+  if (!safeImage) {
+    safeImage = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop';
   }
 
   return {
@@ -18,7 +39,7 @@ export const sanitizeCartItem = (item) => {
     name: item.name || '',
     price: Number(item.price || 0),
     mrp: Number(item.mrp || item.price || 0),
-    image: safeImage || '',
+    image: safeImage,
     quantity: Math.max(1, Number(item.quantity || 1)),
     variant: item.variant ? {
       id: item.variant.id,
@@ -55,14 +76,13 @@ export const safeSaveCartToStorage = (items) => {
       localStorage.setItem('Sunttekagro_cart', serialized);
       return;
     } catch (quotaErr) {
-      console.warn('[CartContext] QuotaExceededError on localStorage. Cleaning non-critical caches...', quotaErr);
+      console.warn('[CartContext] QuotaExceededError on localStorage. Handling fallback...', quotaErr);
     }
 
-    // Step 1: Evict large disposable caches to free up browser quota
+    // Step 1: Evict ONLY disposable temporary caches (DO NOT delete Sunttekagro_admin_products!)
     const disposableKeys = [
-      'Sunttekagro_admin_products',
       'sunttekagro_pre_offer_quantities',
-      'sunttekagro_applied_offer'
+      'sunttekagro_temp_cache'
     ];
     for (const key of disposableKeys) {
       try {
@@ -70,15 +90,27 @@ export const safeSaveCartToStorage = (items) => {
       } catch (_) {}
     }
 
-    // Step 2: Retry localStorage write
+    // Step 2: Retry normal write after clearing temporary caches
     try {
       localStorage.setItem('Sunttekagro_cart', serialized);
       return;
-    } catch (retryErr) {
-      console.warn('[CartContext] Retrying localStorage failed after cache eviction:', retryErr);
-    }
+    } catch (_) {}
 
-    // Step 3: Fallback to sessionStorage so cart is preserved during current session
+    // Step 3: If still exceeding quota, create a storage-only compact payload where large base64 data URLs are omitted
+    // Note: In-memory React items state still keeps full images so user's display is never broken!
+    try {
+      const storageCompact = sanitized.map(item => {
+        const copy = { ...item };
+        if (typeof copy.image === 'string' && copy.image.startsWith('data:') && copy.image.length > 8192) {
+          copy.image = '';
+        }
+        return copy;
+      });
+      localStorage.setItem('Sunttekagro_cart', JSON.stringify(storageCompact));
+      return;
+    } catch (_) {}
+
+    // Step 4: Fallback to sessionStorage so cart is preserved during current session
     try {
       sessionStorage.setItem('Sunttekagro_cart', serialized);
     } catch (sessErr) {

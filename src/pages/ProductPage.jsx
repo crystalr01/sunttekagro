@@ -17,7 +17,8 @@ import ImageLightboxModal from '../components/ui/ImageLightboxModal';
 import RewardsClubWidget from '../components/ui/RewardsClubWidget';
 import ImageZoom from '../components/ui/ImageZoom';
 import { getSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
-import { defaultOffers } from '../data/offers';
+import { defaultOffers, findProductForOffer } from '../data/offers';
+import { getAllProducts } from '../data/products';
 
 const tabs = ['Description', 'Care Guide', 'Reviews'];
 
@@ -75,7 +76,7 @@ const ProductPage = () => {
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { addToCart } = useCart();
+  const { addToCart, items, updateQuantity } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { showToast } = useToast();
   const { user, token } = useAuth();
@@ -204,6 +205,39 @@ const ProductPage = () => {
   }, [activeOffers, product]);
 
   const handleApplyOffer = (offer) => {
+    const isBogo = offer.discountType === 'BOGO' || offer.discountType === 'BUY_X_GET_Y';
+    const buyQty = Math.max(1, parseInt(offer.buyQty, 10) || 1);
+    const getQty = Math.max(1, parseInt(offer.getQty, 10) || 1);
+    const bundleSize = isBogo ? (buyQty + getQty) : 1;
+
+    // Determine eligible product (current product if eligible, or find from catalog)
+    let targetProduct = product;
+    if (offer.applyTo === 'SPECIFIC' && Array.isArray(offer.productIds) && offer.productIds.length > 0) {
+      const pids = offer.productIds.map(p => String(p).toLowerCase());
+      const isCurrentMatch = pids.includes(String(product?.id).toLowerCase()) || pids.includes(String(product?.slug || '').toLowerCase());
+      if (!isCurrentMatch) {
+        targetProduct = findProductForOffer(offer, getAllProducts()) || product;
+      }
+    } else {
+      const offerText = `${offer.title || ''} ${offer.subtitle || ''} ${offer.tag || ''}`.toLowerCase();
+      const currentName = String(product?.name || '').toLowerCase();
+      if ((offerText.includes('greeno') && !currentName.includes('greeno')) ||
+          (offerText.includes('max root') && !currentName.includes('max root')) ||
+          (offerText.includes('boroshine') && !currentName.includes('boroshine'))) {
+        targetProduct = findProductForOffer(offer, getAllProducts()) || product;
+      }
+    }
+
+    if (targetProduct) {
+      const matchVariant = (targetProduct === product) ? selectedVariant : (targetProduct.variants?.[0] || null);
+      const existing = (items || []).find(it => !it.isFreeGift && String(it.id) === String(targetProduct.id) && it.variant?.id === matchVariant?.id);
+      if (existing && updateQuantity) {
+        updateQuantity(existing.id, existing.variant?.id, bundleSize);
+      } else if (addToCart) {
+        addToCart(targetProduct, bundleSize, matchVariant);
+      }
+    }
+
     try {
       localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer, discount: 0 }));
     } catch {
@@ -212,7 +246,7 @@ const ProductPage = () => {
       } catch (e) {}
     }
     setAppliedOfferId(String(offer.id));
-    showToast(`🎁 ${t('product.offerActivated', 'Offer Activated!')} - ${offer.title}`, 'cart');
+    showToast(`🎁 ${bundleSize}x ${targetProduct?.name || offer.title} added to cart with offer!`, 'cart');
   };
 
   useEffect(() => {

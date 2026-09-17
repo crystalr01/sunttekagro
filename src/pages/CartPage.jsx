@@ -302,7 +302,12 @@ const CartPage = () => {
                       >
                         {/* Product Info */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                          <img src={item.image} alt={locItem.name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 'var(--radius-md)', background: 'var(--green-pale)', flexShrink: 0 }} />
+                          <img
+                            src={item.image || 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'}
+                            alt={locItem.name}
+                            style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 'var(--radius-md)', background: 'var(--green-pale)', flexShrink: 0 }}
+                            onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
+                          />
                           <div>
                             {item.isFreeGift && (
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#DCFCE7', color: '#15803D', border: '1px solid #86EFAC', padding: '2px 8px', borderRadius: 4, fontSize: '0.7rem', fontWeight: 800, marginBottom: 4 }}>

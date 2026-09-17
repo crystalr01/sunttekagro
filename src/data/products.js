@@ -864,6 +864,91 @@ const initialProducts = [
     variants: [
       { id: 99004, size: 'Beginner Bundle', height: '20-35 cm', price: 999 }
     ]
+  },
+  // ─── FERTILIZERS & BIO-ORGANICS ──────────────────────────────────────────
+  {
+    id: 'greeno-meall-garden',
+    slug: 'greeno-meall-garden',
+    name: 'Greeno Meall Garden',
+    subtitle: 'Organic Fish Meal Fertilizer for Garden & Plants',
+    price: 126,
+    mrp: 199,
+    rating: 4.92,
+    reviews: 580,
+    image: '/images/greeno-meall.jpg',
+    category: 'fertilizers',
+    tags: ['fertilizers', 'organic', 'fish-meal', 'garden', 'greeno'],
+    badge: 'Bestseller',
+    description: 'Greeno Meall Garden is the leading fish meal fertilizer in the Indian market. Made from fish protein, bone meal, neem flour, and 32 types of beneficial bacteria.',
+    courierType: 'extra',
+    courierCharge: 45,
+    inStock: true,
+    variants: [
+      { id: 'v-gm-500g', size: '500g Pack', price: 126, mrp: 199 }
+    ]
+  },
+  {
+    id: 'greeno-meall-garden-249',
+    slug: 'greeno-meall-garden-249',
+    name: 'Greeno Meall Garden @249',
+    subtitle: 'Free Home Delivery All Over India',
+    price: 249,
+    mrp: 349,
+    rating: 4.95,
+    reviews: 640,
+    image: '/images/greeno-meall.jpg',
+    category: 'fertilizers',
+    tags: ['fertilizers', 'organic', 'fish-meal', 'garden', 'greeno'],
+    badge: 'Free Delivery',
+    description: 'Greeno Meall Garden with Free Home Delivery all over India. Complete organic solution for healthy root development and pest immunity.',
+    courierType: 'included',
+    courierCharge: 0,
+    inStock: true,
+    variants: [
+      { id: 'v-gm-249-1kg', size: '1 Kg Pack', price: 249, mrp: 349 }
+    ]
+  },
+  {
+    id: 'max-root-500g',
+    slug: 'max-root-500g',
+    name: 'Max Root 500 GM',
+    subtitle: 'Free Home Delivery All Over India',
+    price: 510,
+    mrp: 699,
+    rating: 4.9,
+    reviews: 320,
+    image: '/images/Max-root.png',
+    category: 'fertilizers',
+    tags: ['fertilizers', 'root-booster', 'organic', 'max-root'],
+    badge: 'Top Rated',
+    description: 'Max Root is an advanced root growth promoter that maximizes white root branching and nutrient absorption.',
+    courierType: 'included',
+    courierCharge: 0,
+    inStock: true,
+    variants: [
+      { id: 'v-mr-500g', size: '500 GM', price: 510, mrp: 699 }
+    ]
+  },
+  {
+    id: 'boroshine',
+    slug: 'boroshine',
+    name: 'Boroshine',
+    subtitle: 'High purity micronutrient fertilizer',
+    price: 399,
+    mrp: 499,
+    rating: 4.85,
+    reviews: 190,
+    image: '/images/fertilizer.png',
+    category: 'fertilizers',
+    tags: ['fertilizers', 'micronutrient', 'boroshine'],
+    badge: 'Premium',
+    description: 'Boroshine ensures uniform flowering, prevents fruit cracking and promotes vigorous crop growth.',
+    courierType: 'included',
+    courierCharge: 0,
+    inStock: true,
+    variants: [
+      { id: 'v-boro-1', size: 'Standard', price: 399, mrp: 499 }
+    ]
   }
 ];
 

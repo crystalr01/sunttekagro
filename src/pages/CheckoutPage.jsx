@@ -2,12 +2,13 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { load } from '@cashfreepayments/cashfree-js';
 import { ShieldCheck, Lock, CreditCard, Smartphone, Building, Truck, ArrowLeft, CheckCircle2, Tag, X, MapPin, Edit2, Trash2, Plus, Check, MessageSquare, KeyRound, RefreshCw, User, Gift } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart, sanitizeCartItem } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../context/LanguageContext';
 import { validateCoupon, validateCouponWithApi, incrementCouponUsage } from '../data/coupons';
-import { defaultOffers, getAdminOffers, validateOffer, validateOfferWithApi, getMatchingOffersForCart } from '../data/offers';
+import { defaultOffers, getAdminOffers, validateOffer, validateOfferWithApi, getMatchingOffersForCart, findProductForOffer } from '../data/offers';
+import { getAllProducts } from '../data/products';
 import OrderSuccessModal from '../components/ui/OrderSuccessModal';
 import { getSiteChargesSettings, calculateCartCharges } from '../utils/siteSettings';
 import { State, City } from 'country-state-city';
@@ -103,7 +104,7 @@ const customSelectStyles = {
 const CheckoutPage = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const { items, totalPrice, totalItems, clearCart, updateQuantity } = useCart();
+  const { items, totalPrice, totalItems, clearCart, updateQuantity, addToCart } = useCart();
   const { user, token, loading: authLoading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -480,50 +481,68 @@ const CheckoutPage = () => {
     let currentItems = items;
     let currentTotalPrice = totalPrice;
 
-    // For BOGO offers: adjust item quantity to match the selected offer bundle!
-    if (offerToApply.discountType === 'BOGO' || offerToApply.discountType === 'BUY_X_GET_Y') {
-      const buyQty = Math.max(1, parseInt(offerToApply.buyQty, 10) || 1);
-      const getQty = Math.max(1, parseInt(offerToApply.getQty, 10) || 1);
-      const bundleSize = buyQty + getQty;
+    const isBogo = offerToApply.discountType === 'BOGO' || offerToApply.discountType === 'BUY_X_GET_Y';
+    const buyQty = Math.max(1, parseInt(offerToApply.buyQty, 10) || 1);
+    const getQty = Math.max(1, parseInt(offerToApply.getQty, 10) || 1);
+    const bundleSize = isBogo ? (buyQty + getQty) : 1;
 
-      // Find matching item in cart
-      const offerText = `${offerToApply.title || ''} ${offerToApply.subtitle || ''} ${offerToApply.tag || ''}`.toLowerCase();
-      const matchItem = items.find(it => {
-        const itId = String(it.id || it.productId || '').toLowerCase();
-        const itSlug = String(it.slug || '').toLowerCase();
-        const itName = String(it.name || it.title || '').toLowerCase();
-        if (offerToApply.applyTo === 'SPECIFIC' && Array.isArray(offerToApply.productIds)) {
-          if (offerToApply.productIds.some(pid => String(pid).toLowerCase() === itId || String(pid).toLowerCase() === itSlug)) return true;
-        }
-        if (itName.includes('max root') && offerText.includes('max root')) return true;
-        if (itName.includes('greeno') && offerText.includes('greeno')) return true;
-        return false;
-      }) || (items.length === 1 ? items[0] : null);
+    // Find matching item in cart
+    const offerText = `${offerToApply.title || ''} ${offerToApply.subtitle || ''} ${offerToApply.tag || ''}`.toLowerCase();
+    let matchItem = items.find(it => {
+      const itId = String(it.id || it.productId || '').toLowerCase();
+      const itSlug = String(it.slug || '').toLowerCase();
+      const itName = String(it.name || it.title || '').toLowerCase();
+      if (offerToApply.applyTo === 'SPECIFIC' && Array.isArray(offerToApply.productIds)) {
+        if (offerToApply.productIds.some(pid => String(pid).toLowerCase() === itId || String(pid).toLowerCase() === itSlug)) return true;
+      }
+      if (itName.includes('max root') && offerText.includes('max root')) return true;
+      if (itName.includes('greeno') && offerText.includes('greeno')) return true;
+      if (itName.includes('boroshine') && offerText.includes('boroshine')) return true;
+      return false;
+    }) || (items.length === 1 && !offerText.includes('greeno') && !offerText.includes('max root') ? items[0] : null);
 
-      if (matchItem) {
-        const itemKey = `${matchItem.id}_${matchItem.variant?.id || 'def'}`;
-        // Preserve the base quantity before any offer was applied
-        let baseQty = preOfferQuantities[itemKey];
-        if (!baseQty || !appliedOffer) {
-          baseQty = Number(matchItem.quantity || 1);
-          setPreOfferQuantities(prev => {
-            const next = { ...prev, [itemKey]: baseQty };
-            try { localStorage.setItem('sunttekagro_pre_offer_quantities', JSON.stringify(next)); } catch (e) {}
-            return next;
-          });
+    // If matching product is not in cart yet, find and AUTO-ADD it to cart!
+    if (!matchItem) {
+      const targetProduct = findProductForOffer(offerToApply, getAllProducts());
+      if (targetProduct) {
+        const selVariant = targetProduct.variants?.[0] || null;
+        if (addToCart) {
+          addToCart(targetProduct, bundleSize, selVariant);
         }
+        const cleanNewItem = sanitizeCartItem({
+          ...targetProduct,
+          quantity: bundleSize,
+          variant: selVariant
+        });
+        currentItems = [...items.filter(it => String(it.id) !== String(cleanNewItem.id)), cleanNewItem];
+        currentTotalPrice = currentItems.reduce((acc, it) => acc + (Number(it.variant?.price || it.price || 0) * Number(it.quantity || 1)), 0);
+        matchItem = cleanNewItem;
+      }
+    }
 
-        // Set quantity to exact bundleSize so the chosen offer bundle applies cleanly
-        if (updateQuantity) {
-          updateQuantity(matchItem.id, matchItem.variant?.id, bundleSize);
-          currentItems = items.map(it => {
-            if (it === matchItem || (it.id === matchItem.id && it.variant?.id === matchItem.variant?.id)) {
-              return { ...it, quantity: bundleSize };
-            }
-            return it;
-          });
-          currentTotalPrice = currentItems.reduce((acc, it) => acc + (Number(it.price || 0) * Number(it.quantity || 1)), 0);
-        }
+    if (matchItem && isBogo) {
+      const itemKey = `${matchItem.id}_${matchItem.variant?.id || 'def'}`;
+      // Preserve the base quantity before any offer was applied
+      let baseQty = preOfferQuantities[itemKey];
+      if (!baseQty || !appliedOffer) {
+        baseQty = Number(matchItem.quantity || 1);
+        setPreOfferQuantities(prev => {
+          const next = { ...prev, [itemKey]: baseQty };
+          try { localStorage.setItem('sunttekagro_pre_offer_quantities', JSON.stringify(next)); } catch (e) {}
+          return next;
+        });
+      }
+
+      // Set quantity to exact bundleSize so the chosen offer bundle applies cleanly
+      if (updateQuantity) {
+        updateQuantity(matchItem.id, matchItem.variant?.id, bundleSize);
+        currentItems = currentItems.map(it => {
+          if (it === matchItem || (it.id === matchItem.id && it.variant?.id === matchItem.variant?.id)) {
+            return { ...it, quantity: bundleSize };
+          }
+          return it;
+        });
+        currentTotalPrice = currentItems.reduce((acc, it) => acc + (Number(it.variant?.price || it.price || 0) * Number(it.quantity || 1)), 0);
       }
     }
 
@@ -1571,7 +1590,12 @@ const CheckoutPage = () => {
               <div style={{ maxHeight: 200, overflowY: 'auto', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {items.map(item => (
                   <div key={`${item.id}-${item.variant?.id || (item.isFreeGift ? 'gift' : 'standard')}`} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <img src={item.image} alt={item.name} style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, background: 'var(--green-pale)' }} />
+                    <img
+                      src={item.image || 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'}
+                      alt={item.name}
+                      style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, background: 'var(--green-pale)' }}
+                      onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}
+                    />
                     <div style={{ flex: 1, overflow: 'hidden' }}>
                       <p style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-dark)', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</p>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>

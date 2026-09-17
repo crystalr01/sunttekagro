@@ -81,7 +81,7 @@ const CartDrawer = () => {
               return (
                 <div key={`${item.id}-${item.variant?.id}`} className="cart-item" style={item.isFreeGift ? { background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 10, padding: 8 } : {}}>
                   <img
-                    src={item.image}
+                    src={item.image || 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'}
                     alt={locItem.name}
                     className="cart-item-img"
                     onError={e => { e.target.src = 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=200&h=200&fit=crop'; }}

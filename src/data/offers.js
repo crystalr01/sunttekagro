@@ -1,5 +1,6 @@
 // src/data/offers.js
 import { apiFetch } from '../api/axios';
+import { getAllProducts } from './products';
 
 export const defaultOffers = [
   {
@@ -242,10 +243,17 @@ export const validateOffer = (offer, items = [], totalPrice = 0) => {
 
   if (offer.applyTo === 'SPECIFIC') {
     const allowedIds = (offer.productIds || []).map(id => String(id).toLowerCase());
+    const offerText = `${offer.title || ''} ${offer.subtitle || ''} ${offer.tag || ''}`.toLowerCase();
     eligibleItems = cartItems.filter(item => {
       const pId = String(item.productId || item.id || '').toLowerCase();
       const pSlug = String(item.slug || '').toLowerCase();
-      return allowedIds.includes(pId) || allowedIds.includes(pSlug);
+      const pName = String(item.name || '').toLowerCase();
+      if (allowedIds.includes(pId) || allowedIds.includes(pSlug)) return true;
+      if (allowedIds.some(aid => aid && pName.includes(aid))) return true;
+      if (pName.includes('greeno') && offerText.includes('greeno')) return true;
+      if (pName.includes('max root') && offerText.includes('max root')) return true;
+      if (pName.includes('boroshine') && offerText.includes('boroshine')) return true;
+      return false;
     });
 
     if (eligibleItems.length === 0) {
@@ -486,5 +494,46 @@ export const getMatchingOffersForCart = (offers = [], items = []) => {
   }
 
   return generalStoreOffers.length > 0 ? generalStoreOffers : activeOffers;
+};
+
+/**
+ * Find matching catalog product for an offer card so it can be auto-added to cart
+ */
+export const findProductForOffer = (offer, productsList = []) => {
+  if (!offer) return null;
+  const list = (Array.isArray(productsList) && productsList.length > 0) ? productsList : getAllProducts();
+
+  // 1. If offer specifically points to productIds
+  if (Array.isArray(offer.productIds) && offer.productIds.length > 0) {
+    const pids = offer.productIds.map(p => String(p).toLowerCase());
+    const matched = list.find(p =>
+      pids.includes(String(p.id).toLowerCase()) ||
+      pids.includes(String(p.slug || '').toLowerCase()) ||
+      pids.some(pid => pid && String(p.name || '').toLowerCase().includes(pid))
+    );
+    if (matched) return matched;
+  }
+
+  // 2. Keyword match by offer title / subtitle / tag
+  const offerText = `${offer.title || ''} ${offer.subtitle || ''} ${offer.tag || ''}`.toLowerCase();
+
+  if (offerText.includes('greeno') && (offerText.includes('249') || offerText.includes('free delivery') || offerText.includes('free home delivery'))) {
+    const p = list.find(it => String(it.slug || '').toLowerCase().includes('249') || (String(it.name || '').toLowerCase().includes('greeno') && Number(it.price) === 249));
+    if (p) return p;
+  }
+  if (offerText.includes('greeno')) {
+    const p = list.find(it => String(it.slug || '').toLowerCase() === 'greeno-meall-garden' || String(it.name || '').toLowerCase().includes('greeno'));
+    if (p) return p;
+  }
+  if (offerText.includes('max root')) {
+    const p = list.find(it => String(it.slug || '').toLowerCase().includes('max-root') || String(it.name || '').toLowerCase().includes('max root'));
+    if (p) return p;
+  }
+  if (offerText.includes('boroshine')) {
+    const p = list.find(it => String(it.slug || '').toLowerCase().includes('boroshine') || String(it.name || '').toLowerCase().includes('boroshine'));
+    if (p) return p;
+  }
+
+  return list[0] || null;
 };
 

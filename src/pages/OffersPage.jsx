@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Tag, ArrowRight, Copy, CheckCircle, Gift, Sparkles, Flame, Check, HelpCircle, ShoppingCart } from 'lucide-react';
 import { apiFetch } from '../api/axios';
 import { getAdminCoupons } from '../data/coupons';
+import { findProductForOffer } from '../data/offers';
+import { getAllProducts } from '../data/products';
+import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from '../context/LanguageContext';
 import ProductCard from '../components/ui/ProductCard';
@@ -221,6 +224,7 @@ const OffersPage = () => {
   const [copiedCode, setCopiedCode] = useState(null);
 
   const { showToast } = useToast();
+  const { addToCart, items, updateQuantity } = useCart();
   const navigate = useNavigate();
 
   // Load products
@@ -325,6 +329,24 @@ const OffersPage = () => {
   }, []);
 
   const handleApplyOffer = (offer) => {
+    const isBogo = offer.discountType === 'BOGO' || offer.discountType === 'BUY_X_GET_Y';
+    const buyQty = Math.max(1, parseInt(offer.buyQty, 10) || 1);
+    const getQty = Math.max(1, parseInt(offer.getQty, 10) || 1);
+    const bundleSize = isBogo ? (buyQty + getQty) : 1;
+
+    const catalogList = (Array.isArray(products) && products.length > 0) ? products : getAllProducts();
+    const targetProduct = findProductForOffer(offer, catalogList) || catalogList[0];
+
+    if (targetProduct) {
+      const matchVariant = targetProduct.variants?.[0] || null;
+      const existing = (items || []).find(it => !it.isFreeGift && String(it.id) === String(targetProduct.id) && it.variant?.id === matchVariant?.id);
+      if (existing && updateQuantity) {
+        updateQuantity(existing.id, existing.variant?.id, bundleSize);
+      } else if (addToCart) {
+        addToCart(targetProduct, bundleSize, matchVariant);
+      }
+    }
+
     try {
       localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer, discount: 0 }));
     } catch {
@@ -333,7 +355,7 @@ const OffersPage = () => {
       } catch (e) {}
     }
     setAppliedOfferId(String(offer.id));
-    showToast(`🎁 Offer "${offer.title}" activated for your cart!`, 'cart');
+    showToast(`🎁 ${offer.title} — ${bundleSize}x ${targetProduct?.name || 'items'} added to cart!`, 'cart');
   };
 
   const discountedProducts = products.filter(p => p.mrp && p.mrp > p.price).slice(0, 8);
