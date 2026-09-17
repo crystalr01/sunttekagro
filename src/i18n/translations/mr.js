@@ -561,6 +561,16 @@ export default {
     perkSupport: 'व्हॉट्सॲपवर मोफत खत व कृषी सल्ला',
     howToUse: 'वापरण्याची पद्धत आणि प्रमाण',
     customerReviews: 'ग्राहकांची मते',
-    description: 'उत्पादनाची माहिती'
+    description: 'उत्पादनाची माहिती',
+    editReview: 'संपादित करा',
+    updateYourReview: '✏️ तुमचे मत अपडेट करा',
+    cancelReview: 'रद्द करा',
+    yourReviewBadge: 'तुमचे मत',
+    updateReviewBtn: 'पुनरावलोकन अपडेट करा',
+    submitReviewBtn: 'पुनरावलोकन सबमिट करा',
+    alreadyReviewedNotice: 'तुम्ही या उत्पादनाचे आधीच पुनरावलोकन केले आहे. खाली तुमचे मत अपडेट करू शकता.',
+    reviewUpdated: 'तुमचे पुनरावलोकन यशस्वीरित्या अपडेट झाले आहे!',
+    reviewSubmitted: 'पुनरावलोकन यशस्वीरित्या सबमिट झाले!',
+    loginToWriteReview: 'पुनरावलोकन लिहिण्यासाठी लॉगिन करा'
   }
 };

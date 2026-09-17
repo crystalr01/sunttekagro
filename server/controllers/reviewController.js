@@ -39,10 +39,15 @@ export const createReview = async (req, res, next) => {
         title,
         description,
         images: images || []
+      },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true }
+        }
       }
     });
 
-    res.status(201).json(review);
+    res.status(200).json(review);
   } catch (error) {
     next(error);
   }
@@ -65,7 +70,7 @@ export const getProductReviews = async (req, res, next) => {
       where: { productId: targetId },
       include: {
         user: {
-          select: { name: true }
+          select: { id: true, name: true, email: true }
         }
       },
       orderBy: { createdAt: 'desc' }

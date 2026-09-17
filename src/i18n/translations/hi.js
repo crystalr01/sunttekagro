@@ -561,6 +561,16 @@ export default {
     perkSupport: 'व्हाट्सएप उर्वरक और कृषि सहायता',
     howToUse: 'उपयोग विधि और मात्रा',
     customerReviews: 'ग्राहकों की समीक्षाएं',
-    description: 'उत्पाद विवरण'
+    description: 'उत्पाद विवरण',
+    editReview: 'संपादित करें',
+    updateYourReview: '✏️ अपनी समीक्षा अपडेट करें',
+    cancelReview: 'रद्द करें',
+    yourReviewBadge: 'आपकी समीक्षा',
+    updateReviewBtn: 'समीक्षा अपडेट करें',
+    submitReviewBtn: 'समीक्षा सबमिट करें',
+    alreadyReviewedNotice: 'आप पहले ही इस उत्पाद की समीक्षा कर चुके हैं। नीचे अपनी समीक्षा अपडेट कर सकते हैं।',
+    reviewUpdated: 'आपकी समीक्षा सफलतापूर्वक अपडेट हो गई है!',
+    reviewSubmitted: 'समीक्षा सफलतापूर्वक सबमिट हो गई!',
+    loginToWriteReview: 'समीक्षा लिखने के लिए लॉगिन करें'
   }
 };

@@ -561,6 +561,16 @@ export default {
     perkSupport: 'ವಾಟ್ಸಾಪ್ ರಸಗೊಬ್ಬರ ಬೆಂಬಲ',
     howToUse: 'ಬಳಕೆಯ ವಿಧಾನ ಮತ್ತು ಪ್ರಮಾಣ',
     customerReviews: 'ಗ್ರಾಹಕರ ವಿಮರ್ಶೆಗಳು',
-    description: 'ಉತ್ಪನ್ನದ ವಿವರ'
+    description: 'ಉತ್ಪನ್ನದ ವಿವರ',
+    editReview: 'ತಿದ್ದುಪಡಿ',
+    updateYourReview: '✏️ ನಿಮ್ಮ ವಿಮರ್ಶೆಯನ್ನು ನವೀಕರಿಸಿ',
+    cancelReview: 'ರದ್ದುಮಾಡಿ',
+    yourReviewBadge: 'ನಿಮ್ಮ ವಿಮರ್ಶೆ',
+    updateReviewBtn: 'ವಿಮರ್ಶೆಯನ್ನು ನವೀಕರಿಸಿ',
+    submitReviewBtn: 'ವಿಮರ್ಶೆಯನ್ನು ಸಲ್ಲಿಸಿ',
+    alreadyReviewedNotice: 'ನೀವು ಈಗಾಗಲೇ ಈ ಉತ್ಪನ್ನಕ್ಕೆ ವಿಮರ್ಶೆ ನೀಡಿದ್ದೀರಿ. ಕೆಳಗೆ ನವೀಕರಿಸಬಹುದು.',
+    reviewUpdated: 'ನಿಮ್ಮ ವಿಮರ್ಶೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ನವೀಕರಿಸಲಾಗಿದೆ!',
+    reviewSubmitted: 'ವಿಮರ್ಶೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸಲ್ಲಿಸಲಾಗಿದೆ!',
+    loginToWriteReview: 'ವಿಮರ್ಶೆ ಬರೆಯಲು ಲಾಗಿನ್ ಆಗಿ'
   }
 };

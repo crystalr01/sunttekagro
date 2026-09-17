@@ -561,6 +561,16 @@ export default {
     perkSupport: 'WhatsApp fertilizer support',
     howToUse: 'How to Use & Dosage',
     customerReviews: 'Customer Reviews',
-    description: 'Product Description'
+    description: 'Product Description',
+    editReview: 'Edit',
+    updateYourReview: '✏️ Update Your Review',
+    cancelReview: 'Cancel',
+    yourReviewBadge: 'Your Review',
+    updateReviewBtn: 'Update Review',
+    submitReviewBtn: 'Submit Review',
+    alreadyReviewedNotice: 'You have already reviewed this product. You can update your rating and feedback below.',
+    reviewUpdated: 'Your review has been updated successfully!',
+    reviewSubmitted: 'Review submitted successfully!',
+    loginToWriteReview: 'Login to Write Review'
   }
 };

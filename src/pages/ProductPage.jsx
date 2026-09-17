@@ -101,8 +101,52 @@ const ProductPage = () => {
   const [reviews, setReviews] = useState([]);
   const [reviewForm, setReviewForm] = useState({ rating: 5, title: '', description: '' });
   const [showReviewForm, setShowReviewForm] = useState(isReviewMode);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [allProducts, setAllProducts] = useState([]);
   const [canReview, setCanReview] = useState(false);
+
+  const userReview = useMemo(() => {
+    if (!user || !reviews || !reviews.length) return null;
+    return reviews.find(r => {
+      if (user.id && (String(r.userId) === String(user.id) || String(r.user?.id) === String(user.id))) {
+        return true;
+      }
+      if (user.email && r.user?.email && String(r.user.email).toLowerCase() === String(user.email).toLowerCase()) {
+        return true;
+      }
+      if (user.name && r.user?.name && String(r.user.name).trim().toLowerCase() === String(user.name).trim().toLowerCase()) {
+        return true;
+      }
+      return false;
+    }) || null;
+  }, [user, reviews]);
+
+  const handleToggleReviewForm = () => {
+    if (!showReviewForm) {
+      if (userReview) {
+        setReviewForm({
+          rating: userReview.rating || 5,
+          title: userReview.title || '',
+          description: userReview.description || ''
+        });
+      } else {
+        setReviewForm({ rating: 5, title: '', description: '' });
+      }
+      setShowReviewForm(true);
+    } else {
+      setShowReviewForm(false);
+    }
+  };
+
+  useEffect(() => {
+    if (userReview && showReviewForm && !reviewForm.title && !reviewForm.description) {
+      setReviewForm({
+        rating: userReview.rating || 5,
+        title: userReview.title || '',
+        description: userReview.description || ''
+      });
+    }
+  }, [userReview, showReviewForm]);
 
   const [activeOffers, setActiveOffers] = useState([]);
   const [appliedOfferId, setAppliedOfferId] = useState(() => {
@@ -958,27 +1002,56 @@ const ProductPage = () => {
                       {user ? (
                         <div style={{ marginLeft: 'auto' }}>
                           <button
-                            onClick={() => setShowReviewForm(!showReviewForm)}
+                            onClick={handleToggleReviewForm}
                             className="btn btn-primary"
-                            style={{ padding: '8px 20px', borderRadius: 20, fontWeight: 700 }}
+                            style={{
+                              padding: '8px 20px',
+                              borderRadius: 20,
+                              fontWeight: 700,
+                              background: (userReview && !showReviewForm) ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : undefined,
+                              border: (userReview && !showReviewForm) ? 'none' : undefined,
+                              boxShadow: (userReview && !showReviewForm) ? '0 2px 8px rgba(16, 185, 129, 0.3)' : undefined
+                            }}
                           >
-                            {showReviewForm ? 'Cancel Review' : '✍️ Write a Review'}
+                            {showReviewForm 
+                              ? t('product.cancelReview', 'Cancel') 
+                              : (userReview ? t('product.updateYourReview', '✏️ Update Your Review') : t('product.writeReview', '✍️ Write a Review'))}
                           </button>
                         </div>
                       ) : (
                         <div style={{ marginLeft: 'auto' }}>
                           <Link to="/account/login" className="btn btn-outline" style={{ fontSize: '0.82rem' }}>
-                            Login to Write Review
+                            {t('product.loginToWriteReview', 'Login to Write Review')}
                           </Link>
                         </div>
                       )}
                     </div>
                     
                     {showReviewForm && (
-                      <div style={{ background: '#f9f9f9', padding: 24, borderRadius: 12, marginBottom: 32 }}>
-                        <h3 style={{ margin: '0 0 16px', fontSize: '1.2rem', color: 'var(--text-dark)' }}>Write a Review</h3>
+                      <div style={{ background: '#f9f9f9', padding: 24, borderRadius: 12, marginBottom: 32, border: userReview ? '1.5px solid #A7F3D0' : '1px solid var(--border)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                          <div>
+                            <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-dark)' }}>
+                              {userReview ? t('product.updateYourReview', 'Update Your Review') : t('product.writeReview', 'Write a Review')}
+                            </h3>
+                            {userReview && (
+                              <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: '#059669' }}>
+                                {t('product.alreadyReviewedNotice', 'You have already reviewed this product. You can update your rating and feedback below.')}
+                              </p>
+                            )}
+                          </div>
+                          <button 
+                            type="button" 
+                            onClick={() => setShowReviewForm(false)} 
+                            style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600 }}
+                          >
+                            ✕ {t('product.cancelReview', 'Cancel')}
+                          </button>
+                        </div>
+
                         <form onSubmit={(e) => {
                           e.preventDefault();
+                          setIsSubmittingReview(true);
                           fetch(`${import.meta.env.VITE_API_URL || '/api'}/reviews`, {
                             method: 'POST',
                             headers: {
@@ -995,13 +1068,25 @@ const ProductPage = () => {
                           }).then(async (res) => {
                             const data = await res.json();
                             if (res.ok) {
-                              showToast('Review submitted successfully!', 'cart');
+                              showToast(userReview ? t('product.reviewUpdated', 'Your review has been updated successfully!') : t('product.reviewSubmitted', 'Review submitted successfully!'), 'cart');
                               setShowReviewForm(false);
-                              setReviews([data, ...reviews.filter(r => r.userId !== user.id)]);
+                              const newReviewItem = {
+                                ...data,
+                                user: data.user || { id: user.id, name: user.name, email: user.email }
+                              };
+                              setReviews(prev => {
+                                const withoutMine = prev.filter(r => 
+                                  !(user.id && (String(r.userId) === String(user.id) || String(r.user?.id) === String(user.id))) &&
+                                  !(user.email && String(r.user?.email).toLowerCase() === String(user.email).toLowerCase()) &&
+                                  !(user.name && String(r.user?.name).trim().toLowerCase() === String(user.name).trim().toLowerCase())
+                                );
+                                return [newReviewItem, ...withoutMine];
+                              });
                             } else {
                               showToast(data.message || 'Failed to submit review', 'error');
                             }
-                          }).catch(() => showToast('Network error', 'error'));
+                          }).catch(() => showToast('Network error', 'error'))
+                          .finally(() => setIsSubmittingReview(false));
                         }}>
                           <div style={{ marginBottom: 16 }}>
                             <label style={{ display: 'block', marginBottom: 8, fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-dark)' }}>Overall Rating</label>
@@ -1021,37 +1106,109 @@ const ProductPage = () => {
                             <label style={{ display: 'block', marginBottom: 8, fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-dark)' }}>Add a written review</label>
                             <textarea required value={reviewForm.description} onChange={e => setReviewForm({ ...reviewForm, description: e.target.value })} placeholder="What did you like or dislike?" rows="4" style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border)', fontSize: '0.9rem', resize: 'vertical' }}></textarea>
                           </div>
-                          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Submit</button>
+                          <button 
+                            type="submit" 
+                            className="btn btn-primary" 
+                            disabled={isSubmittingReview}
+                            style={{ 
+                              width: '100%', 
+                              background: userReview ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : undefined,
+                              border: userReview ? 'none' : undefined,
+                              fontWeight: 700
+                            }}
+                          >
+                            {isSubmittingReview 
+                              ? 'Saving...' 
+                              : (userReview ? t('product.updateReviewBtn', 'Update Review') : t('product.submitReviewBtn', 'Submit Review'))}
+                          </button>
                         </form>
                       </div>
                     )}
 
                     <div style={{ borderTop: '1px solid var(--border)', paddingTop: 24 }}>
-                      <h3 style={{ margin: '0 0 20px', fontSize: '1.2rem', color: 'var(--text-dark)' }}>Customer Reviews</h3>
+                      <h3 style={{ margin: '0 0 20px', fontSize: '1.2rem', color: 'var(--text-dark)' }}>
+                        {t('product.customerReviews', 'Customer Reviews')}
+                      </h3>
                       {reviews.length === 0 ? (
                         <p style={{ color: 'var(--text-light)' }}>No reviews yet. Be the first to review this product!</p>
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-                          {reviews.map(review => (
-                            <div key={review.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 24 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--green-pale)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--green-primary)', fontWeight: 700, fontSize: '0.9rem' }}>
-                                  {review.user?.name ? review.user.name.charAt(0).toUpperCase() : 'U'}
+                          {reviews.map(review => {
+                            const isMyReview = user && (
+                              (user.id && (String(review.userId) === String(user.id) || String(review.user?.id) === String(user.id))) ||
+                              (user.email && String(review.user?.email).toLowerCase() === String(user.email).toLowerCase()) ||
+                              (user.name && String(review.user?.name).trim().toLowerCase() === String(user.name).trim().toLowerCase())
+                            );
+
+                            return (
+                              <div 
+                                key={review.id} 
+                                style={{ 
+                                  borderBottom: '1px solid var(--border)', 
+                                  paddingBottom: isMyReview ? 16 : 24,
+                                  background: isMyReview ? '#F8FAFC' : 'transparent',
+                                  padding: isMyReview ? '16px' : '0 0 24px 0',
+                                  borderRadius: isMyReview ? '10px' : 0,
+                                  border: isMyReview ? '1.5px solid #CBD5E1' : undefined
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                    <div style={{ width: 32, height: 32, borderRadius: '50%', background: isMyReview ? '#ECFDF5' : 'var(--green-pale)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isMyReview ? '#059669' : 'var(--green-primary)', fontWeight: 700, fontSize: '0.9rem' }}>
+                                      {review.user?.name ? review.user.name.charAt(0).toUpperCase() : 'U'}
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                      <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-dark)' }}>{review.user?.name || 'Customer'}</span>
+                                      {isMyReview && (
+                                        <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#DCFCE7', color: '#15803D', padding: '2px 8px', borderRadius: 4, border: '1px solid #BBF7D0' }}>
+                                          ✓ {t('product.yourReviewBadge', 'Your Review')}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {isMyReview && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReviewForm({
+                                          rating: review.rating || 5,
+                                          title: review.title || '',
+                                          description: review.description || ''
+                                        });
+                                        setShowReviewForm(true);
+                                      }}
+                                      style={{
+                                        border: '1px solid #CBD5E1',
+                                        background: '#FFFFFF',
+                                        color: '#0F172A',
+                                        fontSize: '0.74rem',
+                                        fontWeight: 700,
+                                        padding: '4px 10px',
+                                        borderRadius: 6,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4
+                                      }}
+                                    >
+                                      ✏️ {t('product.editReview', 'Edit')}
+                                    </button>
+                                  )}
                                 </div>
-                                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-dark)' }}>{review.user?.name || 'Customer'}</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                                  <StarRating rating={review.rating} size={14} />
+                                  <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-dark)' }}>{review.title}</span>
+                                </div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', marginBottom: 12 }}>
+                                  Reviewed on {new Date(review.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                </div>
+                                <p style={{ fontSize: '0.95rem', color: 'var(--text-dark)', lineHeight: 1.5, margin: 0 }}>
+                                  {review.description}
+                                </p>
                               </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                                <StarRating rating={review.rating} size={14} />
-                                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-dark)' }}>{review.title}</span>
-                              </div>
-                              <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', marginBottom: 12 }}>
-                                Reviewed on {new Date(review.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}
-                              </div>
-                              <p style={{ fontSize: '0.95rem', color: 'var(--text-dark)', lineHeight: 1.5, margin: 0 }}>
-                                {review.description}
-                              </p>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       )}
                     </div>
