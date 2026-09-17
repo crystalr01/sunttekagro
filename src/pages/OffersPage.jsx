@@ -349,9 +349,11 @@ const OffersPage = () => {
 
     try {
       localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer, discount: 0 }));
+      window.dispatchEvent(new Event('offer_updated'));
     } catch {
       try {
         localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+        window.dispatchEvent(new Event('offer_updated'));
       } catch (e) {}
     }
     setAppliedOfferId(String(offer.id));

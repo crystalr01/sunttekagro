@@ -552,6 +552,7 @@ const CheckoutPage = () => {
       setOfferDiscount(res.discountAmount);
       try {
         localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer: res.offer, discount: res.discountAmount }));
+        window.dispatchEvent(new Event('offer_updated'));
       } catch (e) {}
       showToast(`🎁 Offer "${res.offer.title}" applied! Saved ₹${res.discountAmount}`, 'cart');
     } else {
@@ -577,6 +578,7 @@ const CheckoutPage = () => {
     setOfferDiscount(0);
     try {
       localStorage.removeItem('sunttekagro_applied_offer');
+      window.dispatchEvent(new Event('offer_updated'));
     } catch (e) {}
     showToast('Offer removed', 'cart');
   };

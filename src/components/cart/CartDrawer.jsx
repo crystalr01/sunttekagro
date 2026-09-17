@@ -1,9 +1,12 @@
-import { X, ShoppingCart, ArrowRight } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { X, ShoppingCart, ArrowRight, Gift } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../context/LanguageContext';
+import { validateOffer } from '../../data/offers';
+import { getSiteChargesSettings, calculateCartCharges } from '../../utils/siteSettings';
 
 const CartDrawer = () => {
   const { t, localizeProduct } = useTranslation();
@@ -11,6 +14,74 @@ const CartDrawer = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+
+  // Load and reactively sync applied offer from localStorage
+  const [appliedOffer, setAppliedOffer] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sunttekagro_applied_offer');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.offer || parsed;
+      }
+    } catch {}
+    return null;
+  });
+
+  useEffect(() => {
+    const syncOffer = () => {
+      try {
+        const saved = localStorage.getItem('sunttekagro_applied_offer');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          setAppliedOffer(parsed.offer || parsed);
+        } else {
+          setAppliedOffer(null);
+        }
+      } catch {
+        setAppliedOffer(null);
+      }
+    };
+    syncOffer();
+    window.addEventListener('storage', syncOffer);
+    window.addEventListener('offer_updated', syncOffer);
+    return () => {
+      window.removeEventListener('storage', syncOffer);
+      window.removeEventListener('offer_updated', syncOffer);
+    };
+  }, [isOpen, items]);
+
+  // Validate applied offer against current items and calculate discount
+  const offerValidation = useMemo(() => {
+    if (!appliedOffer || items.length === 0) return { valid: false, discountAmount: 0 };
+    return validateOffer(appliedOffer, items, totalPrice);
+  }, [appliedOffer, items, totalPrice]);
+
+  const offerDiscount = offerValidation.valid ? offerValidation.discountAmount : 0;
+
+  // Site Charges & Tax settings
+  const [chargesSettings, setChargesSettings] = useState(() => getSiteChargesSettings());
+
+  useEffect(() => {
+    const handleSettingsUpdate = () => {
+      setChargesSettings(getSiteChargesSettings());
+    };
+    window.addEventListener('charges_settings_updated', handleSettingsUpdate);
+    window.addEventListener('settings_updated', handleSettingsUpdate);
+    return () => {
+      window.removeEventListener('charges_settings_updated', handleSettingsUpdate);
+      window.removeEventListener('settings_updated', handleSettingsUpdate);
+    };
+  }, []);
+
+  const {
+    subTotalAfterDiscount,
+    deliveryFee,
+    isFreeDelivery,
+    freeShippingThreshold,
+    gstAmount,
+    isGstExtra,
+    finalTotal
+  } = calculateCartCharges(items, chargesSettings, offerDiscount);
 
   // Milestones: ₹499 Free Delivery, ₹999 Free Fertilizer Food
   const targetDelivery = 499;
@@ -78,6 +149,17 @@ const CartDrawer = () => {
               const hasCourierExtra = (item.courierType === 'extra' || item.careGuide?.courierType === 'extra') && (parseFloat(item.courierCharge || item.careGuide?.courierCharge) > 0);
               const courierAmount = parseFloat(item.courierCharge || item.careGuide?.courierCharge || 0);
 
+              const isItemInOffer = appliedOffer && offerDiscount > 0 && !item.isFreeGift && (
+                appliedOffer.applyTo === 'ALL' ||
+                (appliedOffer.productIds || []).some(pid =>
+                  String(pid).toLowerCase() === String(item.id || item.productId || '').toLowerCase() ||
+                  String(pid).toLowerCase() === String(item.slug || '').toLowerCase()
+                ) ||
+                (String(item.name || '').toLowerCase().includes('greeno') && `${appliedOffer.title || ''} ${appliedOffer.tag || ''}`.toLowerCase().includes('greeno')) ||
+                (String(item.name || '').toLowerCase().includes('max root') && `${appliedOffer.title || ''} ${appliedOffer.tag || ''}`.toLowerCase().includes('max root')) ||
+                (String(item.name || '').toLowerCase().includes('boroshine') && `${appliedOffer.title || ''} ${appliedOffer.tag || ''}`.toLowerCase().includes('boroshine'))
+              );
+
               return (
                 <div key={`${item.id}-${item.variant?.id}`} className="cart-item" style={item.isFreeGift ? { background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 10, padding: 8 } : {}}>
                   <img
@@ -94,6 +176,12 @@ const CartDrawer = () => {
                     )}
                     <p className="cart-item-name">{locItem.name}</p>
                     {item.variant && <p className="cart-item-variant">{item.variant.size}</p>}
+
+                    {isItemInOffer && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: '0.68rem', fontWeight: 700, color: '#c2410c', background: '#fff7ed', border: '1px solid #fed7aa', padding: '1px 6px', borderRadius: 4, margin: '2px 0 4px' }}>
+                        🎁 Offer Applied
+                      </span>
+                    )}
                     
                     {item.isFreeGift ? (
                       <p className="cart-item-price" style={{ margin: '4px 0' }}>
@@ -133,14 +221,74 @@ const CartDrawer = () => {
 
         {items.length > 0 && (
           <div className="cart-footer">
-            <div className="cart-summary"><span>{t('cart.subtotal', 'Subtotal')} ({totalItems} items)</span><span>₹{totalPrice}</span></div>
+            <div className="cart-summary">
+              <span>{t('cart.subtotal', 'Subtotal')} ({totalItems} items)</span>
+              <span style={{ fontWeight: 600 }}>₹{totalPrice}</span>
+            </div>
+
+            {offerDiscount > 0 && (
+              <div className="cart-summary" style={{ color: '#ea580c', fontWeight: 600 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Gift size={13} color="#ea580c" /> Offer Discount ({appliedOffer?.tag || 'OFFER'})
+                </span>
+                <span style={{ fontWeight: 700 }}>-₹{offerDiscount}</span>
+              </div>
+            )}
+
+            {isGstExtra && gstAmount > 0 && (
+              <div className="cart-summary" style={{ color: 'var(--text-medium)', fontSize: '0.82rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span>Estimated GST</span>
+                  <span style={{ fontSize: '0.7rem', color: '#64748B', background: '#F1F5F9', padding: '1px 5px', borderRadius: 3 }}>
+                    Extra
+                  </span>
+                </div>
+                <span style={{ fontWeight: 600 }}>+₹{gstAmount}</span>
+              </div>
+            )}
+
+            <div className="cart-summary" style={{ fontSize: '0.82rem', color: 'var(--text-medium)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span>Delivery Fee</span>
+                {isFreeDelivery && (
+                  <span style={{ fontSize: '0.7rem', color: 'var(--green-primary)', background: 'var(--green-pale)', padding: '1px 6px', borderRadius: 3, fontWeight: 700 }}>
+                    Free above ₹{freeShippingThreshold}
+                  </span>
+                )}
+              </div>
+              <span style={{ color: isFreeDelivery ? 'var(--green-primary)' : 'var(--text-dark)', fontWeight: 700 }}>
+                {isFreeDelivery ? 'FREE 🚚' : `+₹${deliveryFee}`}
+              </span>
+            </div>
+
             {totalCourierCharges > 0 && (
-              <div className="cart-summary" style={{ color: '#EA580C' }}>
+              <div className="cart-summary" style={{ color: '#EA580C', fontSize: '0.82rem' }}>
                 <span>Item Courier Charges</span>
                 <span style={{ fontWeight: 700 }}>+₹{totalCourierCharges}</span>
               </div>
             )}
-            <div className="cart-total"><span>{t('cart.total', 'Total')}</span><span>₹{totalPrice + (totalCourierCharges || 0)}</span></div>
+
+            <div className="cart-total" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 8, borderTop: '1px solid var(--border-light)', marginTop: 6 }}>
+              <div>
+                <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-dark)' }}>{t('cart.total', 'Total Amount')}</span>
+                {offerDiscount > 0 && (
+                  <span style={{ display: 'block', fontSize: '0.72rem', color: '#059669', fontWeight: 700 }}>
+                    You save ₹{offerDiscount}!
+                  </span>
+                )}
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                {offerDiscount > 0 && (
+                  <span style={{ fontSize: '0.82rem', textDecoration: 'line-through', color: '#94a3b8', marginRight: 6 }}>
+                    ₹{totalPrice + (totalCourierCharges || 0)}
+                  </span>
+                )}
+                <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#FF6A00' }}>
+                  ₹{finalTotal + (totalCourierCharges || 0)}
+                </span>
+              </div>
+            </div>
+
             <button className="cart-checkout" id="checkout-btn" onClick={handleProceedToCheckout}>
               {t('cart.proceedToCheckout', 'Proceed to Checkout')} <ArrowRight size={18} />
             </button>
