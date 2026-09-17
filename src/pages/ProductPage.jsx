@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Heart, Share2, Shield, Truck, RotateCcw, MessageCircle, Ruler, Maximize2, Star, Gift, Zap, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../api/axios';
@@ -17,6 +17,7 @@ import ImageLightboxModal from '../components/ui/ImageLightboxModal';
 import RewardsClubWidget from '../components/ui/RewardsClubWidget';
 import ImageZoom from '../components/ui/ImageZoom';
 import { getSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
+import { defaultOffers } from '../data/offers';
 
 const tabs = ['Description', 'Care Guide', 'Reviews'];
 
@@ -102,6 +103,71 @@ const ProductPage = () => {
   const [showReviewForm, setShowReviewForm] = useState(isReviewMode);
   const [allProducts, setAllProducts] = useState([]);
   const [canReview, setCanReview] = useState(false);
+
+  const [activeOffers, setActiveOffers] = useState([]);
+  const [appliedOfferId, setAppliedOfferId] = useState(() => {
+    try {
+      const raw = localStorage.getItem('sunttekagro_applied_offer');
+      if (raw) {
+        if (raw.startsWith('{')) {
+          const parsed = JSON.parse(raw);
+          return String(parsed?.offer?.id || parsed?.id || '');
+        }
+        return String(raw);
+      }
+    } catch {}
+    return '';
+  });
+
+  useEffect(() => {
+    fetch('/api/offers?activeOnly=true')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setActiveOffers(data);
+        } else {
+          setActiveOffers(defaultOffers || []);
+        }
+      })
+      .catch(() => {
+        setActiveOffers(defaultOffers || []);
+      });
+  }, []);
+
+  const productOffers = useMemo(() => {
+    if (!product) return [];
+    const prodId = String(product.id || '').toLowerCase();
+    const prodSlug = String(product.slug || '').toLowerCase();
+    const prodName = String(product.name || '').toLowerCase();
+
+    const matching = activeOffers.filter(o => {
+      if (!o.isActive && o.isActive !== undefined) return false;
+      if (o.applyTo === 'ALL') return true;
+      if (Array.isArray(o.productIds) && o.productIds.length > 0) {
+        return o.productIds.some(pid => {
+          const s = String(pid).toLowerCase();
+          return s === prodId || s === prodSlug || prodSlug.includes(s) || prodName.includes(s);
+        });
+      }
+      const text = `${o.title || ''} ${o.subtitle || ''} ${o.tag || ''}`.toLowerCase();
+      if (prodName.includes('greeno') && text.includes('greeno')) return true;
+      if (prodName.includes('max root') && text.includes('max root')) return true;
+      return false;
+    });
+
+    if (matching.length > 0) return matching;
+    return activeOffers.slice(0, 3);
+  }, [activeOffers, product]);
+
+  const handleApplyOffer = (offer) => {
+    try {
+      localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer, discount: 0 }));
+    } catch {
+      localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+    }
+    setAppliedOfferId(String(offer.id));
+    showToast(`🎁 ${t('product.offerActivated', 'Offer Activated!')} - ${offer.title}`, 'cart');
+  };
 
   useEffect(() => {
     if (isReviewMode) {
@@ -290,8 +356,8 @@ const ProductPage = () => {
           {/* Left Column (Sticky Breadcrumb + Gallery) */}
           <div className="product-left-column">
             <nav className="breadcrumb" aria-label="Breadcrumb" style={{ padding: '0 0 16px 0' }}>
-              <div className="breadcrumb-item"><Link to="/">Home</Link> <span>/</span></div>
-              <div className="breadcrumb-item"><Link to="/collections/fertilizers">Fertilizers</Link> <span>/</span></div>
+              <div className="breadcrumb-item"><Link to="/">{t('nav.home', 'Home')}</Link> <span>/</span></div>
+              <div className="breadcrumb-item"><Link to="/collections/fertilizers">{t('nav.fertilizers', 'Fertilizers')}</Link> <span>/</span></div>
               <div className="breadcrumb-item active">{loc.name}</div>
             </nav>
 
@@ -384,7 +450,7 @@ const ProductPage = () => {
               <div className="product-detail-rating">
                 <StarRating rating={product.rating} size={16} />
                 <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{product.rating}</span>
-                <span style={{ color: 'var(--text-light)', fontSize: '0.85rem' }}>({product.reviews} reviews)</span>
+                <span style={{ color: 'var(--text-light)', fontSize: '0.85rem' }}>({product.reviews} {t('product.reviewsCount', 'reviews')})</span>
               </div>
             )}
 
@@ -424,19 +490,19 @@ const ProductPage = () => {
                   <div>
                     <div style={{ fontSize: '0.88rem', fontWeight: 800, color: effectiveCharges.shippingFee === 0 ? '#15803D' : '#9A3412' }}>
                       {effectiveCharges.shippingFee === 0
-                        ? 'Free Delivery (Included in Price)'
-                        : `Delivery Fee: ₹${effectiveCharges.shippingFee}${effectiveCharges.freeShippingThreshold > 0 ? ` (Free on orders above ₹${effectiveCharges.freeShippingThreshold})` : ''}`}
+                        ? t('product.freeDeliveryIncluded', 'Free Delivery (Included in Price)')
+                        : `${t('product.deliveryFee', 'Delivery Fee')}: ₹${effectiveCharges.shippingFee}${effectiveCharges.freeShippingThreshold > 0 ? ` (${t('product.freeAbove', 'Free on orders above ₹{threshold}', { threshold: effectiveCharges.freeShippingThreshold })})` : ''}`}
                     </div>
                     <div style={{ fontSize: '0.74rem', color: effectiveCharges.shippingFee === 0 ? '#166534' : '#C2410C' }}>
                       {effectiveCharges.shippingFee === 0
-                        ? 'Standard shipping included for this product.'
-                        : `Standard courier charge of ₹${effectiveCharges.shippingFee} applies.${effectiveCharges.freeShippingThreshold > 0 ? ` Add items above ₹${effectiveCharges.freeShippingThreshold} for free delivery.` : ''}`}
+                        ? t('product.standardShippingIncluded', 'Standard shipping included for this product.')
+                        : `${t('product.standardCourierApplies', 'Standard courier charge of ₹{fee} applies.', { fee: effectiveCharges.shippingFee })}${effectiveCharges.freeShippingThreshold > 0 ? t('product.addItemsForFreeDelivery', ' Add items above ₹{threshold} for free delivery.', { threshold: effectiveCharges.freeShippingThreshold }) : ''}`}
                     </div>
                   </div>
                 </div>
                 {effectiveCharges.isCustom && (
                   <span style={{ fontSize: '0.68rem', fontWeight: 700, background: '#FEF3C7', color: '#92400E', padding: '3px 8px', borderRadius: 4, border: '1px solid #FDE68A' }}>
-                    🏷️ Product Custom Rate
+                    🏷️ {t('product.customRateBadge', 'Product Custom Rate')}
                   </span>
                 )}
               </div>
@@ -446,21 +512,153 @@ const ProductPage = () => {
                 {effectiveCharges.gstRate > 0 && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <span>🏷️</span>
-                    <strong>GST:</strong> {effectiveCharges.gstType === 'exclusive' ? `+${effectiveCharges.gstRate}% Extra at Checkout` : `${effectiveCharges.gstRate}% Included in Price`}
+                    <strong>{t('product.gst', 'GST:')}</strong> {effectiveCharges.gstType === 'exclusive' ? `+${effectiveCharges.gstRate}% ${t('product.extraAtCheckout', 'Extra at Checkout')}` : `${effectiveCharges.gstRate}% ${t('product.includedInPrice', 'Included in Price')}`}
                   </span>
                 )}
                 {effectiveCharges.handlingFee > 0 && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <span>📦</span>
-                    <strong>Handling:</strong> ₹{effectiveCharges.handlingFee} per order
+                    <strong>{t('product.handling', 'Handling:')}</strong> ₹{effectiveCharges.handlingFee} {t('product.perOrder', 'per order')}
                   </span>
                 )}
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   <span>{effectiveCharges.isCodAvailable ? '💵' : '🚫'}</span>
-                  <strong>COD:</strong> {effectiveCharges.isCodAvailable ? 'Available' : 'Not Available (Prepaid Only)'}
+                  <strong>{t('product.cod', 'COD:')}</strong> {effectiveCharges.isCodAvailable ? t('product.available', 'Available') : t('product.notAvailablePrepaid', 'Not Available (Prepaid Only)')}
                 </span>
               </div>
             </div>
+
+            {/* Active Promotional Offers Section */}
+            {productOffers.length > 0 && (
+              <div style={{
+                background: 'linear-gradient(135deg, #FFFBF5 0%, #FFF7ED 100%)',
+                border: '1.5px solid #FED7AA',
+                borderRadius: 12,
+                padding: '12px 14px',
+                marginBottom: 20,
+                boxShadow: '0 2px 10px rgba(234, 88, 12, 0.06)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, flexWrap: 'wrap', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontSize: '1.05rem' }}>🎁</span>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#C2410C' }}>
+                      {t('product.availableOffers', 'Available Offers & Bundles')}
+                    </span>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#FFEDD5', color: '#C2410C', padding: '1px 7px', borderRadius: 10 }}>
+                      {productOffers.length}
+                    </span>
+                  </div>
+                  <Link
+                    to="/offers"
+                    style={{
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      color: '#EA580C',
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      background: '#FFFFFF',
+                      padding: '3px 10px',
+                      borderRadius: 6,
+                      border: '1px solid #FED7AA',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    }}
+                  >
+                    {t('product.viewAllOffers', 'View All Offers')} →
+                  </Link>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {productOffers.slice(0, 3).map((offer, idx) => {
+                    const isOfferApplied = String(appliedOfferId) === String(offer.id) || (offer.tag && String(appliedOfferId) === String(offer.tag));
+                    return (
+                      <div
+                        key={offer.id || idx}
+                        style={{
+                          background: '#FFFFFF',
+                          border: isOfferApplied ? '1.5px solid #059669' : '1px solid #FED7AA',
+                          borderRadius: 8,
+                          padding: '8px 10px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                            <span style={{
+                              fontSize: '0.66rem',
+                              fontWeight: 800,
+                              color: isOfferApplied ? '#059669' : '#C2410C',
+                              background: isOfferApplied ? '#ECFDF5' : '#FFEDD5',
+                              padding: '1px 6px',
+                              borderRadius: 4,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.03em'
+                            }}>
+                              {offer.tag || (offer.discountType === 'BOGO' ? 'BOGO OFFER' : 'SPECIAL')}
+                            </span>
+                            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {offer.title}
+                            </span>
+                          </div>
+                          {offer.subtitle && (
+                            <div style={{ fontSize: '0.72rem', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {offer.subtitle}
+                            </div>
+                          )}
+                        </div>
+
+                        <div>
+                          {isOfferApplied ? (
+                            <span style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              color: '#059669',
+                              background: '#ECFDF5',
+                              border: '1px solid #A7F3D0',
+                              padding: '4px 10px',
+                              borderRadius: 6,
+                              whiteSpace: 'nowrap'
+                            }}>
+                              <CheckCircle2 size={12} /> {t('product.offerActivated', 'Activated')}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleApplyOffer(offer)}
+                              style={{
+                                background: 'linear-gradient(135deg, #FF6A00 0%, #EA580C 100%)',
+                                color: '#FFFFFF',
+                                border: 'none',
+                                borderRadius: 6,
+                                padding: '5px 12px',
+                                fontSize: '0.72rem',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                boxShadow: '0 2px 6px rgba(234, 88, 12, 0.25)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4
+                              }}
+                            >
+                              <Gift size={12} /> {t('product.activateOffer', 'Apply')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Reward Points Widget */}
             {product.rewardPoints > 0 && (
@@ -479,10 +677,10 @@ const ProductPage = () => {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--green-dark)', display: 'block' }}>
-                    Reward Points
+                    {t('product.rewardPoints', 'Reward Points')}
                   </span>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-dark)' }}>
-                    Earn <strong>{product.rewardPoints} Points</strong> (₹{product.rewardPoints} value) on this purchase!
+                    {t('product.earnPoints', 'Earn {points} Points (₹{points} value) on this purchase!', { points: product.rewardPoints })}
                   </span>
                 </div>
               </div>
@@ -492,13 +690,13 @@ const ProductPage = () => {
             {product.variants && product.variants.length > 1 && (
               <div className="variant-selector">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <p className="variant-label" style={{ margin: 0 }}>Size: <strong>{selectedVariant?.size}</strong></p>
+                  <p className="variant-label" style={{ margin: 0 }}>{t('product.size', 'Size:')} <strong>{selectedVariant?.size}</strong></p>
                   <button
                     type="button"
                     onClick={() => setSizeGuideOpen(true)}
                     style={{ border: 'none', background: 'none', color: 'var(--green-primary)', fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}
                   >
-                    <Ruler size={14} /> Size Guide
+                    <Ruler size={14} /> {t('product.sizeGuide', 'Size Guide')}
                   </button>
                 </div>
                 <div className="variant-options">
@@ -536,7 +734,7 @@ const ProductPage = () => {
                 marginBottom: 24,
                 boxShadow: '0 4px 14px rgba(255,106,0,0.12)'
               }}>
-                🚀 Coming Soon — Orders Opening Shortly!
+                {t('product.comingSoonOrders', '🚀 Coming Soon — Orders Opening Shortly!')}
               </div>
             ) : (
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 20 }}>
@@ -579,7 +777,7 @@ const ProductPage = () => {
                   id="product-add-to-cart-btn"
                 >
                   <ShoppingCart size={18} color={added ? '#FFFFFF' : '#0B3C2D'} />
-                  {added ? '✓ Added' : t('product.addToCart', 'Add to Cart')}
+                  {added ? t('product.added', '✓ Added!') : t('product.addToCart', 'Add to Cart')}
                 </button>
 
                 {/* Buy Now */}
@@ -617,11 +815,11 @@ const ProductPage = () => {
                 {[
                   { 
                     icon: <Truck size={16} />, 
-                    text: 'Fast & Safe Doorstep Delivery' 
+                    text: t('product.perkDelivery', 'Fast & Safe Doorstep Delivery') 
                   },
-                  { icon: <Shield size={16} />, text: 'Trusted by Farmers' },
-                  { icon: <RotateCcw size={16} />, text: 'Quality Assured' },
-                  { icon: <MessageCircle size={16} />, text: 'WhatsApp fertilizer support' },
+                  { icon: <Shield size={16} />, text: t('product.perkFarmers', 'Trusted by Farmers') },
+                  { icon: <RotateCcw size={16} />, text: t('product.perkQuality', 'Quality Assured') },
+                  { icon: <MessageCircle size={16} />, text: t('product.perkSupport', 'WhatsApp fertilizer support') },
                 ].map((perk, i) => (
                   <div key={i} className="product-perk">
                     <span className="perk-icon">{perk.icon}</span>

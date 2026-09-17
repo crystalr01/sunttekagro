@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { translations, SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from '../i18n';
+import { findCatalogTranslation, fixBrandTerms } from '../utils/translator';
 
 const LanguageContext = createContext(null);
 
@@ -108,34 +109,77 @@ export const LanguageProvider = ({ children }) => {
   const localizeProduct = useCallback((product) => {
     if (!product) return product;
     if (!language || language === DEFAULT_LANGUAGE) return product;
-    const trans = product.translations?.[language] || product.careGuide?.translations?.[language];
-    if (!trans) return product;
+
+    let careObj = product.careGuide;
+    if (typeof careObj === 'string') {
+      try { careObj = JSON.parse(careObj); } catch(e) {}
+    }
+    let transObj = product.translations;
+    if (typeof transObj === 'string') {
+      try { transObj = JSON.parse(transObj); } catch(e) {}
+    }
+    const trans = transObj?.[language] || careObj?.translations?.[language];
 
     const isValidText = (str) => {
       if (!str || typeof str !== 'string' || !str.trim()) return false;
       const upper = str.toUpperCase();
-      if (upper.includes('QUERY LENGTH LIMIT') || upper.includes('MYMEMORY WARNING') || upper.includes('IS AN INVALID TARGET LANGUAGE')) {
+      if (
+        upper.includes('QUERY LENGTH LIMIT') || 
+        upper.includes('MYMEMORY WARNING') || 
+        upper.includes('IS AN INVALID TARGET LANGUAGE')
+      ) {
         return false;
       }
       return true;
     };
 
-    let cleanName = isValidText(trans.name) ? trans.name.trim() : product.name;
-    if (language === 'mr' || language === 'hi') {
-      cleanName = cleanName
-        .replace(/ग्रीन\s+मिल/gi, 'ग्रीनो मिल')
-        .replace(/ग्रीन\s+मील/gi, 'ग्रीनो मिल')
-        .replace(/ग्रीनो\s+मील/gi, 'ग्रीनो मिल')
-        .replace(/ग्रिन\s+मिल/gi, 'ग्रीनो मिल');
-    } else if (language === 'kn') {
-      cleanName = cleanName.replace(/ಗ್ರೀನ್\s+ಮಿಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್').replace(/ಗ್ರೀನ್\s+ಮೀಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್').replace(/ಗ್ರೀನೋ\s+ಮೀಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್');
+    // 1. Check database translation first (if valid and not identical to original English name)
+    let cleanName = '';
+    let cleanSubtitle = '';
+    let cleanDesc = '';
+
+    if (trans && isValidText(trans.name)) {
+      const trimmedTrans = trans.name.trim();
+      // If trans.name is not just the English name
+      if (trimmedTrans.toLowerCase() !== String(product.name || '').trim().toLowerCase()) {
+        cleanName = trimmedTrans;
+      }
+    }
+
+    if (trans && isValidText(trans.subtitle)) {
+      cleanSubtitle = trans.subtitle.trim();
+    }
+
+    if (trans && isValidText(trans.description)) {
+      cleanDesc = trans.description.trim();
+    }
+
+    // 2. Fallback to catalog translation dictionary if cleanName is still empty
+    if (!cleanName) {
+      const catalogEntry = findCatalogTranslation(product.name, language) || findCatalogTranslation(product.slug, language);
+      if (catalogEntry) {
+        cleanName = catalogEntry.name || '';
+        if (!cleanSubtitle && catalogEntry.subtitle) {
+          cleanSubtitle = catalogEntry.subtitle;
+        }
+      }
+    }
+
+    if (!cleanName) {
+      cleanName = product.name;
+    }
+    if (!cleanSubtitle) {
+      cleanSubtitle = product.subtitle;
+    }
+    if (!cleanDesc) {
+      cleanDesc = product.description;
     }
 
     return {
       ...product,
-      name: cleanName,
-      subtitle: isValidText(trans.subtitle) ? trans.subtitle.trim() : product.subtitle,
-      description: isValidText(trans.description) ? trans.description.trim() : product.description,
+      name: fixBrandTerms(cleanName, language),
+      subtitle: fixBrandTerms(cleanSubtitle, language),
+      description: fixBrandTerms(cleanDesc, language),
     };
   }, [language]);
 

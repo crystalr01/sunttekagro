@@ -22,7 +22,7 @@ import AdminIndiaPostDashboard from '../components/admin/AdminIndiaPostDashboard
 import AdminGiftsManagement from '../components/admin/AdminGiftsManagement';
 import OrderInvoiceModal from '../components/ui/OrderInvoiceModal';
 import { getSiteChargesSettings, saveSiteChargesSettings, getProductEffectiveCharges } from '../utils/siteSettings';
-import { autoTranslateProduct } from '../utils/translator';
+import { autoTranslateProduct, findCatalogTranslation } from '../utils/translator';
 
 const initialOffersData = [
   { id: 1, tag: 'BUY ANY', title: '4 @ ₹799', subtitle: 'WITH GROPOT', img: '/images/bundle_offer_1.png', link: '/collections/fertilizers' },
@@ -1981,8 +1981,28 @@ const AdminPage = () => {
                       <td style={{ padding: '6px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <button onClick={() => {
                           setEditingProductId(p.id);
-                          const pCharges = p.extraCharges || p.careGuide?.extraCharges || {};
-                          const pTrans = p.translations || p.careGuide?.translations || {};
+                          let careObj = p.careGuide;
+                          if (typeof careObj === 'string') {
+                            try { careObj = JSON.parse(careObj); } catch (err) {}
+                          }
+                          let transObj = p.translations;
+                          if (typeof transObj === 'string') {
+                            try { transObj = JSON.parse(transObj); } catch (err) {}
+                          }
+                          const pCharges = p.extraCharges || careObj?.extraCharges || {};
+                          const pTrans = transObj || careObj?.translations || {};
+
+                          const catMr = findCatalogTranslation(p.name, 'mr') || findCatalogTranslation(p.slug, 'mr');
+                          const catHi = findCatalogTranslation(p.name, 'hi') || findCatalogTranslation(p.slug, 'hi');
+                          const catKn = findCatalogTranslation(p.name, 'kn') || findCatalogTranslation(p.slug, 'kn');
+
+                          const getValidName = (customName, fallbackName) => {
+                            if (!customName || typeof customName !== 'string' || !customName.trim()) return fallbackName || '';
+                            const trimmed = customName.trim();
+                            if (trimmed.toLowerCase() === String(p.name || '').trim().toLowerCase()) return fallbackName || '';
+                            return trimmed;
+                          };
+
                           setNewProduct({
                             name: p.name || '',
                             subtitle: p.subtitle || '',
@@ -1991,20 +2011,20 @@ const AdminPage = () => {
                             mrp: p.mrp || '',
                             priority: p.priority !== undefined && p.priority !== null ? p.priority : 0,
                             rewardPoints: p.rewardPoints || 0,
-                            courierType: p.courierType || p.careGuide?.courierType || 'included',
-                            courierCharge: (p.courierCharge && parseFloat(p.courierCharge) > 0) ? p.courierCharge : (p.careGuide?.courierCharge && parseFloat(p.careGuide.courierCharge) > 0 ? p.careGuide.courierCharge : ''),
+                            courierType: p.courierType || careObj?.courierType || 'included',
+                            courierCharge: (p.courierCharge && parseFloat(p.courierCharge) > 0) ? p.courierCharge : (careObj?.courierCharge && parseFloat(careObj.courierCharge) > 0 ? careObj.courierCharge : ''),
                             image: p.image || '',
                             gallery: p.gallery && p.gallery.length > 1 ? p.gallery.slice(1) : [],
                             badge: p.badge || 'None',
                             isComingSoon: p.isComingSoon || p.badge === 'Coming Soon',
                             description: p.description || '',
-                            careWater: p.careGuide?.water || 'Water weekly',
-                            careLight: p.careGuide?.light || 'Bright indirect light',
-                            careTemp: p.careGuide?.temperature || '18-30°C',
-                            careHumidity: p.careGuide?.humidity || 'Moderate',
+                            careWater: careObj?.water || 'Water weekly',
+                            careLight: careObj?.light || 'Bright indirect light',
+                            careTemp: careObj?.temperature || '18-30°C',
+                            careHumidity: careObj?.humidity || 'Moderate',
                             customVariants: p.variants && p.variants.length > 0 ? p.variants.map(v => ({ size: v.size, price: v.price || '', mrp: v.mrp || '' })) : [{ size: '', price: '', mrp: '' }],
                             extraCharges: {
-                              shippingFee: pCharges.shippingFee !== undefined && pCharges.shippingFee !== null ? pCharges.shippingFee : (p.courierCharge || p.careGuide?.courierCharge || ''),
+                              shippingFee: pCharges.shippingFee !== undefined && pCharges.shippingFee !== null ? pCharges.shippingFee : (p.courierCharge || careObj?.courierCharge || ''),
                               freeShippingThreshold: pCharges.freeShippingThreshold !== undefined && pCharges.freeShippingThreshold !== null ? pCharges.freeShippingThreshold : '',
                               handlingFee: pCharges.handlingFee !== undefined && pCharges.handlingFee !== null ? pCharges.handlingFee : '',
                               gstRate: pCharges.gstRate !== undefined && pCharges.gstRate !== null ? pCharges.gstRate : '',
@@ -2012,9 +2032,21 @@ const AdminPage = () => {
                               isCodAvailable: pCharges.isCodAvailable !== undefined ? String(pCharges.isCodAvailable) : 'default'
                             },
                             translations: {
-                              mr: { name: pTrans.mr?.name || '', subtitle: pTrans.mr?.subtitle || '', description: pTrans.mr?.description || '' },
-                              hi: { name: pTrans.hi?.name || '', subtitle: pTrans.hi?.subtitle || '', description: pTrans.hi?.description || '' },
-                              kn: { name: pTrans.kn?.name || '', subtitle: pTrans.kn?.subtitle || '', description: pTrans.kn?.description || '' }
+                              mr: { 
+                                name: getValidName(pTrans.mr?.name, catMr?.name), 
+                                subtitle: pTrans.mr?.subtitle || catMr?.subtitle || '', 
+                                description: pTrans.mr?.description || '' 
+                              },
+                              hi: { 
+                                name: getValidName(pTrans.hi?.name, catHi?.name), 
+                                subtitle: pTrans.hi?.subtitle || catHi?.subtitle || '', 
+                                description: pTrans.hi?.description || '' 
+                              },
+                              kn: { 
+                                name: getValidName(pTrans.kn?.name, catKn?.name), 
+                                subtitle: pTrans.kn?.subtitle || catKn?.subtitle || '', 
+                                description: pTrans.kn?.description || '' 
+                              }
                             }
                           });
                           setProdLangTab('en');
