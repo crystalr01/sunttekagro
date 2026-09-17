@@ -207,7 +207,9 @@ const ProductPage = () => {
     try {
       localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer, discount: 0 }));
     } catch {
-      localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+      try {
+        localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+      } catch (e) {}
     }
     setAppliedOfferId(String(offer.id));
     showToast(`🎁 ${t('product.offerActivated', 'Offer Activated!')} - ${offer.title}`, 'cart');
@@ -586,10 +588,7 @@ const ProductPage = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ fontSize: '1.05rem' }}>🎁</span>
                     <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#C2410C' }}>
-                      {t('product.availableOffers', 'Available Offers & Bundles')}
-                    </span>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#FFEDD5', color: '#C2410C', padding: '1px 7px', borderRadius: 10 }}>
-                      {productOffers.length}
+                      {t('product.availableOffers', 'Available best combo Offers and Bundles')}
                     </span>
                   </div>
                   <Link
@@ -693,7 +692,7 @@ const ProductPage = () => {
                                 gap: 4
                               }}
                             >
-                              <Gift size={12} /> {t('product.activateOffer', 'Apply')}
+                              <Gift size={12} /> {t('product.activateOffer', 'Add product')}
                             </button>
                           )}
                         </div>

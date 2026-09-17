@@ -1717,7 +1717,7 @@ const CheckoutPage = () => {
                               whiteSpace: 'nowrap'
                             }}
                           >
-                            Apply
+                            Add product
                           </button>
                         </div>
                       ))}

@@ -3,10 +3,110 @@ import { evaluateEligibleGifts } from '../utils/giftUtils';
 
 const CartContext = createContext();
 
+export const sanitizeCartItem = (item) => {
+  if (!item) return null;
+  // If image is a massive data URL (> 8KB), strip it to avoid exhausting storage quota
+  let safeImage = item.image;
+  if (typeof safeImage === 'string' && safeImage.startsWith('data:') && safeImage.length > 8192) {
+    safeImage = '';
+  }
+
+  return {
+    id: item.id,
+    productId: item.productId || item.id,
+    slug: item.slug || '',
+    name: item.name || '',
+    price: Number(item.price || 0),
+    mrp: Number(item.mrp || item.price || 0),
+    image: safeImage || '',
+    quantity: Math.max(1, Number(item.quantity || 1)),
+    variant: item.variant ? {
+      id: item.variant.id,
+      size: item.variant.size,
+      title: item.variant.title,
+      price: Number(item.variant.price || item.price || 0),
+      mrp: Number(item.variant.mrp || item.mrp || item.price || 0),
+      weight: item.variant.weight
+    } : null,
+    courierType: item.courierType || 'included',
+    courierCharge: Number(item.courierCharge || 0),
+    careGuide: (item.courierType === 'extra' || item.careGuide?.courierType === 'extra') ? {
+      courierType: item.courierType || item.careGuide?.courierType,
+      courierCharge: Number(item.courierCharge || item.careGuide?.courierCharge || 0)
+    } : undefined,
+    isFreeGift: Boolean(item.isFreeGift),
+    giftRuleName: item.giftRuleName || '',
+    giftRuleId: item.giftRuleId || '',
+    originalPrice: Number(item.originalPrice || 0),
+    rewardPoints: item.rewardPoints,
+    category: item.category || '',
+    badge: item.badge || ''
+  };
+};
+
+export const safeSaveCartToStorage = (items) => {
+  if (typeof window === 'undefined') return;
+  try {
+    const sanitized = (Array.isArray(items) ? items : []).map(sanitizeCartItem).filter(Boolean);
+    const serialized = JSON.stringify(sanitized);
+
+    // Primary attempt: localStorage
+    try {
+      localStorage.setItem('Sunttekagro_cart', serialized);
+      return;
+    } catch (quotaErr) {
+      console.warn('[CartContext] QuotaExceededError on localStorage. Cleaning non-critical caches...', quotaErr);
+    }
+
+    // Step 1: Evict large disposable caches to free up browser quota
+    const disposableKeys = [
+      'Sunttekagro_admin_products',
+      'sunttekagro_pre_offer_quantities',
+      'sunttekagro_applied_offer'
+    ];
+    for (const key of disposableKeys) {
+      try {
+        localStorage.removeItem(key);
+      } catch (_) {}
+    }
+
+    // Step 2: Retry localStorage write
+    try {
+      localStorage.setItem('Sunttekagro_cart', serialized);
+      return;
+    } catch (retryErr) {
+      console.warn('[CartContext] Retrying localStorage failed after cache eviction:', retryErr);
+    }
+
+    // Step 3: Fallback to sessionStorage so cart is preserved during current session
+    try {
+      sessionStorage.setItem('Sunttekagro_cart', serialized);
+    } catch (sessErr) {
+      console.warn('[CartContext] Fallback to sessionStorage also failed:', sessErr);
+    }
+  } catch (err) {
+    console.error('[CartContext] Unexpected error saving cart:', err);
+  }
+};
+
 export const CartProvider = ({ children }) => {
   const [items, setItems] = useState(() => {
-    const saved = localStorage.getItem('Sunttekagro_cart');
-    return saved ? JSON.parse(saved) : [];
+    if (typeof window === 'undefined') return [];
+    try {
+      let saved = localStorage.getItem('Sunttekagro_cart');
+      if (!saved) {
+        saved = sessionStorage.getItem('Sunttekagro_cart');
+      }
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map(sanitizeCartItem).filter(Boolean);
+        }
+      }
+    } catch (err) {
+      console.warn('[CartContext] Failed loading cart from storage:', err);
+    }
+    return [];
   });
   const [isOpen, setIsOpen] = useState(false);
   const [activeGifts, setActiveGifts] = useState([]);
@@ -30,9 +130,9 @@ export const CartProvider = ({ children }) => {
     return () => window.removeEventListener('gifts_updated', fetchActiveGifts);
   }, []);
 
-  // Save cart to localStorage
+  // Save cart safely to storage without throwing QuotaExceededError
   useEffect(() => {
-    localStorage.setItem('Sunttekagro_cart', JSON.stringify(items));
+    safeSaveCartToStorage(items);
   }, [items]);
 
   // Reconcile and auto-apply / auto-remove free gifts whenever items or active rules change
@@ -54,29 +154,32 @@ export const CartProvider = ({ children }) => {
     const courierType = product.courierType || product.careGuide?.courierType || 'included';
     const rawCourierCharge = product.courierCharge !== undefined ? product.courierCharge : product.careGuide?.courierCharge;
     const courierCharge = (courierType === 'extra' && rawCourierCharge) ? parseFloat(rawCourierCharge) : 0;
+    const selectedVariant = variant || (product.variants ? product.variants[0] : null);
+
+    const cleanItem = sanitizeCartItem({
+      ...product,
+      quantity,
+      courierType,
+      courierCharge,
+      variant: selectedVariant
+    });
 
     setItems(prev => {
       // Find non-gift matching item
       const existingIndex = prev.findIndex(
-        item => !item.isFreeGift && item.id === product.id && item.variant?.id === variant?.id
+        item => !item.isFreeGift && item.id === cleanItem.id && item.variant?.id === cleanItem.variant?.id
       );
       if (existingIndex > -1) {
         const updated = [...prev];
-        updated[existingIndex].quantity += quantity;
-        updated[existingIndex].courierType = courierType;
-        updated[existingIndex].courierCharge = courierCharge;
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: updated[existingIndex].quantity + quantity,
+          courierType,
+          courierCharge
+        };
         return updated;
       }
-      return [
-        ...prev,
-        {
-          ...product,
-          quantity,
-          courierType,
-          courierCharge,
-          variant: variant || (product.variants ? product.variants[0] : null)
-        }
-      ];
+      return [...prev, cleanItem];
     });
     setIsOpen(true);
   };
@@ -105,7 +208,11 @@ export const CartProvider = ({ children }) => {
     });
   };
 
-  const clearCart = () => setItems([]);
+  const clearCart = () => {
+    setItems([]);
+    try { localStorage.removeItem('Sunttekagro_cart'); } catch (_) {}
+    try { sessionStorage.removeItem('Sunttekagro_cart'); } catch (_) {}
+  };
   const toggleCart = () => setIsOpen(prev => !prev);
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);

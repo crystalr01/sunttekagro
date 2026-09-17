@@ -527,7 +527,7 @@ const CartPage = () => {
                                 whiteSpace: 'nowrap'
                               }}
                             >
-                              Apply
+                              Add product
                             </button>
                           </div>
                         ))}

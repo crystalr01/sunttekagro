@@ -899,7 +899,22 @@ if (typeof window !== 'undefined') {
     .then(res => res.ok ? res.json() : null)
     .then(data => {
       if (Array.isArray(data) && data.length > 0) {
-        localStorage.setItem('Sunttekagro_admin_products', JSON.stringify(data));
+        // Strip heavy base64 strings (like QR code or base64 gallery) to prevent exhausting browser quota
+        const sanitized = data.map(p => {
+          const copy = { ...p };
+          if (typeof copy.qrCode === 'string' && copy.qrCode.startsWith('data:')) {
+            delete copy.qrCode;
+          }
+          if (Array.isArray(copy.gallery)) {
+            copy.gallery = copy.gallery.filter(img => typeof img === 'string' && !img.startsWith('data:'));
+          }
+          return copy;
+        });
+        try {
+          localStorage.setItem('Sunttekagro_admin_products', JSON.stringify(sanitized));
+        } catch (e) {
+          console.warn('[products.js] Failed to cache admin products in localStorage (quota reached):', e);
+        }
       }
     })
     .catch(() => {});

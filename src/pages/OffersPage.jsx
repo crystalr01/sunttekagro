@@ -328,7 +328,9 @@ const OffersPage = () => {
     try {
       localStorage.setItem('sunttekagro_applied_offer', JSON.stringify({ offer, discount: 0 }));
     } catch {
-      localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+      try {
+        localStorage.setItem('sunttekagro_applied_offer', String(offer.id));
+      } catch (e) {}
     }
     setAppliedOfferId(String(offer.id));
     showToast(`🎁 Offer "${offer.title}" activated for your cart!`, 'cart');
@@ -735,7 +737,7 @@ const OffersPage = () => {
                                   gap: 6
                                 }}
                               >
-                                <Gift size={14} /> {t('offersPage.activateOffer', 'Activate Offer')}
+                                <Gift size={14} /> {t('offersPage.activateOffer', 'Add product')}
                               </button>
                             )}
                             <Link
