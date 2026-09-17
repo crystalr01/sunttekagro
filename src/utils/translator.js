@@ -76,6 +76,26 @@ export const translateText = async (text, targetLang) => {
   return translatedParagraphs.join('\n');
 };
 
+const fixBrandTerms = (text, lang) => {
+  if (!text || typeof text !== 'string') return text;
+  let fixed = text;
+
+  if (lang === 'mr' || lang === 'hi') {
+    fixed = fixed
+      .replace(/ग्रीन\s+मिल/gi, 'ग्रीनो मिल')
+      .replace(/ग्रीन\s+मील/gi, 'ग्रीनो मिल')
+      .replace(/ग्रीनो\s+मील/gi, 'ग्रीनो मिल')
+      .replace(/ग्रिन\s+मिल/gi, 'ग्रीनो मिल');
+  } else if (lang === 'kn') {
+    fixed = fixed
+      .replace(/ಗ್ರೀನ್\s+ಮಿಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್')
+      .replace(/ಗ್ರೀನ್\s+ಮೀಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್')
+      .replace(/ಗ್ರೀನೋ\s+ಮೀಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್');
+  }
+
+  return fixed;
+};
+
 /**
  * Automatically translates product name, subtitle, and description into Marathi, Hindi, and Kannada.
  */
@@ -97,11 +117,12 @@ export const autoTranslateProduct = async (productData) => {
     ]);
 
     translations[target.code] = {
-      name: transName || name,
-      subtitle: transSubtitle || subtitle,
-      description: transDesc || description
+      name: fixBrandTerms(transName || name, target.code),
+      subtitle: fixBrandTerms(transSubtitle || subtitle, target.code),
+      description: fixBrandTerms(transDesc || description, target.code)
     };
   }
 
   return translations;
 };
+

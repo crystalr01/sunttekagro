@@ -120,9 +120,20 @@ export const LanguageProvider = ({ children }) => {
       return true;
     };
 
+    let cleanName = isValidText(trans.name) ? trans.name.trim() : product.name;
+    if (language === 'mr' || language === 'hi') {
+      cleanName = cleanName
+        .replace(/ग्रीन\s+मिल/gi, 'ग्रीनो मिल')
+        .replace(/ग्रीन\s+मील/gi, 'ग्रीनो मिल')
+        .replace(/ग्रीनो\s+मील/gi, 'ग्रीनो मिल')
+        .replace(/ग्रिन\s+मिल/gi, 'ग्रीनो मिल');
+    } else if (language === 'kn') {
+      cleanName = cleanName.replace(/ಗ್ರೀನ್\s+ಮಿಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್').replace(/ಗ್ರೀನ್\s+ಮೀಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್').replace(/ಗ್ರೀನೋ\s+ಮೀಲ್/gi, 'ಗ್ರೀನೋ ಮಿಲ್');
+    }
+
     return {
       ...product,
-      name: isValidText(trans.name) ? trans.name.trim() : product.name,
+      name: cleanName,
       subtitle: isValidText(trans.subtitle) ? trans.subtitle.trim() : product.subtitle,
       description: isValidText(trans.description) ? trans.description.trim() : product.description,
     };
