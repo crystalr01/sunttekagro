@@ -7,6 +7,7 @@ const ensureOfferSchema = async () => {
   try {
     await prisma.$executeRawUnsafe('ALTER TABLE "Offer" ADD COLUMN IF NOT EXISTS "buyQty" INTEGER DEFAULT 1;');
     await prisma.$executeRawUnsafe('ALTER TABLE "Offer" ADD COLUMN IF NOT EXISTS "getQty" INTEGER DEFAULT 1;');
+    await prisma.$executeRawUnsafe('ALTER TABLE "Offer" ADD COLUMN IF NOT EXISTS "priority" INTEGER DEFAULT 0;');
     // Sync any existing offers where buyQty was default 1 based on tag
     await prisma.$executeRawUnsafe(`UPDATE "Offer" SET "buyQty" = 3, "getQty" = 4 WHERE (UPPER("tag") LIKE '%BUY 3 GET 4%' OR UPPER("title") LIKE '%BUY 3 GET 4%') AND ("buyQty" IS NULL OR "buyQty" = 1);`);
     await prisma.$executeRawUnsafe(`UPDATE "Offer" SET "buyQty" = 2, "getQty" = 3 WHERE (UPPER("tag") LIKE '%BUY 2 GET 3%' OR UPPER("title") LIKE '%BUY 2 GET 3%') AND ("buyQty" IS NULL OR "buyQty" = 1);`);
@@ -70,6 +71,7 @@ const formatOffer = (raw) => {
     discountValue: discVal,
     buyQty,
     getQty,
+    priority: raw.priority !== undefined && raw.priority !== null ? parseInt(raw.priority, 10) : 0,
     applyTo: (raw.applyTo || 'ALL').toUpperCase() === 'SPECIFIC' ? 'SPECIFIC' : 'ALL',
     productIds: pIds,
     minSpend: Number(raw.minSpend || 0),
@@ -96,6 +98,15 @@ export const getOffers = async (req, res, next) => {
 
     const rows = await prisma.$queryRawUnsafe(query, ...params);
     const formatted = rows.map(formatOffer);
+
+    // Sort by priority rank ascending (1 = 1st position, 2 = 2nd, etc.). Priority 0 comes last.
+    formatted.sort((a, b) => {
+      const prioA = (a.priority && a.priority > 0) ? a.priority : 999999;
+      const prioB = (b.priority && b.priority > 0) ? b.priority : 999999;
+      if (prioA !== prioB) return prioA - prioB;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+
     res.json(formatted);
   } catch (error) {
     next(error);
@@ -138,6 +149,7 @@ export const createOffer = async (req, res, next) => {
       discountValue = 10,
       buyQty = 1,
       getQty = 1,
+      priority = 0,
       applyTo = 'ALL',
       productIds = [],
       minSpend = 0,
@@ -156,6 +168,7 @@ export const createOffer = async (req, res, next) => {
 
     const cleanBuyQty = Math.max(1, parseInt(buyQty, 10) || 1);
     const cleanGetQty = Math.max(1, parseInt(getQty, 10) || 1);
+    const cleanPriority = Math.max(0, parseInt(priority, 10) || 0);
 
     let val = parseFloat(discountValue);
     if (typeNorm === 'BOGO') {
@@ -187,10 +200,10 @@ export const createOffer = async (req, res, next) => {
     await prisma.$executeRawUnsafe(`
       INSERT INTO "Offer" (
         "id", "tag", "title", "subtitle", "img", "link",
-        "discountType", "discountValue", "buyQty", "getQty", "applyTo", "productIds",
+        "discountType", "discountValue", "buyQty", "getQty", "priority", "applyTo", "productIds",
         "minSpend", "isActive", "createdAt", "updatedAt"
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW(), NOW())
     `,
       newId,
       tag?.trim() || (typeNorm === 'BOGO' ? `BUY ${cleanBuyQty} GET ${cleanGetQty} FREE` : 'SPECIAL OFFER'),
@@ -202,6 +215,7 @@ export const createOffer = async (req, res, next) => {
       val,
       cleanBuyQty,
       cleanGetQty,
+      cleanPriority,
       applyToNorm,
       cleanProductIds,
       minSpendNum,
@@ -234,6 +248,7 @@ export const updateOffer = async (req, res, next) => {
       discountValue,
       buyQty,
       getQty,
+      priority,
       applyTo,
       productIds,
       minSpend,
@@ -269,6 +284,9 @@ export const updateOffer = async (req, res, next) => {
     const cleanGetQty = getQty !== undefined
       ? Math.max(1, parseInt(getQty, 10) || 1)
       : (current.getQty || 1);
+    const cleanPriority = priority !== undefined
+      ? Math.max(0, parseInt(priority, 10) || 0)
+      : (current.priority || 0);
 
     let val = discountValue !== undefined
       ? parseFloat(discountValue)
@@ -319,12 +337,13 @@ export const updateOffer = async (req, res, next) => {
         "discountValue" = $7,
         "buyQty" = $8,
         "getQty" = $9,
-        "applyTo" = $10,
-        "productIds" = $11,
-        "minSpend" = $12,
-        "isActive" = $13,
+        "priority" = $10,
+        "applyTo" = $11,
+        "productIds" = $12,
+        "minSpend" = $13,
+        "isActive" = $14,
         "updatedAt" = NOW()
-      WHERE "id" = $14
+      WHERE "id" = $15
     `,
       cleanTag,
       cleanTitle,
@@ -335,6 +354,7 @@ export const updateOffer = async (req, res, next) => {
       val,
       cleanBuyQty,
       cleanGetQty,
+      cleanPriority,
       applyToNorm,
       cleanProductIds,
       minSpendNum,

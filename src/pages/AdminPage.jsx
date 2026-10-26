@@ -698,6 +698,7 @@ const AdminPage = () => {
     subtitle: '',
     img: '',
     link: '/collections/fertilizers',
+    priority: '',
     discountType: 'PERCENTAGE',
     discountValue: 10,
     buyQty: 1,
@@ -1253,6 +1254,7 @@ const AdminPage = () => {
       subtitle: newOffer.subtitle?.trim() || '',
       img: newOffer.img || '',
       link: newOffer.link?.trim() || '/collections/fertilizers',
+      priority: newOffer.priority !== '' && newOffer.priority !== undefined ? Math.max(0, parseInt(newOffer.priority, 10) || 0) : 0,
       discountType: typeNorm,
       discountValue: val,
       buyQty: buyQtyNum,
@@ -1333,6 +1335,7 @@ const AdminPage = () => {
       subtitle: offer.subtitle || '',
       img: offer.img || '',
       link: offer.link || '',
+      priority: (offer.priority !== undefined && offer.priority !== null && offer.priority > 0) ? offer.priority : '',
       discountType: discType,
       discountValue: discVal,
       buyQty,
@@ -2462,7 +2465,12 @@ const AdminPage = () => {
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 14 }}>
-                {offersList.map((offer) => {
+                {[...offersList].sort((a, b) => {
+                  const prioA = (a.priority && a.priority > 0) ? a.priority : 999999;
+                  const prioB = (b.priority && b.priority > 0) ? b.priority : 999999;
+                  if (prioA !== prioB) return prioA - prioB;
+                  return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+                }).map((offer) => {
                   const isSpecific = offer.applyTo === 'SPECIFIC';
                   const active = offer.isActive !== false;
                   const isBogo = offer.discountType === 'BOGO' || offer.discountType === 'BUY_X_GET_Y';
@@ -2516,6 +2524,11 @@ const AdminPage = () => {
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
+                            {offer.priority > 0 && (
+                              <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#6d28d9', background: '#ede9fe', border: '1px solid #c4b5fd', padding: '1px 6px', borderRadius: 4 }}>
+                                🥇 Rank #{offer.priority}
+                              </span>
+                            )}
                             <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--green-primary)', background: '#ecfdf5', padding: '1px 6px', borderRadius: 4, letterSpacing: '0.04em' }}>
                               {offer.tag || (isBogo ? `BUY ${bQty} GET ${gQty} FREE` : 'OFFER')}
                             </span>
@@ -4665,6 +4678,23 @@ const AdminPage = () => {
                   <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4 }}>Target Link</label>
                   <input type="text" className="form-input" placeholder="e.g. /collections/fertilizers" value={newOffer.link} onChange={e => setNewOffer({ ...newOffer, link: e.target.value })} required style={{ height: 36, fontSize: '0.8rem' }} />
                 </div>
+              </div>
+
+              {/* Priority Rank (1 = 1st, 2 = 2nd...) */}
+              <div style={{ marginBottom: 10 }}>
+                <label className="form-label" style={{ fontSize: '0.78rem', marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontWeight: 600 }}>Priority Rank (1 = 1st, 2 = 2nd...)</span>
+                  <span style={{ color: '#94a3b8', fontWeight: 400, fontSize: '0.72rem' }}>Lowest rank number displays at top on Offers page</span>
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  className="form-input"
+                  placeholder="e.g. 1 for 1st place, 2 for 2nd..."
+                  value={newOffer.priority !== undefined ? newOffer.priority : ''}
+                  onChange={e => setNewOffer({ ...newOffer, priority: e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                  style={{ height: 36, fontSize: '0.85rem', fontWeight: 700 }}
+                />
               </div>
 
               {/* Image URL */}

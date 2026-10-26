@@ -270,6 +270,11 @@ const OffersPage = () => {
       };
 
       return [...list].sort((a, b) => {
+        // Priority rank: 1 = 1st position, 2 = 2nd position, etc. Lowest rank at top!
+        const prioA = (a.priority && a.priority > 0) ? parseInt(a.priority, 10) : 999999;
+        const prioB = (b.priority && b.priority > 0) ? parseInt(b.priority, 10) : 999999;
+        if (prioA !== prioB) return prioA - prioB;
+
         const isBogoA = a.discountType === 'BOGO' || a.discountType === 'BUY_X_GET_Y';
         const isBogoB = b.discountType === 'BOGO' || b.discountType === 'BUY_X_GET_Y';
         if (isBogoA && !isBogoB) return -1;

@@ -106,6 +106,9 @@ model Offer {
   link          String?   @default("/collections/fertilizers")
   discountType  String    @default("PERCENTAGE") // "PERCENTAGE" or "FIXED"
   discountValue Float     @default(10)
+  priority      Int       @default(0)
+  buyQty        Int?      @default(1)
+  getQty        Int?      @default(1)
   applyTo       String    @default("ALL")        // "ALL" or "SPECIFIC"
   productIds    String[]  @default([])
   minSpend      Float     @default(0)
