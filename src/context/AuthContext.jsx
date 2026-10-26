@@ -11,6 +11,20 @@ export const AuthProvider = ({ children }) => {
 
   const API_URL = `${import.meta.env.VITE_API_URL || '/api'}/auth`;
 
+  const safeJsonParse = async (response, fallbackMsg = 'Request failed') => {
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      return await response.json();
+    }
+    if (!response.ok) {
+      if (response.status === 502 || response.status === 504) {
+        throw new Error('Backend server is temporarily down (502 Bad Gateway). Please ensure the API server is running.');
+      }
+      throw new Error(`Server error (${response.status}). Please try again later.`);
+    }
+    throw new Error(fallbackMsg);
+  };
+
   useEffect(() => {
     // Load auth from sessionStorage on startup
     const storedUser = sessionStorage.getItem('userInfo');
@@ -26,7 +40,7 @@ export const AuthProvider = ({ children }) => {
         fetch(`${API_URL}/profile`, {
           headers: { Authorization: `Bearer ${storedToken}` }
         })
-          .then(res => res.ok ? res.json() : null)
+          .then(res => res.ok && (res.headers.get('content-type') || '').includes('application/json') ? res.json() : null)
           .then(profile => {
             if (profile) {
               setUser(prev => {
@@ -52,7 +66,7 @@ export const AuthProvider = ({ children }) => {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await response.json();
+      const data = await safeJsonParse(response, 'Login failed');
 
       if (!response.ok) {
         throw new Error(data.message || 'Login failed');
@@ -77,7 +91,7 @@ export const AuthProvider = ({ children }) => {
         body: JSON.stringify({ name, email, password, phone }),
       });
 
-      const data = await response.json();
+      const data = await safeJsonParse(response, 'OTP not sent. Please try again.');
       if (!response.ok) {
         throw new Error(data.message || 'OTP not sent. Please try again.');
       }
@@ -96,7 +110,7 @@ export const AuthProvider = ({ children }) => {
         body: JSON.stringify({ phone, otp }),
       });
 
-      const data = await response.json();
+      const data = await safeJsonParse(response, 'OTP verification failed');
       if (!response.ok) {
         throw new Error(data.message || 'OTP verification failed');
       }
@@ -120,7 +134,7 @@ export const AuthProvider = ({ children }) => {
         body: JSON.stringify({ phone }),
       });
 
-      const data = await response.json();
+      const data = await safeJsonParse(response, 'OTP not sent. Please try again.');
       if (!response.ok) {
         throw new Error(data.message || 'OTP not sent. Please try again.');
       }
@@ -139,7 +153,7 @@ export const AuthProvider = ({ children }) => {
         body: JSON.stringify({ name, email, password, phone }),
       });
 
-      const data = await response.json();
+      const data = await safeJsonParse(response, 'Registration failed');
 
       if (!response.ok) {
         throw new Error(data.message || 'Registration failed');
@@ -166,7 +180,7 @@ export const AuthProvider = ({ children }) => {
         },
       });
 
-      const data = await response.json();
+      const data = await safeJsonParse(response, 'Deactivation failed');
 
       if (!response.ok) {
         throw new Error(data.message || 'Deactivation failed');
@@ -190,7 +204,7 @@ export const AuthProvider = ({ children }) => {
         body: JSON.stringify({ name, phone, password }),
       });
 
-      const data = await response.json();
+      const data = await safeJsonParse(response, 'Failed to update profile');
       if (!response.ok) {
         throw new Error(data.message || 'Failed to update profile');
       }
