@@ -1542,6 +1542,19 @@ const AdminPage = () => {
   };
 
   const handleExportCSV = () => {
+    if (activeTab === 'customers') {
+      const csvContent = "data:text/csv;charset=utf-8,"
+        + "Customer,Email,Phone,Orders,Total Spent,Tier\n"
+        + customersList.map(c => `"${c.name || ''}","${c.email || ''}","${c.phone && c.phone !== 'N/A' ? c.phone : ''}",${c.ordersCount || 0},${c.totalSpent || 0},"${c.status || 'Active'}"`).join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Sunttekagro_Customers_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      showToast('📊 Customers CSV Downloaded!', 'cart');
+      return;
+    }
     const csvContent = "data:text/csv;charset=utf-8,"
       + "Order ID,Customer,Amount,Payment,Status,Date\n"
       + ordersList.map(o => `${o.orderId},${o.shippingAddress?.name || o.user?.name || 'Customer'},${o.totalAmount},${o.paymentMethod},${o.status},${o.createdAt ? new Date(o.createdAt).toLocaleDateString() : o.date}`).join("\n");
@@ -2131,9 +2144,9 @@ const AdminPage = () => {
                   <tr style={{ background: 'var(--green-pale)', textAlign: 'left', color: 'var(--green-primary)' }}>
                     <th style={{ padding: '8px 10px' }}>Customer</th>
                     <th style={{ padding: '8px 10px' }}>Email</th>
+                    <th style={{ padding: '8px 10px' }}>Phone Number</th>
                     <th style={{ padding: '8px 10px' }}>Orders</th>
                     <th style={{ padding: '8px 10px' }}>Total Spent</th>
-                    <th style={{ padding: '8px 10px' }}>Wallet</th>
                     <th style={{ padding: '8px 10px' }}>Tier</th>
                   </tr>
                 </thead>
@@ -2142,9 +2155,17 @@ const AdminPage = () => {
                     <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '8px 10px', fontWeight: 700 }}>{c.name}</td>
                       <td style={{ padding: '8px 10px' }}>{c.email}</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 600, color: '#334155' }}>
+                        {c.phone && c.phone !== 'N/A' ? (
+                          <a href={`tel:${c.phone}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                            {c.phone}
+                          </a>
+                        ) : (
+                          <span style={{ color: '#94a3b8' }}>—</span>
+                        )}
+                      </td>
                       <td style={{ padding: '8px 10px' }}>{c.ordersCount} orders</td>
                       <td style={{ padding: '8px 10px', fontWeight: 800, color: 'var(--green-primary)' }}>₹{c.totalSpent}</td>
-                      <td style={{ padding: '8px 10px', fontWeight: 800, color: 'var(--green-primary)' }}>{c.walletPoints || 0}</td>
                       <td style={{ padding: '8px 10px' }}>
                         <span style={{ background: c.status === 'VIP' ? '#FFF3CC' : 'var(--green-pale)', color: c.status === 'VIP' ? '#B8860B' : 'var(--green-primary)', padding: '2px 8px', borderRadius: 10, fontSize: '0.68rem', fontWeight: 700 }}>
                           {c.status}
@@ -2152,6 +2173,13 @@ const AdminPage = () => {
                       </td>
                     </tr>
                   ))}
+                  {customersList.length === 0 && (
+                    <tr>
+                      <td colSpan="6" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-light)' }}>
+                        No customers found yet.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

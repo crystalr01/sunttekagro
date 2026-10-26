@@ -78,11 +78,33 @@ export const adminGetUsers = async (req, res, next) => {
     const formattedUsers = users.map(user => {
       const ordersCount = user.orders.length;
       const totalSpent = user.orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+      
+      let phone = user.phone || '';
+      if (!phone && user.orders && user.orders.length > 0) {
+        for (const order of user.orders) {
+          try {
+            const addr = typeof order.shippingAddress === 'string' ? JSON.parse(order.shippingAddress) : order.shippingAddress;
+            if (addr && addr.phone) {
+              phone = addr.phone;
+              break;
+            }
+          } catch {}
+        }
+      }
+      if (!phone && user.addresses) {
+        try {
+          const addrs = typeof user.addresses === 'string' ? JSON.parse(user.addresses) : user.addresses;
+          if (Array.isArray(addrs) && addrs.length > 0 && addrs[0].phone) {
+            phone = addrs[0].phone;
+          }
+        } catch {}
+      }
+
       return {
         id: user.id,
         name: user.name,
         email: user.email,
-        phone: user.phone || 'N/A',
+        phone: phone || 'N/A',
         walletPoints: user.walletPoints || 0,
         ordersCount,
         totalSpent,
