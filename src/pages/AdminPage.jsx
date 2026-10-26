@@ -1616,8 +1616,6 @@ const AdminPage = () => {
             { id: 'offers', label: 'Offers', icon: <Percent size={16} />, count: offersList.length },
             { id: 'gifts', label: 'Gifts', icon: <Gift size={16} />, count: giftsCount },
             { id: 'messages', label: 'Inquiries', icon: <Mail size={16} />, count: messagesList.filter(m => m.status === 'UNREAD').length || null },
-            { id: 'subscribers', label: 'Subscribers', icon: <Mail size={16} />, count: subscribersList.length },
-            { id: 'navigation', label: 'Navigation', icon: <Menu size={16} />, count: navList.length },
             { id: 'settings', label: 'Settings', icon: <Settings size={16} />, count: null },
           ].map(tab => {
             const isActive = activeTab === tab.id;
